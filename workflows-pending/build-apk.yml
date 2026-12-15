@@ -1,0 +1,70 @@
+name: Build Ju Play APK
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/build-apk.yml", "index.html", "sw.js", "assets/**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - name: Copy site into app assets and icon
+        run: |
+          mkdir -p android/app/src/main/assets/www/assets android/app/src/main/res/mipmap-xxxhdpi android/signing
+          cp index.html sw.js android/app/src/main/assets/www/
+          cp assets/* android/app/src/main/assets/www/assets/
+          cp assets/icon-512.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+      - name: Restore signing keystore
+        uses: actions/cache@v4
+        with:
+          path: android/signing
+          key: ju-play-keystore-v1
+      - name: Generate keystore if absent
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ ! -f android/signing/release.keystore ]; then
+            PASS="${KEYSTORE_PASSWORD:-juplay2026}"
+            keytool -genkeypair -v -keystore android/signing/release.keystore -alias juplay \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Ju Play, O=Jardel, C=BR"
+          fi
+      - name: Auto version (cada build instala como atualização)
+        run: |
+          CODE=$((100 + ${{ github.run_number }}))
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+      - name: Build release APK
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/android/signing/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: juplay
+        working-directory: android
+        run: |
+          export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-juplay2026}"
+          export KEY_PASSWORD="$KEYSTORE_PASSWORD"
+          gradle assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk ../Ju-Play.apk
+          ls -lh ../Ju-Play.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: Ju-Play-APK, path: Ju-Play.apk }
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete apk-v1.0.0 --yes --cleanup-tag || true
+          gh release create apk-v1.0.0 Ju-Play.apk --title "Ju Play APK v1.0.0" --notes "APK instalável do Ju Play by Jardel."
+      - name: Commit APK to repo root for Pages direct link
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f Ju-Play.apk
+          git commit -m "Publica Ju-Play.apk [skip ci]" || echo "APK unchanged"
+          git push

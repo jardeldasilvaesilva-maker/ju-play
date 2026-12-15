@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ju Play by Jardel</title>
+<meta name="theme-color" content="#14071f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ju Play">
+<link rel="manifest" href="assets/manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#5b1a7a,transparent),radial-gradient(700px 400px at 110% 10%,#8a1c4d,transparent),#14071f;color:#fff;padding-bottom:120px}
+header{padding:22px 18px 8px;display:flex;gap:14px;align-items:center}header img{width:72px;height:72px;border-radius:20px;box-shadow:0 8px 30px #ff2e8866}h1{margin:0;font-size:32px}.sub{color:#cdb8e8;margin-top:4px}
+main{padding:14px 18px;max-width:760px;margin:auto}
+.card{background:#24103a;border-radius:20px;padding:18px;margin:14px 0}
+input,select{width:100%;padding:16px;border-radius:14px;border:1px solid #4a2a6e;background:#180a2b;color:#fff;font-size:17px;margin:8px 0}
+button{border:0;border-radius:999px;padding:15px 20px;font-size:17px;font-weight:700;cursor:pointer}
+.primary{background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;width:100%}
+.chip{background:#341a55;color:#fff;margin:5px}
+.chip.on{background:linear-gradient(90deg,#ff2e88,#ff8a00)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.genre{background:linear-gradient(135deg,#3b1663,#701c4d);color:#fff;text-align:left;border-radius:18px;padding:20px;font-size:20px}
+.row{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #3a205c}
+.row img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:#333}
+.row .grow{flex:1;min-width:0}.title{font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.small{color:#cdb8e8;font-size:14px}.mini{padding:10px 14px;font-size:15px;background:#ff2e88;color:#fff}
+nav{position:fixed;left:0;right:0;bottom:64px;display:flex;justify-content:space-around;background:#1d0a31;padding:10px;z-index:5}
+nav button{background:none;color:#cdb8e8}nav button.on{color:#ff5c9e}
+#player{position:fixed;left:0;right:0;bottom:0;background:#0d0418;padding:10px 14px;display:flex;align-items:center;gap:12px;z-index:6}
+#player button{background:#ff2e88;color:#fff;width:52px;height:52px;border-radius:50%;font-size:20px}
+.hidden{display:none}#msg{white-space:pre-wrap;color:#ffd7ea}
+</style>
+</head>
+<body>
+<header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:18px;color:#ff8ab5">by Jardel</span></h1>
+<div class="sub">Baixe, monte sua playlist e ouça offline.</div></div></header>
+<main>
+<section id="tab-inicio">
+ <div class="card"><h2>1. Cole o link do vídeo</h2>
+ <input id="url" placeholder="https://www.youtube.com/watch?v=..." inputmode="url">
+ <label>Qualidade</label>
+ <select id="quality"><option value="128">Normal</option><option value="192" selected>Boa (recomendada)</option><option value="320">Máxima</option></select>
+ <button class="primary" id="convert">2. Transformar em MP3</button>
+ <p class="small">Use para vídeos seus ou que você tem direito de baixar. Limite de 20 minutos.</p></div>
+ <div class="card"><h2>Ou busque pelo nome</h2>
+ <input id="q" placeholder="Música ou artista">
+ <button class="primary" id="search">Buscar</button></div>
+ <p id="msg"></p><div id="results"></div>
+</section>
+<section id="tab-generos" class="hidden"><h2>Gêneros</h2><div class="grid" id="genres"></div><div id="artists"></div></section>
+<section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2>
+<p class="small">As músicas salvas ficam neste aparelho e tocam sem internet. No iPhone: Compartilhar → Adicionar à Tela de Início.</p>
+<div id="library"></div></section>
+<section id="tab-playlists" class="hidden"><h2>Playlists</h2>
+<input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button>
+<div id="playlists"></div></section>
+</main>
+<nav>
+<button data-tab="inicio" class="on">Início</button><button data-tab="generos">Gêneros</button>
+<button data-tab="biblioteca">Biblioteca</button><button data-tab="playlists">Playlists</button>
+</nav>
+<div id="player"><button id="prev">⏮</button><button id="play">▶</button><button id="next">⏭</button>
+<div class="grow" style="flex:1;min-width:0"><div class="title" id="now">Nenhuma música</div><div class="small" id="now2">Segundo plano ligado ao tocar</div></div></div>
+<audio id="audio" playsinline></audio>
+<script>
+// Backend público do conversor. Preenchido na publicação (Render/Hugging Face).
+const API = localStorage.getItem('juplay_api') || window.JUPLAY_API || '';
+const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
+const $=id=>document.getElementById(id), msg=t=>$('msg').textContent=t;
+const GENRES={Pagode:['Thiaguinho','Ferrugem','Dilsinho','Péricles','Sorriso Maroto','Belo','Menos é Mais','Turma do Pagode'],
+Sertanejo:['Jorge e Mateus','Henrique e Juliano','Marília Mendonça','Gusttavo Lima','Ana Castela'],
+Axé:['Ivete Sangalo','Bell Marques','Claudia Leitte','Saulo','Daniela Mercury'],
+Forró:['Wesley Safadão','Xand Avião','João Gomes','Mastruz com Leite','Limão com Mel'],
+Rock:['Legião Urbana','Capital Inicial','Charlie Brown Jr','Skank','Titãs'],
+MPB:['Djavan','Caetano Veloso','Gilberto Gil','Maria Bethânia','Chico Buarque'],
+Sofrência:['Pablo','Silvanno Salles','Unha Pintada','Toque Dez'],
+Funk:['Anitta','Ludmilla','MC Ryan SP','DJ Guuga'],Gospel:['Aline Barros','Fernandinho','Gabriela Rocha','Diante do Trono'],
+Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah']};
+// IndexedDB
+let db;const dbp=new Promise((res,rej)=>{const r=indexedDB.open('juplay',1);
+r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});
+r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
+const tx=(m,f)=>dbp.then(()=>new Promise((res,rej)=>{const t=db.transaction('songs',m),s=t.objectStore('songs'),q=f(s);
+q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+const allSongs=()=>tx('readonly',s=>s.getAll());
+const saveSong=s=>tx('readwrite',st=>st.put(s));
+let queue=[],idx=-1,playlists=JSON.parse(localStorage.getItem('juplay_pl')||'[]');
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ ['inicio','generos','biblioteca','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+ if(b.dataset.tab==='biblioteca')renderLibrary(); if(b.dataset.tab==='playlists')renderPlaylists();});
+Object.keys(GENRES).forEach(g=>{const b=document.createElement('button');b.className='genre';b.textContent=g;
+ b.onclick=()=>{const a=$('artists');a.innerHTML='<h3>Artistas de '+g+'</h3>';
+  GENRES[g].forEach(n=>{const c=document.createElement('button');c.className='chip';c.textContent=n;
+   c.onclick=()=>{$('q').value=n;document.querySelector('[data-tab=inicio]').click();doSearch()};a.appendChild(c)})};
+ $('genres').appendChild(b)});
+async function apiSearch(q){
+ if(API){const r=await fetch(API+'/api/search?q='+encodeURIComponent(q));if(!r.ok)throw new Error('busca '+r.status);
+  return (await r.json()).items}
+ for(const base of PIPED){try{const r=await fetch(base+'/search?q='+encodeURIComponent(q)+'&filter=music_songs');
+  if(r.ok){const j=await r.json();return j.items.map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration,url:'https://www.youtube.com/watch?v='+(i.url||'').split('v=')[1]}))}}catch(e){}}
+ throw new Error('busca indisponível')}
+async function doSearch(){const q=$('q').value.trim();if(!q)return;msg('Buscando...');
+ try{const items=await apiSearch(q);msg(items.length?'':'Nada encontrado.');
+  $('results').innerHTML='';items.slice(0,20).forEach(it=>addResult(it));
+ }catch(e){msg('A busca falhou agora. Tente de novo em instantes.')}}
+$('search').onclick=doSearch;
+function addResult(it){const d=document.createElement('div');d.className='row';
+ d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
+ d.querySelector('img').src=it.thumbnail||'';d.querySelector('.title').textContent=it.title;
+ d.querySelector('.small').textContent=it.artist||'';
+ const b=document.createElement('button');b.className='mini';b.textContent='Baixar MP3';
+ b.onclick=()=>convert(it.url||('https://www.youtube.com/watch?v='+it.id),it);d.appendChild(b);$('results').appendChild(d)}
+async function convert(url,meta){
+ if(!url){msg('Cole um link primeiro.');return}
+ if(!API){msg('Conversor ainda não ligado nesta versão. Abra pelo aplicativo Ju Play atualizado.');return}
+ msg('Transformando em MP3... pode levar um minutinho.');
+ try{const r=await fetch(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({url,quality:$('quality').value})});
+  if(!r.ok)throw new Error((await r.text()).slice(0,200));
+  const blob=await r.blob();
+  const song={id:'s'+Date.now(),title:decodeURIComponent(r.headers.get('X-Title')||meta?.title||'Música'),
+   artist:decodeURIComponent(r.headers.get('X-Artist')||meta?.artist||''),thumbnail:meta?.thumbnail||'',blob};
+  await saveSong(song);msg('MP3 pronto e salvo na biblioteca offline: '+song.title);
+  queue=[song];idx=0;playCurrent();
+ }catch(e){msg('Não consegui converter esse link agora. Confira o link e tente de novo. ('+e.message+')')}}
+$('convert').onclick=()=>convert($('url').value.trim());
+async function renderLibrary(){const songs=await allSongs();const el=$('library');el.innerHTML=songs.length?'':'<p class="small">Nenhuma música salva ainda.</p>';
+ songs.forEach((s,i)=>{const d=document.createElement('div');d.className='row';
+  d.innerHTML='<div class="grow"><div class="title"></div><div class="small"></div></div>';
+  d.querySelector('.title').textContent=s.title;d.querySelector('.small').textContent=s.artist||'Offline';
+  const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
+  b.onclick=()=>{queue=songs;idx=i;playCurrent()};d.appendChild(b);el.appendChild(d)})}
+function renderPlaylists(){const el=$('playlists');el.innerHTML='';
+ playlists.forEach((p,i)=>{const d=document.createElement('div');d.className='row';
+  d.innerHTML='<div class="grow"><div class="title"></div><div class="small">'+p.songs.length+' músicas</div></div>';
+  d.querySelector('.title').textContent=p.name;
+  const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
+  b.onclick=async()=>{const all=await allSongs();queue=p.songs.map(id=>all.find(s=>s.id===id)).filter(Boolean);idx=0;playCurrent()};
+  d.appendChild(b);el.appendChild(d)})}
+$('newpl').onclick=async()=>{const n=$('plname').value.trim();if(!n)return;
+ const all=await allSongs();playlists.push({name:n,songs:all.map(s=>s.id)});
+ localStorage.setItem('juplay_pl',JSON.stringify(playlists));$('plname').value='';renderPlaylists()};
+const audio=$('audio');
+function playCurrent(){const s=queue[idx];if(!s)return;
+ audio.src=URL.createObjectURL(s.blob);audio.play();
+ $('now').textContent=s.title;$('now2').textContent=(s.artist||'')+' • segundo plano ligado';$('play').textContent='⏸';
+ if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Ju Play by Jardel',
+  artwork:s.thumbnail?[{src:s.thumbnail}]:[{src:'assets/icon-512.png'}]});
+  navigator.mediaSession.setActionHandler('play',()=>audio.play());
+  navigator.mediaSession.setActionHandler('pause',()=>audio.pause());
+  navigator.mediaSession.setActionHandler('nexttrack',()=>{idx=(idx+1)%queue.length;playCurrent()});
+  navigator.mediaSession.setActionHandler('previoustrack',()=>{idx=(idx-1+queue.length)%queue.length;playCurrent()})}}
+$('play').onclick=()=>{if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
+$('next').onclick=()=>{if(queue.length){idx=(idx+1)%queue.length;playCurrent()}};
+$('prev').onclick=()=>{if(queue.length){idx=(idx-1+queue.length)%queue.length;playCurrent()}};
+audio.onended=()=>$('next').click();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
