@@ -47,10 +47,24 @@ body{padding-bottom:250px}
 .artist-card img{width:100%;height:100%;object-fit:cover;display:block}
 .artist-card b{font-size:17px;line-height:1.15}
 @media(max-width:380px){.artist-card b{font-size:15px}.artist-grid{gap:18px 10px}}
+
+.back-genres{background:none;color:#ff2e88;padding:10px 0;font-size:23px;font-weight:800}
+.genre-banner{border-radius:30px;padding:36px 30px;margin:12px 0 28px;color:#fff;box-shadow:0 14px 36px #0007}
+.genre-banner h3{font-size:46px;line-height:1;margin:0}
+.genre-banner p{font-size:23px;margin:10px 0 0;opacity:.96}
+.artists-title{font-size:35px;line-height:1.1;margin:0 0 12px}
+.artists-sub{color:#cdb8e8;font-size:20px;line-height:1.45;margin:0 0 26px}
+.playlists-title{font-size:42px;line-height:1.05;margin:10px 0 20px}
+.playlists-title span{background:linear-gradient(90deg,#ff2e88,#ff8a00);-webkit-background-clip:text;color:transparent}
+.yt-card{background:#24103a;border-radius:28px;padding:28px 24px;margin:0 0 20px}
+.yt-card h3{font-size:31px;line-height:1.15;margin:0 0 16px}
+.yt-card p{color:#cdb8e8;font-size:20px;line-height:1.45;margin:0 0 16px}
+.yt-card p b{color:#fff}
+#googleLogin{padding:19px 18px;font-size:21px;margin-top:8px;box-shadow:0 12px 32px #ff2e8855}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-12</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-13</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -61,9 +75,12 @@ body{padding-bottom:250px}
 </section>
 <section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
 <section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><div id="library"></div></section>
-<section id="tab-playlists" class="hidden"><h2>Playlists</h2>
-<input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div>
-<div class="card"><h3>Login Google</h3><p class="small">Login Google ativado, aguardando aprovação do código pelo Jardel. Depois de aprovar, suas playlists do YouTube aparecem aqui. Sem cadastro próprio.</p></div></section>
+<section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
+<div class="yt-card"><h3>Minhas playlists do YouTube</h3>
+<p>Login somente com Google — sem cadastro próprio.</p>
+<p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa, para ver suas playlists do YouTube aqui, ouvir online e baixar as que quiser. É o login oficial do Google, <b>somente leitura</b> — sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
+<button class="primary" id="googleLogin">Entrar com Google</button></div>
+<input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
 <section id="tab-link" class="hidden"><div class="card"><h2>Colar link</h2>
 <input id="url" placeholder="Link do vídeo" inputmode="url">
 <select id="quality"><option value="128">Normal</option><option value="192" selected>Boa (recomendada)</option><option value="320">Máxima</option></select>
@@ -88,7 +105,7 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-12';
+const VERSION='juplay-13';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -135,13 +152,24 @@ async function fetchArtistPhoto(name){
    if(ch){const t=(ch.authorThumbnails.find(x=>x.width>=120&&x.width<=240)||ch.authorThumbnails[0]).url;return t.startsWith('//')?'https:'+t:t}}}catch(e){}
  const items=await apiSearch(name);const it=(items||[]).find(i=>i.thumbnail);return it?it.thumbnail:''}
 const photoObserver='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){photoObserver.unobserve(e.target);loadPhoto(e.target.dataset.name,e.target)}})},{rootMargin:'300px'}):null;
+const BANNER={Pagode:['Pra cantar junto','linear-gradient(135deg,#ff2e88,#ff7a3d)'],Sertanejo:['Modão e universitário','linear-gradient(135deg,#ff8a00,#ffb300)'],'Axé':['Energia da Bahia','linear-gradient(135deg,#00a8e8,#0057ff)'],'Forró':['Pra dançar','linear-gradient(135deg,#35c759,#7ed321)'],Rock:['Clássicos e novos','linear-gradient(135deg,#7b2ff7,#f107a3)'],MPB:['Pra relaxar','linear-gradient(135deg,#0f9b8e,#38ef7d)'],'Sofrência':['Pra chorar junto','linear-gradient(135deg,#fc4a1a,#f7b733)'],Funk:['Pra agitar','linear-gradient(135deg,#232526,#414345)'],Gospel:['Louvor e adoração','linear-gradient(135deg,#29b6f6,#0277bd)'],Reggae:['Pra curtir leve','linear-gradient(135deg,#11998e,#38ef7d)'],'Pop Internacional':['Sucessos do mundo','linear-gradient(135deg,#fc466b,#3f5efb)'],'Anos 80':['Nostalgia pura','linear-gradient(135deg,#8e2de2,#ff6a00)']};
 function showArtists(g){
  $('genres').classList.add('hidden');
+ document.querySelector('#tab-generos .hero').classList.add('hidden');
  const a=$('artists');a.innerHTML='';
- const head=document.createElement('div');head.className='artist-head';
- const back=document.createElement('button');back.className='ghost';back.textContent='‹ Gêneros';
- back.onclick=()=>{a.innerHTML='';$('genres').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
- const h=document.createElement('h3');h.textContent=g;head.append(back,h);a.appendChild(head);
+ const back=document.createElement('button');back.className='back-genres';back.textContent='‹ Todos os gêneros';
+ back.onclick=()=>{a.innerHTML='';$('genres').classList.remove('hidden');document.querySelector('#tab-generos .hero').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+ a.appendChild(back);
+ const banner=document.createElement('div');banner.className='genre-banner';
+ const info=BANNER[g]||[SUBS[g]||'','linear-gradient(135deg,#ff2e88,#ff8a00)'];
+ banner.style.background=info[1];
+ const bh=document.createElement('h3');bh.textContent=g;
+ const bp=document.createElement('p');bp.textContent=info[0];
+ banner.append(bh,bp);a.appendChild(banner);
+ const h=document.createElement('h3');h.className='artists-title';h.textContent='Artistas de '+g;a.appendChild(h);
+ const sub=document.createElement('p');sub.className='artists-sub';
+ sub.textContent='Toque num artista para ouvir online sem baixar, favoritar ♥, montar playlist e baixar só o que quiser offline.';
+ a.appendChild(sub);
  const grid=document.createElement('div');grid.className='artist-grid';a.appendChild(grid);
  GENRES[g].forEach(n=>{const c=document.createElement('button');c.className='artist-card';
   const ph=document.createElement('span');ph.className='ph';ph.dataset.name=n;ph.textContent=initials(n);
@@ -315,5 +343,6 @@ let touchY=null;const pl=$('player');
 pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
 pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
  if(dy>60)pl.classList.add('mini');else if(dy<-50)pl.classList.remove('mini');touchY=null},{passive:true});
+$('googleLogin').onclick=()=>{sheet('<h3>Entrar com Google</h3><p>Para ver suas playlists do YouTube, aprove o código com a conta Google que você já usa no YouTube:</p><p>1. Abra o Ju Play no espaço, em Playlists, e toque em <b>Entrar com Google</b> para gerar o código.</p><p>2. Aprove esse código em <b>google.com/device</b> com sua conta Google.</p><p>3. Suas playlists do YouTube carregam sozinhas na aba Playlists.</p><p>Neste site/APK o botão ainda não gera o código sozinho, porque a chave do login fica guardada no servidor do espaço e nunca no aparelho — por isso não pedimos sua senha aqui.</p><p><a href="https://google.com/device" target="_blank" rel="noopener" style="color:#ff8ab5;font-weight:800">Abrir google.com/device</a></p>')};
 checkUpdate();
 </script></body></html>
