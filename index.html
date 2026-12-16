@@ -160,7 +160,8 @@ body{padding-bottom:calc(272px + env(safe-area-inset-bottom))}
 #gate button{margin-top:12px}
 
 /* juplay-31: mini->grande, fila/menu/compartilhar em sheet, previa da letra */
-#player{transition:all .25s ease}
+#player{transition:none;contain:layout style}
+#player.big #cover{transition:none}
 #player .top{cursor:pointer}
 #player.big #cover{width:112px;height:112px;border-radius:20px}
 #player.big #now{font-size:20px;white-space:normal}
@@ -227,7 +228,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-35</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-36</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -278,7 +279,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-35';
+const VERSION='juplay-36';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -416,7 +417,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++s
  const show=items0=>{const items=items0.filter(it=>!hiddenSongs.has(it.id));msg(items.length?'':'Nada encontrado.');$('results').innerHTML='';
   queue=items.slice(0,20);const frag=document.createDocumentFragment();
   queue.forEach((it,i)=>addResult(it,i,frag));$('results').appendChild(frag);
-  queue.slice(0,3).forEach(it=>prewarm(it.id,true))};
+  if(queue[0])setTimeout(()=>prewarm(queue[0].id),1200)};
  if(cached&&cached.length){show(cached);msg('');} /* cache: clicou, apareceu */
  else msg('Buscando...');
  try{const items=await apiSearch(q,searchAbort.signal);
@@ -572,7 +573,7 @@ function prewarm(id,now){if(!id||warmed.has(id)||busyDownload)return;warmed.add(
  const run=()=>{if(busyDownload){warmed.delete(id);return}
   try{const a=prePool[preFlip++%3];a.src=streamUrl(id);a.load()}catch(e){}};
  if(now)run();else if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:1200});else setTimeout(run,300)}
-function prewarmNext(){if(!queue.length)return;[1,2,-1].forEach(d=>{const n=queue[(idx+d+queue.length)%queue.length];if(n&&!n.blob&&n!==queue[idx])prewarm(n.id,true)})}
+function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),1800)}
 function coverArt(s){const a=[];
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
@@ -596,7 +597,7 @@ function playCurrent(){const s=queue[idx];if(!s)return;streamHost=0;
  $('play').textContent='⏸';updateFavBtn();notifyAndroid();
  prewarmNext();
  lyrics=[];lyricsLine=-1;hideLyrPreview();
- if(typeof lyricsOpen!=='undefined'&&lyricsOpen)loadLyrics(s);else previewLyrics(s);
+ if(typeof lyricsOpen!=='undefined'&&lyricsOpen)loadLyrics(s);else if($('player').classList.contains('big'))schedulePreview(s);
  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Ju Play by Jardel',
   album:'Ju Play by Jardel',artwork:coverArt(s)});
   navigator.mediaSession.setActionHandler('play',()=>{audio.play();$('play').textContent='⏸';syncPosition()});
@@ -618,7 +619,7 @@ function isFavId(id){return favorites.some(f=>f.id===id)}
 function paintHeart(b){const on=isFavId(b.dataset.favId);b.textContent=on?'♥':'♡';
  b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
  b.setAttribute('aria-label',on?'Remover dos Favoritos':'Adicionar a Favoritos')}
-function refreshHearts(popId){document.querySelectorAll('.favHeart').forEach(b=>{
+function refreshHearts(popId){document.querySelectorAll(popId?'.favHeart[data-fav-id="'+CSS.escape(popId)+'"]':'.favHeart').forEach(b=>{
  paintHeart(b);if(popId&&b.dataset.favId===popId){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}})}
 function heartBtn(it){const b=document.createElement('button');b.className='ghost favHeart';
  b.dataset.favId=it.id;paintHeart(b);b.onclick=()=>toggleFav(it);return b}
@@ -643,7 +644,7 @@ audio.onplay=()=>{syncPosition();notifyAndroid();const s=queue[idx];if(s)$('now2
 // a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
 const LYRICS_OFFSET=0.9;
 let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
-audio.ontimeupdate=()=>{if(audio.duration){$('prog').value=audio.currentTime/audio.duration*100;$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}syncPosition();
+let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;if(audio.duration){$('prog').value=audio.currentTime/audio.duration*100;$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
  if(!lyrics.length)return;
  const eff=audio.currentTime-LYRICS_OFFSET;let cur=-1;
  for(let i=0;i<lyrics.length;i++){if(eff>=lyrics[i].t)cur=i;else break}
@@ -716,6 +717,7 @@ function updateLyrPreview(cur){
  $('lpCur').textContent=c?c.text:'♪';
  $('lpNext').textContent=n?n.text:'';
  $('lyrPreview').classList.remove('hidden')}
+let previewTimer=null;function schedulePreview(s){clearTimeout(previewTimer);previewTimer=setTimeout(()=>{if(queue[idx]===s&&$('player').classList.contains('big')&&!lyrics.length)previewLyrics(s)},350)}
 async function previewLyrics(s){
  try{const r=await fetchLyrics(s);
   if(queue[idx]!==s||lyricsOpen)return;
@@ -777,20 +779,18 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
  const c=document.createElement('button');c.className='chip';c.textContent=n;
  c.onclick=()=>{document.querySelectorAll('#suggest .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
   $('q').value=n;doSearch()};$('suggest').appendChild(c)});
+function setPlayerMode(m){const p=$('player');p.classList.remove('mini','big');if(m)p.classList.add(m);if(m==='big'&&queue[idx]&&!lyrics.length)schedulePreview(queue[idx])}
 $('grab').onclick=()=>{const p=$('player');
- if(p.classList.contains('mini')){p.classList.remove('mini');p.classList.add('big')}
- else if(p.classList.contains('big')){p.classList.remove('big')}
- else p.classList.add('mini')};
+ setPlayerMode(p.classList.contains('mini')?'big':p.classList.contains('big')?'':'mini')};
 $('player').addEventListener('click',e=>{
  if(e.target.closest('button,input,.tools,.subtools,#lyrPreview,#grab'))return;
  const p=$('player');
- if(p.classList.contains('mini')){p.classList.remove('mini');p.classList.add('big')}
- else p.classList.toggle('big')});
+ setPlayerMode(p.classList.contains('big')?'':'big')});
 $('stopBtn').onclick=()=>{audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado'};
 let touchY=null;const pl=$('player');
 pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
 pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
- if(dy>60){pl.classList.add('mini');pl.classList.remove('big')}else if(dy<-50){pl.classList.remove('mini');pl.classList.add('big')}touchY=null},{passive:true});
+ if(dy>60)setPlayerMode('mini');else if(dy<-50)setPlayerMode('big');touchY=null},{passive:true});
 
 // ===== juplay-31: fila, menu da musica, ocultar (compartilhar removido na juplay-33) =====
 function menuHead(s){return '<div class="sheet-grab"></div><div class="menu-head"><img alt="" src="'
