@@ -117,6 +117,24 @@ nav button i{font-size:20px;line-height:1}
 body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#player{max-width:560px}}
 
+/* juplay-30: barra do player só com ícones, uma linha, sem arrastar */
+#player .tools{display:flex;gap:4px;overflow:hidden;height:auto;min-height:0;margin-top:6px;padding:0}
+#player .tools button{flex:1 1 0;min-width:0;height:46px;min-height:46px;padding:3px 0 2px;border-radius:14px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1}
+#player .tools .ic{font-size:19px;line-height:1.1}
+#player .tools .lb{font-size:9.5px;font-weight:700;white-space:nowrap}
+#mixBtn{margin-top:10px;padding:16px 18px;font-size:19px}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tabbar-h) + 196px + env(safe-area-inset-bottom));
+ z-index:35;background:#fff;color:#2b1247;font-weight:800;font-size:15px;padding:12px 18px;border-radius:999px;
+ box-shadow:0 12px 36px #000a;max-width:92vw;text-align:center}
+#lyrics div{border-radius:10px;padding:6px 8px;transition:background .2s}
+#sheet{left:8px;right:8px;border-radius:24px;max-height:58vh;
+ bottom:calc(var(--tabbar-h) + 196px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(272px + env(safe-area-inset-bottom))}
+#lyrics div.on{background:#3b1663}
+.castRow{margin-top:10px;text-align:center}
+.castRow button{background:none;color:#ff8ab5;font-size:14px;padding:6px}
+
 /* juplay-29: painel de acesso (controle DESLIGADO por padrao) */
 #accessCard,#accessPanel{background:#24103a;border-radius:28px;padding:24px;margin:0 0 20px}
 #accessCard h3,#accessPanel h3{font-size:26px;margin:0 0 10px}
@@ -143,12 +161,15 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-29</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-30</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
  <input id="q" placeholder="Música ou artista" autocomplete="off">
  <button class="primary" id="search">Buscar</button>
+ <button class="primary" id="mixBtn">▶ Mix pra você</button>
+ <p class="small" style="text-align:center;margin:6px 0 0">Suas favoritas, playlists e baixadas embaralhadas — um toque e já toca.</p>
+ <div class="castRow"><button id="castBtn">Transmitir / Bluetooth / TV</button></div>
  <p class="small">Clique na música para tocar online sem baixar. Baixe só o que quiser sem internet. No iPhone: Compartilhar → Adicionar à Tela de Início.</p></div>
  <p id="msg"></p><div id="results"></div>
 </section>
@@ -181,22 +202,37 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
  <input type="range" id="prog" min="0" max="100" value="0">
  <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
  <div class="tools">
-  <button class="ghost" id="shuffle">Aleatório</button><button class="ghost" id="repeatBtn">↻ Repetir</button><button class="ghost" id="fav">♡ Favorita</button>
-  <button class="ghost" id="addpl">+ Playlist</button><button class="ghost" id="dl">Baixar</button>
-  <button class="ghost" id="lyrBtn">Letra</button><button class="ghost" id="timerBtn">Timer dormir</button>
-  <button class="ghost" id="speedBtn">1x</button><button class="ghost" id="castBtn">Transmitir</button><button class="ghost" id="stopBtn">■ Parar</button>
+  <button class="ghost" id="shuffle" aria-label="Aleatório" title="Aleatório"><span class="ic">🔀</span><span class="lb">Aleatório</span></button>
+  <button class="ghost" id="repeatBtn" aria-label="Repetir" title="Repetir"><span class="ic">↻</span><span class="lb">Repetir</span></button>
+  <button class="ghost" id="fav" aria-label="Favorita" title="Favorita"><span class="ic">♡</span><span class="lb">Favorita</span></button>
+  <button class="ghost" id="addpl" aria-label="Adicionar à playlist" title="+ Playlist"><span class="ic">＋</span><span class="lb">Playlist</span></button>
+  <button class="ghost" id="dl" aria-label="Baixar" title="Baixar"><span class="ic">⬇</span><span class="lb">Baixar</span></button>
+  <button class="ghost" id="lyrBtn" aria-label="Letra" title="Letra"><span class="ic">Aa</span><span class="lb">Letra</span></button>
+  <button class="ghost" id="timerBtn" aria-label="Timer dormir" title="Timer dormir"><span class="ic">◷</span><span class="lb">Timer</span></button>
+  <button class="ghost" id="speedBtn" aria-label="Velocidade" title="Velocidade"><span class="ic">1x</span><span class="lb">Veloc.</span></button>
  </div>
+ <button id="stopBtn" class="hidden" aria-hidden="true">■ Parar</button>
 </div>
 <div id="sheet" class="hidden"></div>
+<div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-29';
+const VERSION='juplay-30';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
 const $=id=>document.getElementById(id);
 const msg=t=>{$('msg').textContent=t;const ys=$('ytStatus');
  if(ys&&!$('tab-playlists').classList.contains('hidden'))ys.textContent=t};
+let toastTimer=null;
+function toast(t){const el=$('toast');if(!el)return;el.textContent=t;el.classList.remove('hidden');
+ clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hidden'),2400)}
+const escHtml=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setTool(id,ic,lb){const b=$(id);if(!b)return;
+ const i=b.querySelector('.ic'),l=b.querySelector('.lb');
+ if(i&&ic!=null)i.textContent=ic;if(l&&lb!=null)l.textContent=lb;
+ if(lb)b.setAttribute('aria-label',lb)}
+const isWebViewApp=()=>location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent);
 let busyDownload=false,busySearch=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function fetchTimeout(url,opts={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
@@ -238,7 +274,8 @@ const saveFav=()=>localStorage.setItem('juplay_fav',JSON.stringify(favorites));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  ['inicio','generos','biblioteca','playlists','link'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
- if(b.dataset.tab==='biblioteca')renderLibrary();if(b.dataset.tab==='playlists')renderPlaylists();});
+ if(b.dataset.tab==='biblioteca')renderLibrary();
+ if(b.dataset.tab==='playlists'){renderPlaylists();maybeSilentRenew('tab')}});
 const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
 const ARTIST_PHOTOS={
 'Thiaguinho':'https://portalpopline.com.br/wp-content/uploads/2021/03/Thiaguinho_Divulgacao-Site-scaled.jpg',
@@ -294,7 +331,7 @@ const STREAM_HOSTS=[INV,'https://yt-comp1.chocolatemoo53.com/companion','https:/
 const streamUrl=(id,h)=>STREAM_HOSTS[h||0]+'/latest_version?id='+encodeURIComponent(id)+'&itag=140&local=true';
 async function apiSearch(q,signal){
  if(API){try{const r=await fetchTimeout(API+'/api/search?q='+encodeURIComponent(q),{signal},12000);if(r.ok)return (await r.json()).items}catch(e){if(e.name==='AbortError')throw e}}
- try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},12000);
+ try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},8000);
   if(r.ok){const j=await r.json();const items=j.filter(i=>i.type==='video'&&i.videoId&&(!i.lengthSeconds||i.lengthSeconds<=1200))
    .map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
     thumbnail:(i.videoThumbnails&&i.videoThumbnails[0]&&i.videoThumbnails[0].url)||('https://i.ytimg.com/vi/'+i.videoId+'/hqdefault.jpg')}));
@@ -327,8 +364,10 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++s
  finally{if(seq===searchSeq){busySearch=false;pumpPhotos()}}}
 $('search').onclick=doSearch;
 $('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},280)});
-function sheet(html){const s=$('sheet');s.innerHTML=html+'<button class="primary" onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')">Fechar</button>';s.classList.remove('hidden')}
+function closeSheet(){$('sheet').classList.add('hidden');if(typeof lyricsOpen!=='undefined')lyricsOpen=false}
+function sheet(html){const s=$('sheet');s.innerHTML=html+'<button class="primary" onclick="closeSheet()">Fechar</button>';s.classList.remove('hidden')}
 function destSheet(item,mode){
+ if(typeof lyricsOpen!=='undefined')lyricsOpen=false;
  const s=$('sheet');s.innerHTML='<h3>'+(mode==='dl'?'Baixar para onde?':'Para onde jogar?')+'</h3>';
  const mk=(label,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=label;b.onclick=()=>{s.classList.add('hidden');fn()};s.appendChild(b)};
  mk('Biblioteca',()=>mode==='dl'?download(item,null):msg('Já fica na biblioteca ao baixar.'));
@@ -342,7 +381,10 @@ function destSheet(item,mode){
 function addToPlaylist(p,item){const key=item.blob?item.id:item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=item;savePL()}
 function addResult(it,i,frag){const d=document.createElement('div');d.className='row';d.dataset.id=it.id;
  d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
- const img=d.querySelector('img');img.loading='lazy';img.decoding='async';img.src=it.thumbnail||'';img.onclick=()=>{idx=i;playCurrent()};
+ const img=d.querySelector('img');img.loading='lazy';img.decoding='async';
+ img.src=it.id?'https://i.ytimg.com/vi/'+it.id+'/mqdefault.jpg':(it.thumbnail||'');
+ img.onerror=()=>{if(it.thumbnail&&img.src!==it.thumbnail)img.src=it.thumbnail};
+ img.onclick=()=>{idx=i;playCurrent()};
  d.addEventListener('touchstart',()=>prewarm(it.id),{passive:true});d.addEventListener('mouseenter',()=>prewarm(it.id));
  d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=()=>{idx=i;playCurrent()};
  d.querySelector('.small').textContent=(it.artist||'')+(it.duration?' • '+Math.floor(it.duration/60)+':'+String(it.duration%60).padStart(2,'0'):'')+' • online, sem baixar';
@@ -353,10 +395,12 @@ function addResult(it,i,frag){const d=document.createElement('div');d.className=
 // Sem header Range: ele dispara preflight CORS e o companion entra em loop de
 // redirect no navegador ("Failed to fetch"). GET simples baixa com CORS ok;
 // progresso vem do leitor e, se cair, tenta de novo (arquivo ~3 MB).
-async function downloadChunked(url,onProgress){
+async function downloadChunked(url,onProgress,extSignal){
  let lastErr=null;
  for(let attempt=0;attempt<2;attempt++){
   const c=new AbortController();let t=setTimeout(()=>c.abort(),45000);
+  if(extSignal){if(extSignal.aborted)c.abort();
+   else extSignal.addEventListener('abort',()=>c.abort(),{once:true})}
   try{
    const r=await fetch(url,{signal:c.signal});
    if(!r.ok)throw new Error('servidor respondeu '+r.status);
@@ -372,6 +416,7 @@ async function downloadChunked(url,onProgress){
    if(total&&received<total)throw new Error('download veio incompleto');
    return new Blob(parts,{type});
   }catch(e){lastErr=e;
+   if(extSignal&&extSignal.aborted)throw e;
    if(attempt<1){if(onProgress)onProgress(0,0,attempt+1);await sleep(800)}
   }finally{clearTimeout(t)}
  }
@@ -394,7 +439,11 @@ async function download(item,dest,batch){
      blob=await r.blob();
     }catch(e){lastErr=e;if(a<2){msg(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
    if(!blob)throw lastErr||new Error('conversor indisponível');}
-  else{const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');try{blob=await Promise.any(hosts.slice(0,3).map(u=>downloadChunked(u,onP)))}catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP);break}catch(err){lastErr=err}}if(!blob)throw lastErr||new Error('download indisponível')}}
+  else{const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');
+   const ctrls=hosts.slice(0,3).map(()=>new AbortController());
+   try{blob=await Promise.any(hosts.slice(0,3).map((u,i)=>downloadChunked(u,onP,ctrls[i].signal)))}
+   catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP);break}catch(err){lastErr=err}}if(!blob)throw lastErr||new Error('download indisponível')}
+   finally{ctrls.forEach(c=>{try{c.abort()}catch(e){}})}}
   const song={id:item.id,title,artist,thumbnail:item.thumbnail||'',blob};
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
@@ -482,6 +531,8 @@ function playCurrent(){const s=queue[idx];if(!s)return;streamHost=0;
  $('now').textContent=s.title;$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length;
  $('play').textContent='⏸';updateFavBtn();notifyAndroid();
  prewarmNext();
+ lyrics=[];lyricsLine=-1;
+ if(typeof lyricsOpen!=='undefined'&&lyricsOpen)loadLyrics(s);
  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Ju Play by Jardel',
   album:'Ju Play by Jardel',artwork:coverArt(s)});
   navigator.mediaSession.setActionHandler('play',()=>{audio.play();$('play').textContent='⏸';syncPosition()});
@@ -499,45 +550,130 @@ function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
  clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),5000)}
 audio.addEventListener('error',()=>{const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
-function updateFavBtn(){const s=queue[idx];$('fav').textContent=s&&favorites.find(f=>f.id===s.id)?'♥ Favorita':'♡ Favorita'}
-$('play').onclick=()=>{if(!queue.length)return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
-$('next').onclick=()=>{if(!queue.length)return;idx=shuffle?Math.floor(Math.random()*queue.length):(idx+1)%queue.length;playCurrent()};
-$('prev').onclick=()=>{if(!queue.length)return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
-let repeatOne=false;$('repeatBtn').onclick=()=>{repeatOne=!repeatOne;$('repeatBtn').classList.toggle('on',repeatOne);$('repeatBtn').textContent=repeatOne?'↻ Repetindo esta':'↻ Repetir'};
-audio.onended=()=>{if(repeatOne){audio.currentTime=0;audio.play();return}if(timer==='end'){timer=null;$('timerBtn').textContent='Timer dormir';return}$('next').click()};
+function updateFavBtn(){const s=queue[idx];
+ setTool('fav',s&&favorites.find(f=>f.id===s.id)?'♥':'♡','Favorita');
+ $('fav').classList.toggle('on',!!(s&&favorites.find(f=>f.id===s.id)))}
+function needSong(){if(queue[idx])return true;
+ toast('Escolha uma música primeiro');return false}
+$('play').onclick=()=>{if(!needSong())return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
+$('next').onclick=()=>{if(!needSong())return;
+ if(shuffle&&queue.length>1){let n;do{n=Math.floor(Math.random()*queue.length)}while(n===idx);idx=n}
+ else idx=(idx+1)%queue.length;playCurrent()};
+$('prev').onclick=()=>{if(!needSong())return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
+let repeatOne=false;$('repeatBtn').onclick=()=>{repeatOne=!repeatOne;
+ $('repeatBtn').classList.toggle('on',repeatOne);setTool('repeatBtn','↻',repeatOne?'Repetindo':'Repetir');
+ toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')};
+audio.onended=()=>{if(repeatOne){audio.currentTime=0;audio.play();return}
+ if(timer==='end'){timer=null;setTool('timerBtn','◷','Timer');return}$('next').click()};
 audio.onloadedmetadata=syncPosition;
 function notifyAndroid(){try{const s=queue[idx];if(window.AndroidBridge&&AndroidBridge.updateMedia&&s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
 audio.onplay=()=>{syncPosition();notifyAndroid();const s=queue[idx];if(s)$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length};audio.onpause=()=>{syncPosition();notifyAndroid()};
+// Letra sincronizada: Jardel confirmou no aparelho que o destaque estava
+// ADIANTADO em relacao a musica. Atrasamos o destaque (offset) e escolhemos
+// a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
+const LYRICS_OFFSET=0.9;
+let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
 audio.ontimeupdate=()=>{if(audio.duration){$('prog').value=audio.currentTime/audio.duration*100;$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}syncPosition();
- lyrics.forEach((l,i)=>{const el=document.getElementById('ly'+i);if(el)el.classList.toggle('on',audio.currentTime>=l.t&&(i===lyrics.length-1||audio.currentTime<lyrics[i+1].t))})};
+ if(!lyrics.length||!lyricsOpen)return;
+ const eff=audio.currentTime-LYRICS_OFFSET;let cur=-1;
+ for(let i=0;i<lyrics.length;i++){if(eff>=lyrics[i].t)cur=i;else break}
+ if(cur!==lyricsLine){lyricsLine=cur;
+  lyrics.forEach((l,i)=>{const el=document.getElementById('ly'+i);if(el)el.classList.toggle('on',i===cur)});
+  const el=cur>=0?document.getElementById('ly'+cur):null;
+  if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}};
 $('prog').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
-$('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').classList.toggle('on',shuffle);$('shuffle').textContent=shuffle?'Aleatório ligado':'Aleatório'};
-$('fav').onclick=()=>{const s=queue[idx];if(s)destSheet(s,'fav')};
-$('addpl').onclick=()=>{const s=queue[idx];if(s)destSheet(s,'pl')};
-$('dl').onclick=()=>{const s=queue[idx];if(s)destSheet(s,'dl')};
-$('speedBtn').onclick=()=>{sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];$('speedBtn').textContent=speeds[sp]+'x'};
-$('timerBtn').onclick=()=>{const s=$('sheet');s.innerHTML='<h3>Timer dormir</h3>';
+function setShuffle(on){shuffle=on;$('shuffle').classList.toggle('on',on);
+ setTool('shuffle','🔀',on?'Aleatório ✓':'Aleatório')}
+$('shuffle').onclick=()=>{setShuffle(!shuffle);
+ toast(shuffle?'Aleatório ligado: próxima música sorteada':'Aleatório desligado')};
+$('fav').onclick=()=>{if(!needSong())return;const s=queue[idx];
+ const i=favorites.findIndex(f=>f.id===s.id);
+ if(i>=0){favorites.splice(i,1);toast('Removida dos Favoritos')}
+ else{favorites.push({id:s.id,title:s.title,artist:s.artist||'',thumbnail:s.thumbnail||'',duration:s.duration});toast('♥ Favoritada!')}
+ saveFav();updateFavBtn()};
+$('addpl').onclick=()=>{if(needSong())destSheet(queue[idx],'pl')};
+$('dl').onclick=()=>{if(needSong())destSheet(queue[idx],'dl')};
+$('speedBtn').onclick=()=>{sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];
+ setTool('speedBtn',speeds[sp]+'x','Veloc.');toast('Velocidade: '+speeds[sp]+'x')};
+$('timerBtn').onclick=()=>{const s=$('sheet');lyricsOpen=false;s.innerHTML='<h3>Timer dormir</h3>';
  const mk=(label,val)=>{const b=document.createElement('button');b.className='chip';b.textContent=label;
   b.onclick=()=>{s.classList.add('hidden');clearTimeout(timer);
-   if(val==='end'){timer='end';$('timerBtn').textContent='Timer: fim da música'}
-   else if(val){timer=setTimeout(()=>{audio.pause();$('play').textContent='▶';$('timerBtn').textContent='Timer dormir'},val*60000);
-    $('timerBtn').textContent='Timer: '+val+' min'}
-   else $('timerBtn').textContent='Timer dormir'};s.appendChild(b)};
+   if(val==='end'){timer='end';setTool('timerBtn','◷','Fim ♪');toast('Timer: para no fim da música')}
+   else if(val){timer=setTimeout(()=>{audio.pause();$('play').textContent='▶';setTool('timerBtn','◷','Timer')},val*60000);
+    setTool('timerBtn','◷',val+' min');toast('Timer dormir: '+val+' minutos')}
+   else{setTool('timerBtn','◷','Timer');toast('Timer desligado')}};s.appendChild(b)};
  mk('Fim da música','end');[15,30,45,60,90].forEach(m=>mk(m+' minutos',m));mk('Desligar',0);
  const c=document.createElement('button');c.className='primary';c.textContent='Fechar';c.onclick=()=>s.classList.add('hidden');s.appendChild(c);
  s.classList.remove('hidden')};
-$('lyrBtn').onclick=async()=>{const s=queue[idx];if(!s){sheet('<h3>Letra</h3><p>Toque uma música primeiro.</p>');return}
- sheet('<h3>Letra</h3><p>Buscando letra...</p>');
- try{const q=encodeURIComponent((s.artist||'')+' '+s.title.replace(/\(.*?\)|\[.*?\]/g,''));
-  const r=await fetch('https://lrclib.net/api/search?q='+q);const j=await r.json();
-  const hit=(j||[]).find(x=>x.syncedLyrics)||(j||[])[0];
-  if(!hit)throw new Error('sem letra');
-  if(hit.syncedLyrics){lyrics=hit.syncedLyrics.split('\n').map(line=>{
-    const m=line.match(/\[(\d+):([\d.]+)\]\s*(.*)/);return m?{t:+m[1]*60+parseFloat(m[2]),text:m[3]}:null}).filter(Boolean);
-   sheet('<h3>Letra</h3><div id="lyrics">'+lyrics.map((l,i)=>'<div id="ly'+i+'" data-t="'+l.t+'">'+l.text+'</div>').join('')+'</div>');
-   document.querySelectorAll('#lyrics div').forEach(el=>el.onclick=()=>audio.currentTime=+el.dataset.t);
-  }else{lyrics=[];sheet('<h3>Letra</h3><div id="lyrics"><div>'+(hit.plainLyrics||'').replace(/\n/g,'<br>')+'</div></div>')}
- }catch(e){lyrics=[];sheet('<h3>Letra</h3><p>Letra não encontrada para esta música.</p>')}};
+function cleanSongTitle(t){return String(t||'')
+ .replace(/\((?:[^)]*(?:official|oficial|video|vídeo|audio|áudio|lyric|letra|ao vivo|live|hd|4k)[^)]*)\)/gi,'')
+ .replace(/\[(?:[^\]]*(?:official|oficial|video|vídeo|audio|áudio|lyric|letra|ao vivo|live|hd|4k)[^\]]*)\]/gi,'')
+ .replace(/\b(?:official|oficial)\s+(?:video|vídeo|audio|áudio|music video)\b/gi,'')
+ .replace(/\s+/g,' ').replace(/^[-–—\s]+|[-–—\s]+$/g,'').trim()}
+function cleanArtist(a){return String(a||'').replace(/\s*-\s*topic$/i,'').replace(/\s*vevo$/i,'').trim()}
+async function loadLyrics(s){
+ lyricsOpen=true;lyricsForId=s.id||s.title;lyrics=[];lyricsLine=-1;
+ sheet('<h3>Letra</h3><p>Buscando letra…</p>');
+ const artist=cleanArtist(s.artist),title=cleanSongTitle(s.title);
+ const bare=title.includes(' - ')?title.split(' - ').slice(1).join(' - '):title;
+ const queries=[...new Set([(artist+' '+bare).trim(),bare,(artist+' '+title).trim()].filter(Boolean))];
+ const dur=s.duration||(audio.duration&&isFinite(audio.duration)?audio.duration:0);
+ let best=null,bestScore=-1e9;
+ try{
+  for(const q of queries){
+   const r=await fetchTimeout('https://lrclib.net/api/search?q='+encodeURIComponent(q),{},9000);
+   if(!r.ok)continue;const j=await r.json();
+   for(const hit of (j||[])){
+    let score=hit.syncedLyrics?1000:0;
+    if(dur&&hit.duration)score-=Math.min(600,Math.abs(hit.duration-dur)*4);
+    const tn=(hit.trackName||'').toLowerCase(),an=(hit.artistName||'').toLowerCase();
+    if(bare&&tn.includes(bare.toLowerCase().slice(0,18)))score+=120;
+    if(artist&&an.includes(artist.toLowerCase().slice(0,14)))score+=80;
+    if(score>bestScore){bestScore=score;best=hit}}
+   if(best&&best.syncedLyrics&&bestScore>1100)break;
+  }
+  if(lyricsForId!==(s.id||s.title)||!lyricsOpen)return;
+  if(!best||(!best.syncedLyrics&&!best.plainLyrics))throw new Error('sem letra');
+  if(best.syncedLyrics){
+   lyrics=best.syncedLyrics.split('\n').map(line=>{
+    const m=line.match(/\[(\d+):([\d.]+)\]\s*(.*)/);
+    return m?{t:+m[1]*60+parseFloat(m[2]),text:m[3].trim()}:null})
+    .filter(l=>l&&l.text).sort((a,b)=>a.t-b.t);
+   if(!lyrics.length)throw new Error('sem letra');
+   sheet('<h3>Letra</h3><p class="small">Toque numa linha para ir até ela.</p><div id="lyrics">'
+    +lyrics.map((l,i)=>'<div id="ly'+i+'" data-t="'+l.t+'">'+escHtml(l.text)+'</div>').join('')+'</div>');
+   document.querySelectorAll('#lyrics div').forEach(el=>el.onclick=()=>{
+    audio.currentTime=Math.max(0,+el.dataset.t+LYRICS_OFFSET);lyricsLine=-1});
+  }else{lyrics=[];
+   sheet('<h3>Letra</h3><p class="small">Esta música só tem letra comum, sem sincronia.</p><div id="lyrics"><div>'
+    +escHtml(best.plainLyrics).replace(/\n/g,'<br>')+'</div></div>')}
+ }catch(e){if(lyricsForId!==(s.id||s.title))return;lyrics=[];
+  sheet('<h3>Letra</h3><p>Letra não encontrada para esta música. A música segue tocando normal.</p>')}}
+$('lyrBtn').onclick=()=>{if(!needSong())return;loadLyrics(queue[idx])};
+// Mix pra você: favoritas + playlists + baixadas embaralhadas; se tiver
+// pouco salvo, completa com sucessos de artistas do app. Um toque, já toca.
+const shuffleArr=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let mixBusy=false;
+async function playMix(){if(mixBusy)return;mixBusy=true;
+ const btn=$('mixBtn');btn.textContent='Montando seu Mix…';
+ try{
+  const seen=new Set(),pool=[];
+  const add=it=>{if(it&&it.id&&!seen.has(it.id)){seen.add(it.id);pool.push(it)}};
+  favorites.forEach(add);
+  playlists.forEach(p=>Object.values(p.meta||{}).forEach(add));
+  try{(await allSongs()).forEach(add)}catch(e){}
+  if(pool.length<8){
+   const artists=shuffleArr(Object.values(GENRES).flat()).slice(0,3);
+   const found=await Promise.all(artists.map(a=>apiSearch(a).catch(()=>[])));
+   found.forEach(list=>(list||[]).slice(0,8).forEach(add));
+  }
+  if(!pool.length){toast('Mix indisponível agora. Tente de novo em instantes.');return}
+  queue=shuffleArr(pool).slice(0,40);idx=0;setShuffle(true);
+  msg('Mix pra você tocando: '+queue.length+' músicas embaralhadas.');
+  playCurrent();
+ }catch(e){toast('Mix indisponível agora. Tente de novo em instantes.')}
+ finally{mixBusy=false;btn.textContent='▶ Mix pra você'}}
+$('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now());if(!r.ok)return;
@@ -567,17 +703,20 @@ const GOOGLE_WEB_CLIENT_ID='537872930574-01bj5odjk9n9n7imlf473neegeqoj50f.apps.g
 const GOOGLE_CLIENT_ID=(window.JUPLAY_GOOGLE_CLIENT_ID||localStorage.getItem('juplay_google_client_id')||GOOGLE_WEB_CLIENT_ID||'').trim();
 const YT_SCOPE='https://www.googleapis.com/auth/youtube.readonly';
 let ytToken='',ytTokenExp=0,ytTokenClient=null,ytGisLoading=null;
+let ytSilentTry=false,ytSilentAt=0,ytRenewTimer=null,ytAfterLogin=null;
 let ytChannelName=localStorage.getItem('juplay_yt_name')||'';
 const ytValid=()=>!!ytToken&&Date.now()<ytTokenExp;
 function ytStatus(t){const el=$('ytStatus');if(el)el.textContent=t||''}
 function ytConnectedUI(){
  const btn=$('googleLogin'),out=$('googleLogout');
  if(ytValid()){btn.textContent='Ver minhas playlists';out.classList.remove('hidden');
-  ytStatus('Conectado'+(ytChannelName?' como '+ytChannelName:'')+'. Somente leitura: o app só vê suas playlists, não muda nada lá.')}
+  ytStatus('Conectado'+(ytChannelName?' como '+ytChannelName:'')+'. Somente leitura: o app só vê suas playlists, não muda nada lá. O acesso renova sozinho antes de vencer.')}
  else{out.classList.add('hidden');
-  btn.textContent=ytChannelName?'Reconectar com Google':'Entrar com Google';
+  btn.textContent=isWebViewApp()?'Entrar com Google (aba segura)'
+   :(ytChannelName?'Reconectar com Google':'Entrar com Google');
   if(!GOOGLE_CLIENT_ID)ytStatus('Falta só ligar a chave do login (ID do cliente web do Google) para o botão entrar de verdade aqui.');
-  else if(ytChannelName)ytStatus('Você já entrou antes'+(ytChannelName?' como '+ytChannelName:'')+'. Toque para reconectar e ver suas playlists.');
+  else if(isWebViewApp())ytStatus('No APK o Google não deixa logar dentro do app. Toque no botão: abre a aba segura do Chrome aqui dentro, você entra e suas playlists aparecem. Voltar retorna ao Ju Play.');
+  else if(ytChannelName)ytStatus('Você já entrou antes como '+ytChannelName+'. O app tenta reconectar sozinho ao abrir esta aba; se o Google pedir, toque em Reconectar.');
   else ytStatus('')}}
 function loadGIS(){
  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
@@ -591,37 +730,72 @@ function loadGIS(){
   document.head.appendChild(s)});
  return ytGisLoading}
 function ytLoginError(text){ytStatus(text);sheet('<h3>Entrar com Google</h3><p>'+text+'</p><p>Ouvir, baixar, favoritar e montar playlists continua funcionando sem login.</p>')}
-async function requestYtToken(){
+function scheduleYtRenew(){
+ clearTimeout(ytRenewTimer);
+ if(!ytTokenExp)return;
+ // Renova 5 min antes de vencer, sem ele tocar. Se o navegador barrar
+ // por falta de toque, a proxima abertura da aba Playlists tenta de novo.
+ const wait=Math.max(15000,ytTokenExp-Date.now()-5*60000);
+ ytRenewTimer=setTimeout(()=>maybeSilentRenew('timer'),wait)}
+function maybeSilentRenew(reason){
+ if(isWebViewApp()||!GOOGLE_CLIENT_ID||!ytChannelName)return;
+ if(ytValid()&&ytTokenExp-Date.now()>10*60000)return;
+ if(Date.now()-ytSilentAt<60000)return; // nao insistir sem parar
+ requestYtToken({silent:true,loadPlaylists:reason!=='timer'})}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&!$('tab-playlists').classList.contains('hidden'))
+  maybeSilentRenew('visible')});
+async function requestYtToken(opts){
+ opts=opts||{};const silent=!!opts.silent;
  if(!GOOGLE_CLIENT_ID){
-  sheet('<h3>Entrar com Google</h3><p><b>Verdade primeiro:</b> o login já está pronto neste site, falta só colar a chave dele (o ID do cliente web do Google) para o botão entrar de verdade. Não vou fingir que entrou sem isso.</p><p>É um passo só no Google Cloud: criar o cliente <b>Aplicativo da Web</b> no projeto do Ju Play, autorizar a origem <b>https://jardeldasilvaesilva-maker.github.io</b> e colar o ID na constante <b>GOOGLE_WEB_CLIENT_ID</b> do app. Sem segredo nenhum no site.</p><p>Sua senha nunca é pedida neste app. Ouvir, baixar, favoritar e montar playlists funciona sem login.</p>');
+  if(!silent)sheet('<h3>Entrar com Google</h3><p><b>Verdade primeiro:</b> o login já está pronto neste site, falta só colar a chave dele (o ID do cliente web do Google) para o botão entrar de verdade. Não vou fingir que entrou sem isso.</p><p>É um passo só no Google Cloud: criar o cliente <b>Aplicativo da Web</b> no projeto do Ju Play, autorizar a origem <b>https://jardeldasilvaesilva-maker.github.io</b> e colar o ID na constante <b>GOOGLE_WEB_CLIENT_ID</b> do app. Sem segredo nenhum no site.</p><p>Sua senha nunca é pedida neste app. Ouvir, baixar, favoritar e montar playlists funciona sem login.</p>');
   return}
- if(location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent)){
-  ytStatus('Abrindo o login seguro do Google…');
+ if(isWebViewApp()){
+  if(silent)return;
+  ytStatus('Abrindo a aba segura do Google…');
+  toast('Abrindo login seguro do Google');
   if(window.AndroidBridge&&AndroidBridge.openPlaylists){AndroidBridge.openPlaylists()}
   else{window.open('https://jardeldasilvaesilva-maker.github.io/ju-play/#playlists','_blank')}
   return}
- ytStatus('Abrindo o login oficial do Google...');
- try{await loadGIS()}catch(e){ytLoginError(e.message+'. Confira a internet e tente de novo.');return}
+ if(silent){ytSilentTry=true;ytSilentAt=Date.now()}
+ else ytStatus('Abrindo o login oficial do Google...');
+ ytAfterLogin=opts.loadPlaylists!==false;
+ try{await loadGIS()}catch(e){
+  if(silent){ytSilentTry=false;return}
+  ytLoginError(e.message+'. Confira a internet e tente de novo.');return}
  if(!ytTokenClient){
   ytTokenClient=google.accounts.oauth2.initTokenClient({
-   client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,
+   client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,prompt:'',
    callback:resp=>{
-    if(!resp||resp.error){
+    const wasSilent=ytSilentTry;ytSilentTry=false;
+    if(!resp||resp.error||!resp.access_token){
+     if(wasSilent){ytConnectedUI();
+      if(ytChannelName&&!$('tab-playlists').classList.contains('hidden'))
+       ytStatus('O Google pediu um toque desta vez. Toque em Reconectar com Google para ver suas playlists.');
+      return}
      ytLoginError(resp&&resp.error==='access_denied'
       ?'Você não autorizou o acesso às playlists. Sem autorizar, o app não consegue mostrá-las.'
       :'O Google não liberou o login agora'+(resp&&resp.error?' ('+resp.error+')':'')+'. Tente de novo em instantes.');
      return}
     ytToken=resp.access_token||'';
     ytTokenExp=Date.now()+Math.max(60,(resp.expires_in||3600)-60)*1000;
-    ytConnectedUI();loadYtPlaylists();/* painel removido da tela */},
+    scheduleYtRenew();ytConnectedUI();
+    if(ytAfterLogin||!$('tab-playlists').classList.contains('hidden'))loadYtPlaylists();},
    error_callback:err=>{
+    const wasSilent=ytSilentTry;ytSilentTry=false;
+    if(wasSilent){ytConnectedUI();
+     if(ytChannelName&&!$('tab-playlists').classList.contains('hidden'))
+      ytStatus('O Google pediu um toque desta vez. Toque em Reconectar com Google para ver suas playlists.');
+     return}
     const type=err&&err.type;
     ytLoginError(type==='popup_closed'
      ?'A janela do Google foi fechada antes de terminar o login.'
      :type==='popup_failed_to_open'
       ?'O navegador bloqueou a janela do Google. Permita janelas/pop-ups para este site e tente de novo.'
       :'O login do Google não abriu agora. Tente de novo em instantes.')}})}
- ytTokenClient.requestAccessToken({prompt:''})}
+ // prompt 'none' = sem tela nenhuma: so funciona se ja houve consentimento
+ // e a sessao Google esta viva. prompt '' = so pede na primeira vez.
+ ytTokenClient.requestAccessToken({prompt:silent?'none':''})}
 async function ytApi(path){
  if(!ytValid()){const e=new Error('login expirou');e.code='expired';throw e}
  const r=await fetchTimeout('https://www.googleapis.com/youtube/v3/'+path,
@@ -643,6 +817,8 @@ const ytThumb=sn=>{const t=(sn&&sn.thumbnails)||{};
  return (t.medium&&t.medium.url)||(t.high&&t.high.url)||(t.default&&t.default.url)||''};
 function ytFail(e){
  if(e.code==='expired'){ytToken='';ytTokenExp=0;ytConnectedUI();
+  if(ytChannelName&&Date.now()-ytSilentAt>=60000){
+   ytStatus('Reconectando com o Google…');maybeSilentRenew('expired');return}
   ytStatus('Seu login expirou. Toque em Reconectar com Google para ver suas playlists de novo.');return}
  ytStatus('Não consegui carregar agora: '+e.message)}
 async function loadYtPlaylists(){
@@ -929,7 +1105,7 @@ async function disconnectAll(){
  const pn=$('panelNote');if(pn)pn.classList.add('hidden');
  try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()}catch(e){}
  const token=ytToken;
- ytToken='';ytTokenExp=0;ytChannelName='';
+ ytToken='';ytTokenExp=0;ytChannelName='';clearTimeout(ytRenewTimer);
  localStorage.removeItem('juplay_yt_name');
  const box=$('ytPlaylists');if(box)box.innerHTML='';
  ytConnectedUI();
@@ -953,7 +1129,8 @@ function initAccess(){
 $('googleLogin').onclick=startLogin;
 $('googleLogout').onclick=disconnectAll;
 ytConnectedUI();
-if(location.hash==='#playlists')document.querySelector('[data-tab=playlists]').click();
+if(location.hash==='#playlists'){document.querySelector('[data-tab=playlists]').click();
+ setTimeout(()=>{const b=$('googleLogin');if(b)b.scrollIntoView({block:'center',behavior:'smooth'})},350)}
 /* painel removido da tela */
 checkUpdate();
 </script></body></html>
