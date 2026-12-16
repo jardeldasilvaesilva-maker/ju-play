@@ -1,1 +1,10 @@
-{"version": "juplay-44", "date": "2026-12-16", "notes": ["Atualização que aplica de verdade: tocar em Atualizar troca para a versão nova sem ficar preso na antiga, sem apagar suas baixadas, favoritas e playlists.", "Playlists prontas com capa de verdade; quando a fonte não manda capa, aparece uma capa bonita com o nome da playlist.", "Músicas sem nome na fonte não aparecem só como “Música”: mostramos o artista quando ele vem junto.", "Coração direto no player: favorite ou tire dos Favoritos sem abrir menu, no mini e no player grande.", "Continuar ouvindo sempre certo: o card some quando aquela música já está no player e volta sincronizado quando você para.", "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."]}
+{
+  "version": "juplay-45",
+  "date": "2026-12-16",
+  "notes": [
+    "Login que fica: suas playlists do YouTube aparecem na hora, mesmo se o Google pedir reconectar depois.",
+    "O app tenta reconectar sozinho ao abrir e ao entrar em Playlists, sem travar a tela nem parar a música.",
+    "Se o Google pedir um toque, suas playlists salvas continuam ali para ouvir; Reconectar só atualiza a lista.",
+    "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."
+  ]
+}
