@@ -216,10 +216,18 @@ body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(var(--tabbar-h) + 176px + env(safe-area-inset-bottom))}
 .subtools button{font-size:14px;min-height:40px}
+
+/* juplay-35: coracao muda de cor na hora ao favoritar */
+.favHeart{font-size:20px;line-height:1;color:#cdb8e8;transition:color .15s ease,transform .15s ease}
+.favHeart.on{color:#ff2e88}
+.favHeart.pop{animation:favPop .3s ease}
+@keyframes favPop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
+.menu-item .mi.fav-on{color:#ff2e88}
+.favTitleHeart{color:#ff2e88}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-34</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-35</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -270,7 +278,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-34';
+const VERSION='juplay-35';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -426,7 +434,7 @@ function destSheet(item,mode){
  const s=$('sheet');s.innerHTML='<h3>'+(mode==='dl'?'Baixar para onde?':'Para onde jogar?')+'</h3>';
  const mk=(label,fn)=>{const b=document.createElement('button');b.className='chip';b.textContent=label;b.onclick=()=>{s.classList.add('hidden');fn()};s.appendChild(b)};
  mk('Biblioteca',()=>mode==='dl'?download(item,null):msg('Já fica na biblioteca ao baixar.'));
- mk('Favoritos',()=>{if(!favorites.find(f=>f.id===item.id)){favorites.push(item);saveFav()}if(mode==='dl')download(item,'Favoritos');else msg('Favoritada!')});
+ mk('Favoritos',()=>{if(!favorites.find(f=>f.id===item.id)){favorites.push(item);saveFav();refreshHearts(item.id);renderPlaylists()}if(mode==='dl')download(item,'Favoritos');else msg('Favoritada!')});
  playlists.forEach(p=>mk(p.name,()=>{addToPlaylist(p,item);if(mode==='dl')download(item,p.name);else msg('Salva em '+p.name)}));
  const inp=document.createElement('input');inp.placeholder='Nova playlist';s.appendChild(inp);
  mk('Criar e usar',()=>{const n=inp.value.trim();if(!n)return;const p={name:n,songs:[]};playlists.push(p);addToPlaylist(p,item);savePL();
@@ -444,7 +452,7 @@ function addResult(it,i,frag){const d=document.createElement('div');d.className=
  d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=()=>{idx=i;playCurrent()};
  d.querySelector('.small').textContent=(it.artist||'')+(it.duration?' • '+Math.floor(it.duration/60)+':'+String(it.duration%60).padStart(2,'0'):'')+' • online, sem baixar';
  const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=()=>{idx=i;playCurrent()};
- const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
+ const b2=heartBtn(it);
  const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
  const b4=document.createElement('button');b4.className='ghost menuDots';b4.textContent='⋯';b4.setAttribute('aria-label','Menu da música');b4.onclick=()=>songMenu(it);
  d.append(b1,b2,b3,b4);(frag||$('results')).appendChild(d)}
@@ -541,7 +549,7 @@ async function renderLibrary(){const songs=await allSongs();const el=$('library'
   b.onclick=()=>{queue=songs;idx=i;playCurrent()};d.appendChild(b);frag.appendChild(d)});el.appendChild(frag)}
 function renderPlaylists(){const el=$('playlists');el.innerHTML='';
  const fav=document.createElement('div');fav.className='row';
- fav.innerHTML='<div class="grow"><div class="title">♡ Favoritos</div><div class="small">'+favorites.length+' músicas</div></div>';
+ fav.innerHTML='<div class="grow"><div class="title"><span class="favTitleHeart">♥</span> Favoritos</div><div class="small">'+favorites.length+' músicas</div></div>';
  const fb=document.createElement('button');fb.className='mini';fb.textContent='Tocar';
  fb.onclick=()=>{queue=favorites.slice();idx=0;playCurrent()};fav.appendChild(fb);
  const fd=document.createElement('button');fd.className='ghost';fd.textContent='⬇ Baixar tudo';fd.onclick=()=>downloadPlaylist(favorites,'Favoritos');fav.appendChild(fd);el.appendChild(fav);
@@ -606,7 +614,15 @@ function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
  clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),5000)}
 audio.addEventListener('error',()=>{const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
-function updateFavBtn(){/* juplay-34: favorita fica no Menu da musica */}
+function isFavId(id){return favorites.some(f=>f.id===id)}
+function paintHeart(b){const on=isFavId(b.dataset.favId);b.textContent=on?'♥':'♡';
+ b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+ b.setAttribute('aria-label',on?'Remover dos Favoritos':'Adicionar a Favoritos')}
+function refreshHearts(popId){document.querySelectorAll('.favHeart').forEach(b=>{
+ paintHeart(b);if(popId&&b.dataset.favId===popId){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}})}
+function heartBtn(it){const b=document.createElement('button');b.className='ghost favHeart';
+ b.dataset.favId=it.id;paintHeart(b);b.onclick=()=>toggleFav(it);return b}
+function updateFavBtn(){refreshHearts()}
 function needSong(){if(queue[idx])return true;
  toast('Escolha uma música primeiro');return false}
 $('play').onclick=()=>{if(!needSong())return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
@@ -643,7 +659,7 @@ function toggleShuffle(){setShuffle(!shuffle);
 function toggleFav(s){const i=favorites.findIndex(f=>f.id===s.id);
  if(i>=0){favorites.splice(i,1);toast('Removida dos Favoritos')}
  else{favorites.push({id:s.id,title:s.title,artist:s.artist||'',thumbnail:s.thumbnail||'',duration:s.duration});toast('♥ Favoritada!')}
- saveFav();updateFavBtn()}
+ saveFav();refreshHearts(s.id);renderPlaylists()}
 function cycleSpeed(){sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];
  toast('Velocidade: '+speeds[sp]+'x')}
 let timerLabel='';
@@ -808,8 +824,10 @@ function songMenu(s){
    if(at>=0)idx=at;else{queue.splice(idx+1,0,s);idx++}
    playCurrent()}
   loadLyrics(s)}));
- el.appendChild(menuItem(isFav?'♥':'♡',isFav?'Remover dos Favoritos':'Adicionar a Favoritos',
-  ()=>{closeSheet();toggleFav(s)}));
+ const favItem=menuItem(isFav?'♥':'♡',isFav?'Remover dos Favoritos':'Adicionar a Favoritos',
+  ()=>{toggleFav(s);songMenu(s)});
+ if(isFav)favItem.querySelector('.mi').classList.add('fav-on');
+ el.appendChild(favItem);
  el.appendChild(menuItem('＋','Adicionar à playlist',()=>destSheet(s,'pl')));
  el.appendChild(menuItem('✕','Ocultar nesta fila',()=>hideSong(s)));
  el.appendChild(menuItem('☰','Adicionar à fila',()=>{closeSheet();addToQueue(s)}));
@@ -1050,7 +1068,7 @@ async function openYtPlaylist(pl,autoplay,downloadAll){
    d.querySelector('.small').textContent=(it.artist||'')+' • online, sem baixar';
    d.addEventListener('touchstart',()=>prewarm(it.id),{passive:true});
    const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=play;
-   const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
+   const b2=heartBtn(it);
    const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
    d.append(b1,b2,b3);frag.appendChild(d)});
   box.appendChild(frag);
