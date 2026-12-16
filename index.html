@@ -106,7 +106,7 @@ nav{z-index:7}
 #player .tools button{padding:6px 11px;font-size:13px;flex:none}
 #player.mini .tools,#player.mini #prog,#player.mini .times{display:none}
 
-/* juplay-27: player inteiro acima das abas, pílulas visíveis e tocáveis */
+/* juplay-28: player inteiro acima das abas, pílulas visíveis e tocáveis */
 :root{--tabbar-h:64px;--player-gap:8px}
 nav{height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:stretch;z-index:7}
 nav button{padding:4px 6px;gap:1px;line-height:1.1;justify-content:center;min-width:0}
@@ -117,7 +117,7 @@ nav button i{font-size:20px;line-height:1}
 body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#player{max-width:560px}}
 
-/* juplay-27: painel de acesso (controle DESLIGADO por padrao) */
+/* juplay-28: painel de acesso (controle DESLIGADO por padrao) */
 #accessCard,#accessPanel{background:#24103a;border-radius:28px;padding:24px;margin:0 0 20px}
 #accessCard h3,#accessPanel h3{font-size:26px;margin:0 0 10px}
 #accessCard p,#accessPanel p{color:#cdb8e8;font-size:17px;line-height:1.45}
@@ -143,7 +143,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-27</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-28</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -190,7 +190,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-27';
+const VERSION='juplay-28';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -290,7 +290,8 @@ function showArtists(g){
 Object.keys(GENRES).forEach((g,gi)=>{const b=document.createElement('button');b.className='genre g'+(gi%12);b.innerHTML='♪<b></b><span></span>';b.querySelector('b').textContent=g;b.querySelector('span').textContent=SUBS[g]||'';
  b.onclick=()=>showArtists(g);
  $('genres').appendChild(b)});
-const streamUrl=id=>INV+'/latest_version?id='+encodeURIComponent(id)+'&itag=140&local=true';
+const STREAM_HOSTS=[INV,'https://yt-comp1.chocolatemoo53.com/companion','https://yt-comp2.chocolatemoo53.com/companion','https://yt-comp3.chocolatemoo53.com/companion'];
+const streamUrl=(id,h)=>STREAM_HOSTS[h||0]+'/latest_version?id='+encodeURIComponent(id)+'&itag=140&local=true';
 async function apiSearch(q,signal){
  if(API){try{const r=await fetchTimeout(API+'/api/search?q='+encodeURIComponent(q),{signal},12000);if(r.ok)return (await r.json()).items}catch(e){if(e.name==='AbortError')throw e}}
  try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},12000);
@@ -315,7 +316,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++s
  const show=items=>{msg(items.length?'':'Nada encontrado.');$('results').innerHTML='';
   queue=items.slice(0,20);const frag=document.createDocumentFragment();
   queue.forEach((it,i)=>addResult(it,i,frag));$('results').appendChild(frag);
-  if(queue[0])prewarm(queue[0].id);if(queue[1])prewarm(queue[1].id)};
+  queue.slice(0,3).forEach(it=>prewarm(it.id,true))};
  if(cached&&cached.length){show(cached);msg('');} /* cache: clicou, apareceu */
  else msg('Buscando...');
  try{const items=await apiSearch(q,searchAbort.signal);
@@ -468,9 +469,12 @@ function syncPosition(){if(!('mediaSession' in navigator)||!audio.duration||!isF
  try{navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
   navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}catch(e){}}
 let blobUrl=null;const fmt=t=>isFinite(t)&&t>0?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
-function playCurrent(){const s=queue[idx];if(!s)return;
+let streamHost=0,streamTimer=null;
+function playCurrent(){const s=queue[idx];if(!s)return;streamHost=0;
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
- audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):streamUrl(s.id);
+ audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):streamUrl(s.id,0);
+ clearTimeout(streamTimer);
+ if(!s.blob){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>tryNextHost(s),5000)}
  $('cover').src=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png');
  $('cover').onerror=()=>{$('cover').src='assets/icon-192.png'};
  $('tcur').textContent='0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
@@ -489,6 +493,12 @@ function playCurrent(){const s=queue[idx];if(!s)return;
   navigator.mediaSession.setActionHandler('seekbackward',d=>{audio.currentTime=Math.max(0,audio.currentTime-(d.seekOffset||10));syncPosition()});
   navigator.mediaSession.setActionHandler('seekforward',d=>{audio.currentTime=Math.min(audio.duration||audio.currentTime,audio.currentTime+(d.seekOffset||10));syncPosition()});
   syncPosition()}catch(e){}}}
+function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
+ if(streamHost>=STREAM_HOSTS.length-1){$('now2').textContent='Demorou para carregar. Toque de novo ou baixe para ouvir offline.';return}
+ streamHost++;$('now2').textContent='Carregando… tentando caminho mais rápido';
+ audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
+ clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),5000)}
+audio.addEventListener('error',()=>{const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
 function updateFavBtn(){const s=queue[idx];$('fav').textContent=s&&favorites.find(f=>f.id===s.id)?'♥ Favorita':'♡ Favorita'}
 $('play').onclick=()=>{if(!queue.length)return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
 $('next').onclick=()=>{if(!queue.length)return;idx=shuffle?Math.floor(Math.random()*queue.length):(idx+1)%queue.length;playCurrent()};
