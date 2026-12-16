@@ -159,7 +159,7 @@ body{padding-bottom:calc(272px + env(safe-area-inset-bottom))}
 #gate h2{font-size:30px;margin:14px 0 8px}#gate p{color:#cdb8e8;font-size:18px;line-height:1.5}
 #gate button{margin-top:12px}
 
-/* juplay-31: mini->grande, fila/menu/compartilhar em sheet, previa da letra */
+/* juplay-31: mini->grande, fila/menu em sheet, previa da letra */
 #player{transition:none;contain:layout style}
 #player.big #cover{transition:none}
 #player .top{cursor:pointer}
@@ -278,7 +278,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
-/* juplay-47: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+/* juplay-48: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
 header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
 h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
 main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
@@ -301,28 +301,48 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
 .homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
 @media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
-/* juplay-47: selo claro de musica ja baixada, sem poluir */
+/* juplay-48: selo claro de musica ja baixada, sem poluir */
 .dlBadge{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 8px;border-radius:999px;background:#123d2b;color:#7dffb2;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
 .dlBadge.hidden{display:none!important}
 button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 .sgCover .dlBadge{position:absolute;left:5px;top:5px;margin:0;padding:2px 6px;font-size:10.5px;box-shadow:0 3px 10px #0008}
 .qrow .dlBadge{margin-left:6px}
+/* juplay-48: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
+html{scroll-padding-bottom:calc(292px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(292px + env(safe-area-inset-bottom))}
+main{padding-bottom:28px}
+#player{padding:6px 10px 8px}
+#player .grab{min-height:14px;padding:5px 0;margin-bottom:3px}
+#player #cover{width:42px;height:42px}
+#player .grow{min-height:44px}
+#player #prog{height:15px;margin-top:2px}
+#player .times{line-height:1.1}
+#player .subtools{margin-top:3px}
+#player .subtools button{min-height:36px;padding:6px 4px}
+.searchRow,.homeActions{position:relative;z-index:1}
+@media(max-height:780px){
+ header{padding-top:10px}header img{width:46px;height:46px}h1{font-size:23px}
+ #tab-inicio .hero h2{font-size:26px}
+ .sgCover{width:76px;height:76px}.sgCard{flex-basis:92px;width:92px}
+ .homeBox{margin-top:8px}
+}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-47</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-48</span></div></div></header>
 <main>
 <section id="tab-inicio">
- <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
- <div id="continueBox" class="homeBox hidden"></div>
- <div class="homeBox"><h3>Lançamentos da semana</h3><div class="small">Músicas atuais pra tocar agora</div><div id="weekSongs" class="weekRow"></div></div>
- <button class="chip" id="weakBtn" aria-pressed="false">Modo internet fraca: desligado</button>
+ <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
  <div class="searchRow"><input id="q" placeholder="Música ou artista" autocomplete="off" enterkeyhint="search">
  <button class="primary" id="search">Buscar</button></div>
  <div class="homeActions"><button class="primary" id="mixBtn">▶ Mix pra você</button>
  <div class="castRow"><button id="castBtn">Transmitir / Bluetooth / TV</button></div></div>
  <p class="small mixHint">Favoritas, playlists e baixadas embaralhadas — um toque e já toca.</p>
- <p class="small homeInfo">Toque para ouvir online. Baixe só para ouvir sem internet. iPhone: Compartilhar → Adicionar à Tela de Início.</p></div>
+ <p class="small homeInfo">Toque para ouvir online. Baixe só para ouvir sem internet. iPhone: no Safari, toque no ícone de enviar → Adicionar à Tela de Início.</p><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
+ <div id="continueBox" class="homeBox hidden"></div>
+ <div class="homeBox"><h3>Lançamentos da semana</h3><div class="small">Músicas atuais pra tocar agora</div><div id="weekSongs" class="weekRow"></div></div>
+ <button class="chip" id="weakBtn" aria-pressed="false">Modo internet fraca: desligado</button>
+</div>
  <p id="msg"></p><div id="readyPlaylists"></div><div id="results"></div>
 </section>
 <section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
@@ -360,7 +380,7 @@ button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-47';
+const VERSION='juplay-48';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -439,7 +459,7 @@ async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
   if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 const deleteSong=id=>tx('readwrite',st=>st.delete(id));
-/* juplay-47: identificacao de ja baixada em todas as listas */
+/* juplay-48: identificacao de ja baixada em todas as listas */
 let downloadedIds=new Set();
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
@@ -457,7 +477,7 @@ function paintDownloaded(id){
   try{const ids=JSON.parse(el.dataset.dlCount||'[]');const done=ids.filter(x=>downloadedIds.has(x)).length;
    el.textContent=done?(' • ✓ '+done+' de '+ids.length+' baixadas'):''}catch(e){}});
  const cur=typeof queue!=='undefined'&&queue[idx];
- if(cur&&(!id||cur.id===id)&&typeof updatePlayerDownloaded==='function')updatePlayerDownloaded()}
+ if(cur&&typeof updatePlayerDownloaded==='function')updatePlayerDownloaded()}
 async function refreshDownloadedIds(){try{const ids=await tx('readonly',st=>st.getAllKeys());
   downloadedIds=new Set(ids||[])}catch(e){}
  paintDownloaded();return downloadedIds}
@@ -831,6 +851,7 @@ async function download(item,dest,batch){
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   downloadedIds.add(song.id);
+  queue.forEach(x=>{if(x.id===song.id){x.title=title;x.artist=artist;if(!x.thumbnail)x.thumbnail=song.thumbnail}});
   msg('✓ Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
   document.querySelectorAll('.row').forEach(r=>{if(r.dataset.id===song.id){
    const sm=r.querySelector('.small');if(sm)sm.textContent=sm.textContent.replace('online, sem baixar','toca offline')}});
@@ -968,7 +989,7 @@ function playCurrent(){const s=queue[idx];if(!s)return;streamHost=bestHost;learn
  if(resumeAt>5){const seek=()=>{try{audio.currentTime=Math.min(resumeAt,(audio.duration||resumeAt+1)-1)}catch(e){}resumeAt=0};
   audio.addEventListener('loadedmetadata',seek,{once:true});setTimeout(()=>{if(resumeAt)seek()},2500)}
  audio.play().catch(()=>{});saveLast();renderContinue();
- s.title=displayTitle(s);$('now').textContent=s.title;$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
+ s.title=displayTitle(s);$('now').textContent=s.title;if(!(!s.blob&&!buffered))$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
  $('play').textContent='⏸';updateFavBtn();notifyAndroid();
  prewarmNext();
  lyrics=[];lyricsLine=-1;hideLyrPreview();
@@ -1000,9 +1021,16 @@ function refreshHearts(popId){document.querySelectorAll(popId?'.favHeart[data-fa
 function heartBtn(it){const b=document.createElement('button');b.className='ghost favHeart';
  b.dataset.favId=it.id;paintHeart(b);b.onclick=()=>toggleFav(it);return b}
 function playerDownloadedLabel(s){return isDownloaded(s)?' • ✓ Baixada offline':' • online'}
-function updatePlayerDownloaded(){const s=queue[idx];if(!s)return;
- const el=$('now2');if(el&&el.textContent&&!/Carregando|Demorou/.test(el.textContent))
-  el.textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length}
+function syncPlayerMeta(){const s=queue[idx];if(!s)return;
+ s.title=displayTitle(s);$('now').textContent=s.title;
+ const el=$('now2');
+ if(el&&!/Carregando|Demorou/.test(el.textContent||''))
+  el.textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
+ const coverEl=$('cover');
+ if(coverEl&&coverEl.dataset.songId!==(s.id||'')){coverEl.dataset.songId=s.id||'';
+  coverEl.src=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png')}
+ updateFavBtn()}
+function updatePlayerDownloaded(){syncPlayerMeta()}
 function updateFavBtn(){const s=queue[idx],h=$('playerHeart');
  if(h){h.dataset.favId=s?s.id:'';h.disabled=!s;h.style.opacity=s?'1':'.45';paintHeart(h)}
  refreshHearts()}
@@ -1028,7 +1056,7 @@ audio.addEventListener('stalled',()=>{const s=queue[idx];
  if(s&&!s.blob&&audio.currentTime<0.2&&!audio.paused){clearTimeout(streamTimer);
   streamTimer=setTimeout(()=>tryNextHost(s),2500)}});
 function notifyAndroid(){try{const s=queue[idx];if(window.AndroidBridge&&AndroidBridge.updateMedia&&s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
-audio.onplay=()=>{syncPosition();notifyAndroid();saveLast();renderContinue();const s=queue[idx];if(s)$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length};audio.onpause=()=>{syncPosition();notifyAndroid()};
+audio.onplay=()=>{syncPosition();notifyAndroid();saveLast();renderContinue();const s=queue[idx];if(s){$('now2').textContent='';syncPlayerMeta()}};audio.onpause=()=>{syncPosition();notifyAndroid()};
 // Letra sincronizada: Jardel confirmou no aparelho que o destaque estava
 // ADIANTADO em relacao a musica. Atrasamos o destaque (offset) e escolhemos
 // a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
@@ -1165,7 +1193,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Música já baixada agora tem selo verde ✓ Baixada, para você saber na hora o que já está no aparelho.", "Botão de música baixada não baixa de novo: ele mostra que já está baixada e deixa ouvir offline ou remover.", "Playlists mostram quantas músicas já estão baixadas.", "Login que fica, botões menores e velocidade em tudo continuam."];
+const WHATS_NEW=["Tela inicial arrumada: Buscar e Mix pra você aparecem sem o player cobrir os botões.", "Suas playlists do YouTube ficam salvas no aparelho e abrem mesmo depois de fechar e abrir o app.", "Menu da música limpo, só com o que funciona: Fila e Menu, sem botão de enviar link.", "Player mostra sempre a música certa, com artista e selo de baixada sincronizados."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1375,7 +1403,7 @@ function endPlayerDrag(e){if(!playerPointer||e.pointerId!==playerPointer.id)retu
 pl.addEventListener('pointerup',endPlayerDrag,{passive:true});
 pl.addEventListener('pointercancel',()=>{playerPointer=null},{passive:true});
 $('stopBtn').onclick=()=>{saveLast();audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado';renderContinue()};
-// ===== juplay-31: fila, menu da musica, ocultar (compartilhar removido na juplay-33) =====
+// ===== juplay-31: fila, menu da musica, ocultar (sem opcao de enviar link) =====
 function menuHead(s){return '<div class="sheet-grab"></div><div class="menu-head"><img alt="" src="'
  +(s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg':'assets/icon-192.png'))
  +'"><div class="grow"><div class="title">'+escHtml(s.title||'')+'</div><div class="small">'
@@ -1474,7 +1502,7 @@ const GOOGLE_WEB_CLIENT_ID='537872930574-01bj5odjk9n9n7imlf473neegeqoj50f.apps.g
 const GOOGLE_CLIENT_ID=(window.JUPLAY_GOOGLE_CLIENT_ID||localStorage.getItem('juplay_google_client_id')||GOOGLE_WEB_CLIENT_ID||'').trim();
 const YT_SCOPE='https://www.googleapis.com/auth/youtube.readonly';
 let ytToken='',ytTokenExp=0,ytTokenClient=null,ytGisLoading=null;
-let ytSilentTry=false,ytSilentAt=0,ytRenewTimer=null,ytAfterLogin=null;
+let ytSilentTry=false,ytSilentAt=0,ytRenewTimer=null,ytAfterLogin=null,ytSilentTimer=null,ytSilentExpired=false;
 let ytChannelName=localStorage.getItem('juplay_yt_name')||'';
 /* juplay-45: login que fica. Token NAO e guardado (seguranca); guardamos
    conta/canal e cache das playlists para mostrar na hora mesmo com token
@@ -1486,10 +1514,11 @@ let ytCache={playlists:[],items:{},savedAt:0};
 try{const c=JSON.parse(localStorage.getItem(YT_CACHE_KEY)||'null');if(c&&Array.isArray(c.playlists))ytCache={playlists:c.playlists,items:c.items||{},savedAt:c.savedAt||0}}catch(e){}
 function saveYtAccount(){try{localStorage.setItem(YT_ACCOUNT_KEY,JSON.stringify(ytAccount));
  if(ytAccount.name)localStorage.setItem('juplay_yt_name',ytAccount.name)}catch(e){}}
-function saveYtCache(){try{
+function saveYtCache(){
  const ids=Object.keys(ytCache.items||{}).sort((a,b)=>((ytCache.items[b]||{}).savedAt||0)-((ytCache.items[a]||{}).savedAt||0)).slice(0,30);
- const items={};ids.forEach(id=>{const v=ytCache.items[id];items[id]={savedAt:v.savedAt||Date.now(),items:(v.items||[]).slice(0,200)}});
- ytCache.items=items;localStorage.setItem(YT_CACHE_KEY,JSON.stringify(ytCache))}catch(e){}}
+ for(const cap of [200,120,60,30]){try{
+  const items={};ids.forEach(id=>{const v=ytCache.items[id];items[id]={savedAt:v.savedAt||Date.now(),items:(v.items||[]).slice(0,cap)}});
+  ytCache.items=items;localStorage.setItem(YT_CACHE_KEY,JSON.stringify(ytCache));return}catch(e){}}}
 const ytHasCache=()=>!!(ytCache.playlists&&ytCache.playlists.length);
 const ytValid=()=>!!ytToken&&Date.now()<ytTokenExp;
 function ytStatus(t){const el=$('ytStatus');if(el)el.textContent=t||''}
@@ -1525,6 +1554,12 @@ function scheduleYtRenew(){
  // por falta de toque, a proxima abertura da aba Playlists tenta de novo.
  const wait=Math.max(15000,ytTokenExp-Date.now()-10*60000);
  ytRenewTimer=setTimeout(()=>maybeSilentRenew('timer'),wait)}
+function ytSilentTimeout(){
+ if(!ytSilentTry)return;ytSilentExpired=true;
+ ytConnectedUI();
+ if(!$('tab-playlists').classList.contains('hidden'))
+  ytStatus(ytHasCache()?'Mostrando suas playlists salvas neste aparelho. Toque em Reconectar com Google para atualizar.':'O Google não respondeu à reconexão automática. Toque em Reconectar com Google para ver suas playlists.');
+ setTimeout(()=>maybeSilentRenew('retry'),5*60000)}
 function maybeSilentRenew(reason){
  if(isWebViewApp()||!GOOGLE_CLIENT_ID||!(ytChannelName||ytHasCache()))return;
  if(ytValid()&&ytTokenExp-Date.now()>10*60000)return;
@@ -1544,17 +1579,19 @@ async function requestYtToken(opts){
   if(window.AndroidBridge&&AndroidBridge.openPlaylists){AndroidBridge.openPlaylists()}
   else{window.open('https://jardeldasilvaesilva-maker.github.io/ju-play/#playlists','_blank')}
   return}
- if(silent){ytSilentTry=true;ytSilentAt=Date.now()}
+ if(silent){ytSilentTry=true;ytSilentExpired=false;ytSilentAt=Date.now();clearTimeout(ytSilentTimer);ytSilentTimer=setTimeout(ytSilentTimeout,12000)}
  else ytStatus('Abrindo o login oficial do Google...');
  ytAfterLogin=opts.loadPlaylists!==false;
  try{await loadGIS()}catch(e){
-  if(silent){ytSilentTry=false;return}
+  if(silent){clearTimeout(ytSilentTimer);ytSilentTry=false;ytSilentExpired=false;ytConnectedUI();
+   if(!$('tab-playlists').classList.contains('hidden'))ytStatus(ytHasCache()?'Mostrando suas playlists salvas neste aparelho. Toque em Reconectar com Google para atualizar.':'Não consegui falar com o Google agora. Toque em Reconectar com Google para tentar de novo.');
+   return}
   ytLoginError(e.message+'. Confira a internet e tente de novo.');return}
  if(!ytTokenClient){
   ytTokenClient=google.accounts.oauth2.initTokenClient({
    client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,prompt:'',
    callback:resp=>{
-    const wasSilent=ytSilentTry;ytSilentTry=false;
+    const wasSilent=ytSilentTry||ytSilentExpired;clearTimeout(ytSilentTimer);ytSilentTry=false;ytSilentExpired=false;
     if(!resp||resp.error||!resp.access_token){
      if(wasSilent){ytConnectedUI();
       if(ytChannelName&&!$('tab-playlists').classList.contains('hidden'))
@@ -1569,7 +1606,7 @@ async function requestYtToken(opts){
     scheduleYtRenew();ytConnectedUI();
     if(ytAfterLogin||!$('tab-playlists').classList.contains('hidden'))loadYtPlaylists();},
    error_callback:err=>{
-    const wasSilent=ytSilentTry;ytSilentTry=false;
+    const wasSilent=ytSilentTry||ytSilentExpired;clearTimeout(ytSilentTimer);ytSilentTry=false;ytSilentExpired=false;
     if(wasSilent){ytConnectedUI();
      if(ytChannelName&&!$('tab-playlists').classList.contains('hidden'))
       ytStatus(ytHasCache()?'Mostrando suas playlists salvas. Toque em Reconectar com Google para atualizar.':'O Google pediu um toque desta vez. Toque em Reconectar com Google para ver suas playlists.');setTimeout(()=>maybeSilentRenew('retry'),5*60000);
@@ -1595,11 +1632,33 @@ async function ytApi(path){
   if(reason==='youtubeNotConnected'||reason==='channelNotFound')throw new Error('esta conta Google ainda não tem canal do YouTube, então não tem playlists para mostrar.');
   throw new Error('o YouTube respondeu '+r.status+(j&&j.error&&j.error.message?': '+j.error.message:''))}
  return j}
-async function ytApiAll(path){
- let items=[],page='';
+async function ytApiAll(path,limit){
+ limit=limit||500;let items=[],page='';
  do{const j=await ytApi(path+(page?'&pageToken='+encodeURIComponent(page):''));
-  items=items.concat(j.items||[]);page=j.nextPageToken||''}while(page&&items.length<500);
+  items=items.concat(j.items||[]);page=j.nextPageToken||''}while(page&&items.length<limit);
+ return items.slice(0,limit)}
+async function fetchYtItems(pl,limit){
+ const raw=await ytApiAll('playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(pl.id)+'&maxResults=50',limit||500);
+ const items=raw.map(it=>{const sn=it.snippet||{};
+   const id=(it.contentDetails&&it.contentDetails.videoId)||(sn.resourceId&&sn.resourceId.videoId)||'';
+   return normalizeSong({id,title:sn.title||'',artist:sn.videoOwnerChannelTitle||sn.channelTitle||'',
+    thumbnail:ytThumb(sn)||('https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')})})
+  .filter(it=>it.id&&it.title!=='Deleted video'&&it.title!=='Private video');
+ ytCache.items[pl.id]={savedAt:Date.now(),items:items.slice(0,200)};saveYtCache();
  return items}
+let ytPrefetchBusy=false;
+function prefetchYtItems(playlists){
+ if(ytPrefetchBusy||!ytValid()||!playlists||!playlists.length)return;
+ const todo=playlists.slice(0,12).filter(pl=>{
+  const c=ytCache.items&&ytCache.items[pl.id];
+  return !c||!c.items||!c.items.length||Date.now()-(c.savedAt||0)>6*3600e3});
+ if(!todo.length)return;ytPrefetchBusy=true;
+ const step=i=>{
+  if(i>=todo.length||!ytValid()){ytPrefetchBusy=false;
+   if(ytHasCache()&&!$('tab-playlists').classList.contains('hidden')&&$('ytPlaylists').querySelector('.yt-back')===null)renderCachedYtPlaylists();
+   return}
+  fetchYtItems(todo[i],200).catch(()=>{}).finally(()=>setTimeout(()=>step(i+1),350))};
+ setTimeout(()=>step(0),900)}
 const ytThumb=sn=>{const t=(sn&&sn.thumbnails)||{};
  return (t.medium&&t.medium.url)||(t.high&&t.high.url)||(t.default&&t.default.url)||''};
 function ytFail(e){
@@ -1649,7 +1708,7 @@ async function loadYtPlaylists(){
   ytCache.playlists=mapped;ytCache.savedAt=Date.now();saveYtCache();
   ytConnectedUI();
   if(!mapped.length){$('ytPlaylists').innerHTML='<p class="small">Nenhuma playlist encontrada nesta conta do YouTube.</p>';return}
-  renderCachedYtPlaylists();
+  renderCachedYtPlaylists();prefetchYtItems(mapped);
  }catch(e){ytFail(e)}}
 function renderYtItems(pl,items,opts){
  opts=opts||{};const box=$('ytPlaylists');box.innerHTML='';
@@ -1691,17 +1750,11 @@ async function openYtPlaylist(pl,autoplay,downloadAll){
  if(cached&&cached.length)renderYtItems(pl,cached.map(normalizeSong),{cached:true,autoplay,downloadAll});
  if(!ytValid()){
   ytConnectedUI();maybeSilentRenew('tab');
-  if(!cached||!cached.length)ytStatus('Toque em Reconectar com Google para abrir esta playlist.');
+  if(!cached||!cached.length)ytStatus('Esta playlist ainda não está salva neste aparelho. Toque em Reconectar com Google uma vez para salvar e abrir.');
   return}
  if(!cached||!cached.length)$('ytPlaylists').innerHTML='<p class="small">Abrindo playlist...</p>';
  try{
-  const raw=await ytApiAll('playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(pl.id)+'&maxResults=50');
-  const items=raw.map(it=>{const sn=it.snippet||{};
-    const id=(it.contentDetails&&it.contentDetails.videoId)||(sn.resourceId&&sn.resourceId.videoId)||'';
-    return normalizeSong({id,title:sn.title||'',artist:sn.videoOwnerChannelTitle||sn.channelTitle||'',
-     thumbnail:ytThumb(sn)||('https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')})})
-   .filter(it=>it.id&&it.title!=='Deleted video'&&it.title!=='Private video');
-  ytCache.items[pl.id]={savedAt:Date.now(),items};saveYtCache();
+  const items=await fetchYtItems(pl,500);
   const same=cached&&cached.length===items.length&&cached.every((x,i)=>x.id===items[i].id);
   if(!same||!cached)renderYtItems(pl,items,{autoplay:!!autoplay&&!cached,downloadAll:!!downloadAll&&!cached});
  }catch(e){if(!cached)$('ytPlaylists').innerHTML='';ytFail(e)}}

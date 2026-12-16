@@ -1,10 +1,10 @@
 {
-  "version": "juplay-47",
+  "version": "juplay-48",
   "date": "2026-12-16",
   "notes": [
-    "Música já baixada agora tem selo verde ✓ Baixada, para você saber na hora o que já está no aparelho.",
-    "Botão de música baixada não baixa de novo: ele mostra que já está baixada e deixa ouvir offline ou remover.",
-    "Playlists mostram quantas músicas já estão baixadas.",
-    "Login que fica, botões menores e velocidade em tudo continuam."
+    "Tela inicial arrumada: Buscar e Mix pra você aparecem sem o player cobrir os botões.",
+    "Suas playlists do YouTube ficam salvas no aparelho e abrem mesmo depois de fechar e abrir o app.",
+    "Menu da música limpo, só com o que funciona: Fila e Menu, sem botão de enviar link.",
+    "Player mostra sempre a música certa, com artista e selo de baixada sincronizados."
   ]
 }
