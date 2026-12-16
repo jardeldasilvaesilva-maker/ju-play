@@ -195,10 +195,23 @@ body{padding-bottom:calc(272px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
 #toast{bottom:calc(var(--tabbar-h) + 268px + env(safe-area-inset-bottom))}
 .row .menuDots{padding:10px 12px;font-size:19px}
+
+/* juplay-32: icones do player menores, toque continua confortavel */
+#player .ctl{width:40px;height:40px;font-size:13px}
+#player #play{width:48px;height:48px;font-size:18px}
+#player.big #play{width:54px;height:54px;font-size:21px}
+#player .tools{gap:3px;margin-top:5px}
+#player .tools button{height:42px;min-height:42px;border-radius:12px;padding:2px 0}
+#player .tools .ic{font-size:15px;line-height:1.05}
+#player .tools .lb{font-size:8.5px}
+.subtools{gap:4px;margin-top:4px}
+.subtools button{font-size:12.5px;padding:7px 4px;min-height:38px}
+.row .menuDots{font-size:16px;padding:9px 11px;min-width:40px;min-height:40px}
+.menu-item .mi{font-size:17px;width:26px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-31</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-32</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -260,7 +273,7 @@ body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-31';
+const VERSION='juplay-32';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -777,7 +790,7 @@ pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTou
 function songLink(s){return s&&s.id&&!s.blob
  ?'https://www.youtube.com/watch?v='+s.id
  :'https://jardeldasilvaesilva-maker.github.io/ju-play/'}
-function shareText(s){return '🎵 '+(s.title||'Ju Play')+(s.artist?' — '+s.artist:'')
+function shareText(s){return (s.title||'Ju Play')+(s.artist?' - '+s.artist:'')
  +'\nOuça no Ju Play by Jardel: '+songLink(s)}
 function menuHead(s){return '<div class="sheet-grab"></div><div class="menu-head"><img alt="" src="'
  +(s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg':'assets/icon-192.png'))
