@@ -1,0 +1,37 @@
+name: Extract juplay-10
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["ju-play-juplay10.zip"]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair index.html, sw.js e version.json do zip
+        run: |
+          set -eux
+          rm -rf /tmp/juplay10
+          mkdir -p /tmp/juplay10
+          unzip -o ju-play-juplay10.zip -d /tmp/juplay10
+          find /tmp/juplay10 -type f | sort
+          for f in index.html sw.js version.json; do
+            src=$(find /tmp/juplay10 -type f -name "$f" ! -path "*/__MACOSX/*" | awk '{print length, $0}' | sort -n | head -n 1 | cut -d' ' -f2-)
+            test -n "$src"
+            cp "$src" "./$f"
+          done
+          cat version.json
+          grep -q "juplay-10" version.json
+          grep -n "juplay-10" index.html sw.js version.json || true
+          rm -f ju-play-juplay10.zip .github/workflows/extract-juplay10.yml
+      - name: Commitar arquivos extraidos na main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A -- index.html sw.js version.json ju-play-juplay10.zip .github/workflows/extract-juplay10.yml
+          git status --short
+          git commit -m "Atualiza Ju Play para juplay-10"
+          git push
