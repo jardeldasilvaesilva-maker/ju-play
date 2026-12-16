@@ -1,10 +1,10 @@
 {
-  "version": "juplay-46",
+  "version": "juplay-47",
   "date": "2026-12-16",
   "notes": [
-    "Tela inicial mais leve: Buscar e Mix pra você menores, com mais espaço para as músicas.",
-    "Login que fica: suas playlists do YouTube aparecem na hora, mesmo se o Google pedir reconectar depois.",
-    "O app tenta reconectar sozinho ao abrir e ao entrar em Playlists, sem travar a tela nem parar a música.",
-    "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."
+    "Música já baixada agora tem selo verde ✓ Baixada, para você saber na hora o que já está no aparelho.",
+    "Botão de música baixada não baixa de novo: ele mostra que já está baixada e deixa ouvir offline ou remover.",
+    "Playlists mostram quantas músicas já estão baixadas.",
+    "Login que fica, botões menores e velocidade em tudo continuam."
   ]
 }
