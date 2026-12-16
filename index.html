@@ -226,7 +226,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 .menu-item .mi.fav-on{color:#ff2e88}
 .favTitleHeart{color:#ff2e88}
 /* juplay-38: destino do download separadinho com icones */
-/* juplay-41: buffer escondido (cliente nao ve %), velocidade tocar/passar */
+/* juplay-42: buffer escondido (cliente nao ve %), velocidade tocar/passar */
 .destBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#341a55;color:#fff;margin:6px 0;padding:13px 14px;border-radius:16px;font-size:16px}
 .destBtn .di{font-size:22px;width:30px;text-align:center;flex:none}
 .destBtn .di.fav{color:#ff2e88}
@@ -246,7 +246,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 #updNotes:empty{display:none}
 .whatsNew{margin:10px 0;padding-left:20px;line-height:1.55;font-size:16px}
 .whatsNew li{margin:8px 0}
-/* juplay-41: playlists prontas, iPhone leve, primeiro acesso atual */
+/* juplay-42: playlists prontas, iPhone leve, primeiro acesso atual */
 .readyBox{margin:18px 0}.readyBox h3{font-size:24px;margin:0 0 4px}.readyBox h3 span{background:linear-gradient(90deg,#ff2e88,#ff8a00);-webkit-background-clip:text;color:transparent}
 .readyBack{background:none;color:#ff8ab5;padding:8px 0;font-size:17px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -255,10 +255,17 @@ html{-webkit-tap-highlight-color:transparent}img{content-visibility:auto}
 .homeBox{margin-top:14px;text-align:left}.homeBox h3{margin:0 0 6px;font-size:22px}
 #continueBox .row{border:0;padding:6px 0}#weakBtn{margin-top:10px}
 body.weak .row img{width:52px;height:52px}body.weak .sgCover{width:76px;height:76px}body.weak .sgCard{flex-basis:92px;width:92px}
+/* juplay-42: player sem selecionar texto; playlist pronta sem piscar */
+#player{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y}
+#player .grab{min-height:18px;background-clip:content-box;padding:7px 0;box-sizing:border-box}
+#player #cover,#player .grow{cursor:pointer}
+.readySkeleton .skRow{height:58px;border-radius:16px;margin:10px 0;background:linear-gradient(90deg,#2b1247,#3a1a5e,#2b1247);background-size:200% 100%;animation:skPulse 1.1s linear infinite}
+@keyframes skPulse{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.readySkeleton .skRow{animation:none}}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-41</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-42</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
@@ -307,7 +314,7 @@ body.weak .row img{width:52px;height:52px}body.weak .sgCover{width:76px;height:7
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-41';
+const VERSION='juplay-42';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -475,8 +482,8 @@ function persistSearchCache(){try{const o={};let n=0;
  for(const [k,items] of [...searchCache.entries()].reverse()){if(n++>=30)break;o[k]={t:Date.now(),items}}
  localStorage.setItem('juplay_search_cache',JSON.stringify(o))}catch(e){}}
 
-/* juplay-41: playlists prontas por genero/termo, so carrega na busca */
-const readyCache=new Map();
+/* juplay-42: playlists prontas por genero/termo, so carrega na busca */
+const readyCache=new Map();const readyItemsCache=new Map();const readyItemsLoading=new Map();
 async function apiReadyPlaylists(q,signal){
  const key=q.toLowerCase();if(readyCache.has(key))return readyCache.get(key);
  try{const c=JSON.parse(localStorage.getItem('juplay_ready_'+key)||'null');
@@ -494,18 +501,28 @@ async function apiReadyPlaylists(q,signal){
  readyCache.set(key,list);
  try{localStorage.setItem('juplay_ready_'+key,JSON.stringify({t:Date.now(),list}))}catch(e){}
  return list}
-async function fetchReadyItems(pl){
+function cachedReadyItems(pl){
+ if(readyItemsCache.has(pl.id))return readyItemsCache.get(pl.id);
  try{const c=JSON.parse(localStorage.getItem('juplay_ready_items_'+pl.id)||'null');
-  if(c&&Date.now()-c.t<864e5&&c.items&&c.items.length)return c}catch(e){}
- const r=await fetchTimeout(INV+'/api/v1/playlists/'+encodeURIComponent(pl.id),{},15000);
- if(!r.ok)throw new Error('não consegui abrir essa playlist agora');
- const j=await r.json();
- const all=(j.videos||[]).filter(v=>v.videoId&&(!v.lengthSeconds||v.lengthSeconds<=1200))
-  .map(v=>({id:v.videoId,title:v.title||'Música',artist:v.author||'',
-   duration:v.lengthSeconds,thumbnail:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg'}));
- const out={items:all.slice(0,100),total:all.length,title:j.title||pl.title};
- try{localStorage.setItem('juplay_ready_items_'+pl.id,JSON.stringify({t:Date.now(),...out}))}catch(e){}
- return out}
+  if(c&&c.items&&c.items.length){const out={items:c.items,total:c.total||c.items.length,title:c.title||pl.title};
+   readyItemsCache.set(pl.id,out);return out}}catch(e){}
+ return null}
+async function fetchReadyItems(pl){
+ const cached=cachedReadyItems(pl);if(cached)return cached;
+ if(readyItemsLoading.has(pl.id))return readyItemsLoading.get(pl.id);
+ const job=(async()=>{
+  const r=await fetchTimeout(INV+'/api/v1/playlists/'+encodeURIComponent(pl.id),{},15000);
+  if(!r.ok)throw new Error('não consegui abrir essa playlist agora');
+  const j=await r.json();
+  const all=(j.videos||[]).filter(v=>v.videoId&&(!v.lengthSeconds||v.lengthSeconds<=1200))
+   .map(v=>({id:v.videoId,title:v.title||'Música',artist:v.author||'',
+    duration:v.lengthSeconds,thumbnail:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg'}));
+  const out={items:all.slice(0,100),total:all.length,title:j.title||pl.title};
+  readyItemsCache.set(pl.id,out);
+  try{localStorage.setItem('juplay_ready_items_'+pl.id,JSON.stringify({t:Date.now(),...out}))}catch(e){}
+  return out})();
+ readyItemsLoading.set(pl.id,job);
+ try{return await job}finally{readyItemsLoading.delete(pl.id)}}
 function destSheetList(items,name){
  const el=$('sheet');el.innerHTML='<h3>Baixar playlist para onde?</h3><p class="small">'+items.length+' músicas de “'+escHtml(name)+'”. As que já estiverem baixadas são puladas.</p>';
  const mk=(icon,label,sub,fn,cls)=>{const b=document.createElement('button');b.className='destBtn';
@@ -523,12 +540,21 @@ function destSheetList(items,name){
  const c=document.createElement('button');c.className='primary';c.textContent='Cancelar';
  c.onclick=()=>el.classList.add('hidden');el.appendChild(c);el.classList.remove('hidden')}
 async function openReadyPlaylist(pl,list,q,downloadAll){
- const box=$('readyPlaylists');box.innerHTML='<div class="readyBox"><p class="small">Abrindo playlist pronta…</p></div>';
+ const box=$('readyPlaylists');const results=$('results');
+ if(results)results.style.display='none';msg('');
+ const cover=(pl.thumbnail&&!pl.thumbnail.includes('/vi//'))?pl.thumbnail:'assets/icon-192.png';
+ box.innerHTML='<div class="readyBox readySkeleton" aria-busy="true">'
+  +'<button class="readyBack" type="button">‹ Playlists prontas</button>'
+  +'<div class="row"><img alt="" src="'+escHtml(cover)+'"><div class="grow"><div class="title">'+escHtml(pl.title)+'</div>'
+  +'<div class="small">'+escHtml(pl.author||'Playlist pronta')+' • carregando músicas…</div></div></div>'
+  +'<div class="skRow"></div><div class="skRow"></div><div class="skRow"></div></div>';
+ const skBack=box.querySelector('.readyBack');
+ if(skBack)skBack.onclick=()=>{if(results)results.style.display='';renderReadyPlaylists(list,q)};
  try{const {items,total,title}=await fetchReadyItems(pl);
-  if(!items.length){box.innerHTML='<div class="readyBox"><p class="small">Essa playlist veio vazia da fonte. Tente outra.</p></div>';return}
+  if(!items.length){if(results)results.style.display='';box.innerHTML='<div class="readyBox"><p class="small">Essa playlist veio vazia da fonte. Tente outra.</p></div>';return}
   box.innerHTML='';const wrap=document.createElement('div');wrap.className='readyBox';
   const back=document.createElement('button');back.className='readyBack';back.textContent='‹ Playlists prontas';
-  back.onclick=()=>renderReadyPlaylists(list,q);wrap.appendChild(back);
+  back.onclick=()=>{if(results)results.style.display='';renderReadyPlaylists(list,q)};wrap.appendChild(back);
   const h=document.createElement('h3');h.textContent=title;wrap.appendChild(h);
   const sub=document.createElement('p');sub.className='small';
   sub.textContent=items.length+' músicas'+(total>items.length?' (primeiras '+items.length+' de '+total+')':'')+' • toque para ouvir, ou baixe a playlist toda.';
@@ -541,9 +567,9 @@ async function openReadyPlaylist(pl,list,q,downloadAll){
   items.forEach((it,i)=>addResult(it,i,frag));wrap.appendChild(frag);box.appendChild(wrap);
   wrap.scrollIntoView({block:'start',behavior:isLight()?'auto':'smooth'});
   if(downloadAll)destSheetList(items,title);
- }catch(e){box.innerHTML='<div class="readyBox"><p class="small">Não consegui abrir essa playlist agora. Confira a internet e tente outra.</p></div>'}}
+ }catch(e){if(results)results.style.display='';box.innerHTML='<div class="readyBox"><p class="small">Não consegui abrir essa playlist agora. Confira a internet e tente outra.</p></div>'}}
 function renderReadyPlaylists(list,q){
- const box=$('readyPlaylists');box.innerHTML='';
+ const box=$('readyPlaylists');const results=$('results');if(results)results.style.display='';box.innerHTML='';
  const wrap=document.createElement('div');wrap.className='readyBox';
  const h=document.createElement('h3');h.innerHTML='Playlists <span>prontas</span>';wrap.appendChild(h);
  const sub=document.createElement('p');sub.className='small';
@@ -563,9 +589,13 @@ function renderReadyPlaylists(list,q){
   b1.onclick=img.onclick;
   const b2=document.createElement('button');b2.className='ghost';b2.textContent='⬇ Baixar tudo';
   b2.onclick=()=>openReadyPlaylist(pl,list,q,true);
+  const warm=()=>{fetchReadyItems(pl).catch(()=>{})};
+  [d,b1,b2].forEach(el=>{el.addEventListener('touchstart',warm,{passive:true,once:true});
+   el.addEventListener('mouseenter',warm,{once:true})});
   d.append(b1,b2);frag.appendChild(d)});
+ if(!isLight()&&list.length)setTimeout(()=>list.slice(0,2).forEach(pl=>fetchReadyItems(pl).catch(()=>{})),700);
  wrap.appendChild(frag);box.appendChild(wrap)}
-async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q);const seq=++searchSeq;
+async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q);const seq=++searchSeq;$('results').style.display='';
  if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
  const key=q.toLowerCase();const cached=searchCache.get(key);
  busySearch=true;
@@ -734,7 +764,7 @@ const warmed=new Set();
    Um por vez, só em segundo plano, sem roubar banda da faixa atual:
    espera a atual estabilizar, pausa se baixar algo, respeita economia de dados. */
 const bufferCache=new Map();const bufferQueue=[];let buffering=null,bufferAbort=null,bufferPriority=false;
-/* juplay-41: buffer 100% escondido, sem selo/% na tela (pedido do Jardel) */
+/* juplay-42: buffer 100% escondido, sem selo/% na tela (pedido do Jardel) */
 function bufferOk(){if(isLight()||busyDownload)return false;
  const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return false;
  if(queue[idx]&&!audio.paused&&audio.readyState<3)return false; /* atual ainda carregando: não compete */
@@ -804,7 +834,7 @@ function playCurrent(){const s=queue[idx];if(!s)return;streamHost=bestHost;learn
  if(!s.blob&&!buffered){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>tryNextHost(s),3500)}
  $('cover').src=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png');
  $('cover').onerror=()=>{$('cover').src='assets/icon-192.png'};
- $('tcur').textContent='0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
+ $('prog').value=0;$('tcur').textContent='0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
  audio.playbackRate=speeds[sp];
  if(resumeAt>5){const seek=()=>{try{audio.currentTime=Math.min(resumeAt,(audio.duration||resumeAt+1)-1)}catch(e){}resumeAt=0};
   audio.addEventListener('loadedmetadata',seek,{once:true});setTimeout(()=>{if(resumeAt)seek()},2500)}
@@ -867,7 +897,7 @@ audio.onplay=()=>{syncPosition();notifyAndroid();const s=queue[idx];if(s)$('now2
 // a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
 const LYRICS_OFFSET=0.9;
 let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
-let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;if(nowMs-lastSave>5000){lastSave=nowMs;saveLast()}if(audio.duration){$('prog').value=audio.currentTime/audio.duration*100;$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
+let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;if(nowMs-lastSave>5000){lastSave=nowMs;saveLast()}if(audio.duration){const pct=audio.currentTime<0.25&&resumeAt<=5?0:audio.currentTime/audio.duration*100;$('prog').value=Math.max(0,Math.min(100,pct));$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
  if(!lyrics.length)return;
  const eff=audio.currentTime-LYRICS_OFFSET;let cur=-1;
  for(let i=0;i<lyrics.length;i++){if(eff>=lyrics[i].t)cur=i;else break}
@@ -998,7 +1028,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Saiu o Colar link: a tela ficou mais limpa, só com o que você usa.", "Buscou pagode, forró ou outro estilo? A playlist pronta aparece no topo, pra abrir, tocar e baixar inteira.", "Lançamentos da semana na tela inicial e Continuar ouvindo pra voltar onde parou.", "Modo internet fraca: capa menor e menos carregamento escondido, bom pro iPhone e pra internet fraca.", "Quem está chegando vê músicas atuais; as sugestões pelo seu gosto aparecem depois do primeiro uso."];
+const WHATS_NEW=["Player corrigido: toque na capa ou no nome da música para abrir o player grande; arraste para cima abre e para baixo recolhe.", "Playlist pronta sem piscar: abre com o nome e a capa certos enquanto carrega, sem mostrar lista errada.", "Lançamentos da semana aparecem na hora pelo cache do aparelho e atualizam escondido.", "Troca de música mais limpa: a barrinha de progresso começa do zero, sem pular.", "Velocidade em tudo: busca, playlist pronta, tocar e passar de música mais rápidos."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1026,31 +1056,34 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(
 /* juplay-39: Ouca agora = capa + nome. Musica toca na hora; artista busca;
    genero abre os artistas. Ordem pelo gosto salvo + favoritos/playlists. */
 const SG_CURRENT=['lançamentos pagode','lançamentos forró','lançamentos sertanejo','músicas atuais Brasil'];
-let currentSongs=null,currentLoading=false;
+let currentSongs=null,currentLoading=false,currentCacheAt=0;
+try{const c=JSON.parse(localStorage.getItem('juplay_current')||'null');
+ if(c&&c.items&&c.items.length){currentSongs=c.items;currentCacheAt=c.t||0}}catch(e){}
 function renderWeek(){
  const box=$('weekSongs');if(!box)return;box.innerHTML='';
  const songs=currentSongs||[];
  if(!songs.length){const b=document.createElement('button');b.className='chip';
-  b.textContent=WEAK_MODE?'Ver lançamentos':'Carregando lançamentos…';
+  b.textContent=currentLoading?'Carregando lançamentos…':'Ver lançamentos';
   b.onclick=()=>{b.textContent='Carregando lançamentos…';loadCurrentSongs(true)};box.appendChild(b);return}
  songs.slice(0,8).forEach((s,i)=>box.appendChild(sgCard(s.title||'Lançamento',
   (s.artist?cleanArtist(s.artist)+' • ':'')+'Atual',s.thumbnail,null,
   ()=>{queue=songs.slice();idx=i;playCurrent()})))}
 async function loadCurrentSongs(force){
+ if(currentSongs&&currentSongs.length){renderWeek();if(!hasUsed())renderSuggest();
+  if(!force&&(WEAK_MODE||Date.now()-currentCacheAt<12*3600e3))return}
  if(currentLoading)return;
- if(currentSongs&&!force){renderWeek();return}
- try{const c=JSON.parse(localStorage.getItem('juplay_current')||'null');
-  if(!force&&c&&Date.now()-c.t<12*3600e3&&c.items&&c.items.length){currentSongs=c.items;renderWeek();if(!hasUsed())renderSuggest();return}}catch(e){}
- currentLoading=true;
+ currentLoading=true;if(!currentSongs||!currentSongs.length)renderWeek();
  try{const year=new Date().getFullYear();
   const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent('lançamentos música brasileira '+year)+'&type=video&sort_by=upload_date',{},9000);
   if(r.ok){const j=await r.json();
-   currentSongs=(j||[]).filter(i=>i.type==='video'&&i.videoId&&i.lengthSeconds&&i.lengthSeconds>=90&&i.lengthSeconds<=600&&!/playlist|hits|top \d|mais tocadas/i.test(i.title||''))
+   const fresh=(j||[]).filter(i=>i.type==='video'&&i.videoId&&i.lengthSeconds&&i.lengthSeconds>=90&&i.lengthSeconds<=600&&!/playlist|hits|top \d|mais tocadas/i.test(i.title||''))
     .slice(0,8).map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
      thumbnail:'https://i.ytimg.com/vi/'+i.videoId+'/mqdefault.jpg'}));
-   if(currentSongs.length){try{localStorage.setItem('juplay_current',JSON.stringify({t:Date.now(),items:currentSongs}))}catch(e){}
-    renderWeek();if(!hasUsed())renderSuggest()}}}catch(e){}
- currentLoading=false}
+   if(fresh.length){const changed=!currentSongs||fresh.map(x=>x.id).join()!==currentSongs.map(x=>x.id).join();
+    currentSongs=fresh;currentCacheAt=Date.now();
+    try{localStorage.setItem('juplay_current',JSON.stringify({t:currentCacheAt,items:currentSongs}))}catch(e){}
+    if(changed){renderWeek();if(!hasUsed())renderSuggest()}}}}catch(e){}
+ currentLoading=false;if(!currentSongs||!currentSongs.length)renderWeek()}
 const SG_DEFAULT=['Thiaguinho','Ludmilla','Ivete Sangalo','Jorge e Mateus','Wesley Safadão','Coldplay','Legião Urbana','Saulo'];
 function sgCard(name,sub,coverUrl,photoName,onTap,onTouch){
  const c=document.createElement('button');c.className='sgCard';c.type='button';
@@ -1134,17 +1167,31 @@ setTimeout(()=>{allSongs().then(songs=>{let changed=false;
  songs.slice(-12).forEach(s=>{if(s.id&&!prefs.songs[s.id]){learn(s,2);changed=true}});
  if(changed)renderSuggest()}).catch(()=>{})},1200);
 function setPlayerMode(m){const p=$('player');p.classList.remove('mini','big');if(m)p.classList.add(m);if(m==='big'&&queue[idx]&&!lyrics.length)schedulePreview(queue[idx])}
-$('grab').onclick=()=>{const p=$('player');
- setPlayerMode(p.classList.contains('mini')?'big':p.classList.contains('big')?'':'mini')};
+let suppressPlayerClickUntil=0;
+function togglePlayerTap(){if(Date.now()<suppressPlayerClickUntil)return;const p=$('player');
+ setPlayerMode(p.classList.contains('big')?'':'big')}
+$('grab').addEventListener('click',e=>{e.stopPropagation();if(Date.now()<suppressPlayerClickUntil)return;const p=$('player');
+ setPlayerMode(p.classList.contains('mini')?'big':p.classList.contains('big')?'':'mini')});
+[$('cover'),$('player').querySelector('.grow')].forEach(el=>{if(!el)return;
+ el.setAttribute('role','button');el.setAttribute('aria-label','Abrir ou fechar player grande');
+ el.addEventListener('click',e=>{e.stopPropagation();togglePlayerTap()})});
 $('player').addEventListener('click',e=>{
- if(e.target.closest('button,input,.tools,.subtools,#lyrPreview,#grab'))return;
- const p=$('player');
- setPlayerMode(p.classList.contains('big')?'':'big')});
+ if(e.target.closest('button,input,.tools,.subtools,#lyrPreview,#grab,#cover,.grow'))return;
+ togglePlayerTap()});
 $('stopBtn').onclick=()=>{audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado'};
-let touchY=null;const pl=$('player');
-pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
-pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
- if(dy>60)setPlayerMode('mini');else if(dy<-50)setPlayerMode('big');touchY=null},{passive:true});
+const pl=$('player');let dragY=null,dragMoved=false;
+pl.addEventListener('pointerdown',e=>{
+ if(e.target.closest('button,input,.subtools,#lyrPreview')){dragY=null;return}
+ dragY=e.clientY;dragMoved=false},{passive:true});
+pl.addEventListener('pointermove',e=>{if(dragY===null)return;
+ if(Math.abs(e.clientY-dragY)>8){dragMoved=true;e.preventDefault();
+  const sel=window.getSelection&&window.getSelection();if(sel)sel.removeAllRanges()}},{passive:false});
+function endPlayerDrag(e){if(dragY===null)return;const dy=e.clientY-dragY;dragY=null;
+ if(dragMoved&&Math.abs(dy)>36){suppressPlayerClickUntil=Date.now()+400;
+  setPlayerMode(dy<0?'big':'mini')}
+ dragMoved=false}
+pl.addEventListener('pointerup',endPlayerDrag,{passive:true});
+pl.addEventListener('pointercancel',()=>{dragY=null;dragMoved=false},{passive:true});
 
 // ===== juplay-31: fila, menu da musica, ocultar (compartilhar removido na juplay-33) =====
 function menuHead(s){return '<div class="sheet-grab"></div><div class="menu-head"><img alt="" src="'
