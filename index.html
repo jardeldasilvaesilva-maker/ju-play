@@ -3,6 +3,7 @@
 <title>Ju Play by Jardel</title><meta name="theme-color" content="#14071f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ju Play">
+<link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://i.ytimg.com">
 <link rel="manifest" href="assets/manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#5b1a7a,transparent),radial-gradient(700px 400px at 110% 10%,#8a1c4d,transparent),#14071f;color:#fff;padding-bottom:210px}
@@ -61,10 +62,28 @@ body{padding-bottom:250px}
 .yt-card p{color:#cdb8e8;font-size:20px;line-height:1.45;margin:0 0 16px}
 .yt-card p b{color:#fff}
 #googleLogin{padding:19px 18px;font-size:21px;margin-top:8px;box-shadow:0 12px 32px #ff2e8855}
+/* juplay-16: player bonito, nossa essencia */
+#player{padding:12px 16px 14px}
+#player .top{gap:14px}
+#cover{width:64px;height:64px;border-radius:16px;object-fit:cover;background:linear-gradient(135deg,#ff2e88,#ff8a00);box-shadow:0 8px 24px #0009;flex:none}
+#player .ctl{background:#341a55;color:#fff;width:46px;height:46px;font-size:17px}
+#player #play{background:linear-gradient(135deg,#ff2e88,#ff8a00);width:64px;height:64px;font-size:26px;box-shadow:0 10px 28px #ff2e8866;flex:none}
+#player #play:active{transform:scale(.94)}
+#now{font-size:17px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.times{display:flex;justify-content:space-between;color:#cdb8e8;font-size:12px;margin-top:2px}
+#prog{height:26px;cursor:pointer}
+#player .tools button{border-radius:999px;padding:10px 15px}
+#player .tools button.on{background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff}
+#player.mini #cover{width:48px;height:48px}
+.row img{width:72px;height:72px;border-radius:14px}
+.row .mini{border-radius:999px;background:linear-gradient(90deg,#ff2e88,#ff8a00);padding:12px 18px}
+.row:active{background:#2b1247;border-radius:16px}
+.skel{height:84px;border-radius:16px;margin:10px 0;background:linear-gradient(100deg,#24103a 40%,#341a55 50%,#24103a 60%);background-size:200% 100%;animation:sk 1s infinite}
+@keyframes sk{to{background-position:-200% 0}}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-15</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-16</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -77,7 +96,7 @@ body{padding-bottom:250px}
 <section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><div id="library"></div></section>
 <section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
 <div class="yt-card"><h3>Minhas playlists do YouTube</h3>
-<p>Login somente com Google — sem cadastro próprio.</p>
+<p>Login somente com Google — sem cadastro próprio. <b>Neste site/APK ele ainda não entra sozinho;</b> por enquanto o login funciona no espaço. Toque no botão que eu explico sem enrolar.</p>
 <p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa, para ver suas playlists do YouTube aqui, ouvir online e baixar as que quiser. É o login oficial do Google, <b>somente leitura</b> — sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
 <button class="primary" id="googleLogin">Entrar com Google</button></div>
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
@@ -92,11 +111,13 @@ body{padding-bottom:250px}
 <button data-tab="biblioteca"><i>▥</i>Biblioteca</button><button data-tab="playlists"><i>☰</i>Playlists</button><button data-tab="link"><i>🔗</i>Colar link</button>
 </nav>
 <div id="player"><div class="grab" id="grab"></div>
- <div class="top"><button class="ctl" id="prev">⏮</button><button class="ctl" id="play">▶</button><button class="ctl" id="next">⏭</button>
- <div class="grow"><div class="title" id="now">Nenhuma música</div><div class="small" id="now2">Clique numa música para tocar</div></div></div>
+ <div class="top"><img id="cover" src="assets/icon-192.png" alt="">
+ <div class="grow"><div class="title" id="now">Nenhuma música</div><div class="small" id="now2">Clique numa música para tocar</div></div>
+ <button class="ctl" id="prev" aria-label="Anterior">⏮</button><button class="ctl" id="play" aria-label="Tocar ou pausar">▶</button><button class="ctl" id="next" aria-label="Próxima">⏭</button></div>
  <input type="range" id="prog" min="0" max="100" value="0">
+ <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
  <div class="tools">
-  <button class="ghost" id="shuffle">Aleatório</button><button class="ghost" id="fav">♡ Favorita</button>
+  <button class="ghost" id="shuffle">Aleatório</button><button class="ghost" id="repeatBtn">↻ Repetir</button><button class="ghost" id="fav">♡ Favorita</button>
   <button class="ghost" id="addpl">+ Playlist</button><button class="ghost" id="dl">Baixar</button>
   <button class="ghost" id="lyrBtn">Letra</button><button class="ghost" id="timerBtn">Timer dormir</button>
   <button class="ghost" id="speedBtn">1x</button><button class="ghost" id="castBtn">Transmitir</button><button class="ghost" id="stopBtn">■ Parar</button>
@@ -105,7 +126,7 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-15';
+const VERSION='juplay-16';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -127,10 +148,21 @@ Gospel:['Aline Barros','Fernandinho','Gabriela Rocha','Diante do Trono','Thalles
 Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah','Maneva','Armandinho','Ponto de Equilíbrio','Planta e Raiz','Maskavo','Chimarruts','Onze:20','Alma Djem','Forfun','Leões de Israel','Edson Gomes','Gilberto Gil Reggae','Alpha Blondy','Groundation','SOJA','Damian Marley'],
 'Pop Internacional':['Ed Sheeran','Adele','Bruno Mars','Coldplay','Shakira','Taylor Swift','Beyoncé','Rihanna','Justin Bieber','Ariana Grande','Dua Lipa','Billie Eilish','The Weeknd','Imagine Dragons','Maroon 5','OneRepublic','Lady Gaga','Katy Perry','Miley Cyrus','Harry Styles'],
 'Anos 80':['Roupa Nova','Roberto Carlos','ABBA','Michael Jackson','Queen','Madonna','Cyndi Lauper','A-ha','Bon Jovi','Guns N Roses','Whitney Houston','George Michael','Tina Turner','Elton John','Bee Gees','Blitz','Kid Abelha','Biquini Cavadão','RPM','Lobão']};
-let db;const dbp=new Promise((res,rej)=>{const r=indexedDB.open('juplay',1);
-r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});
-r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
-const tx=(m,f)=>dbp.then(()=>new Promise((res,rej)=>{const t=db.transaction('songs',m),s=t.objectStore('songs'),q=f(s);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}));
+let db=null,dbOpening=null;
+function openDB(){if(db)return Promise.resolve(db);if(dbOpening)return dbOpening;
+ dbOpening=new Promise((res,rej)=>{const r=indexedDB.open('juplay',1);
+  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('songs'))r.result.createObjectStore('songs',{keyPath:'id'})};
+  r.onsuccess=()=>{db=r.result;dbOpening=null;
+   db.onclose=()=>{db=null};db.onversionchange=()=>{try{db.close()}catch(e){}db=null};res(db)};
+  r.onerror=()=>{dbOpening=null;rej(r.error)};
+  r.onblocked=()=>{dbOpening=null;rej(new Error('banco ocupado por outra aba'))}});
+ return dbOpening}
+async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
+  return await new Promise((res,rej)=>{let out;const t=d.transaction('songs',m);
+   const q=f(t.objectStore('songs'));q.onsuccess=()=>{out=q.result};q.onerror=()=>rej(q.error);
+   t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('gravação interrompida'))})}
+ catch(e){db=null; /* conexao fechou ("database connection is closing"): reabre e tenta de novo */
+  if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 let queue=[],idx=-1,shuffle=false,speeds=[1,1.25,1.5,2,.75],sp=0,timer=null,lyrics=[];
 let playlists=JSON.parse(localStorage.getItem('juplay_pl')||'[]');
@@ -199,18 +231,29 @@ async function apiSearch(q,signal){
   if(r.ok){const j=await r.json();return j.items.map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id)}}catch(e){if(e.name==='AbortError')throw e}}
  throw new Error('busca indisponível')}
 let searchSeq=0,deb=null,searchAbort=null;const searchCache=new Map();
+try{const saved=JSON.parse(localStorage.getItem('juplay_search_cache')||'{}');
+ const cut=Date.now()-7*864e5;Object.keys(saved).forEach(k=>{if(saved[k].t>cut)searchCache.set(k,saved[k].items)})}catch(e){}
+function persistSearchCache(){try{const o={};let n=0;
+ for(const [k,items] of [...searchCache.entries()].reverse()){if(n++>=30)break;o[k]={t:Date.now(),items}}
+ localStorage.setItem('juplay_search_cache',JSON.stringify(o))}catch(e){}}
 async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++searchSeq;
  if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
- busySearch=true;msg('Buscando...');
- try{const key=q.toLowerCase();let items=searchCache.get(key);
-  if(!items){items=await apiSearch(q,searchAbort.signal);searchCache.set(key,items)}
-  if(seq!==searchSeq)return;msg(items.length?'':'Nada encontrado.');
-  $('results').innerHTML='';queue=items.slice(0,20);queue.forEach((it,i)=>addResult(it,i));
-  if(queue[0])prewarm(queue[0].id);
- }catch(e){if(seq===searchSeq&&e.name!=='AbortError')msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
+ const key=q.toLowerCase();const cached=searchCache.get(key);
+ busySearch=true;
+ const show=items=>{msg(items.length?'':'Nada encontrado.');$('results').innerHTML='';
+  queue=items.slice(0,20);const frag=document.createDocumentFragment();
+  queue.forEach((it,i)=>addResult(it,i,frag));$('results').appendChild(frag);
+  if(queue[0])prewarm(queue[0].id);if(queue[1])prewarm(queue[1].id)};
+ if(cached&&cached.length){show(cached);msg('');} /* cache: clicou, apareceu */
+ else msg('Buscando...');
+ try{const items=await apiSearch(q,searchAbort.signal);
+  searchCache.set(key,items);persistSearchCache();
+  if(seq!==searchSeq)return;
+  if(!cached||JSON.stringify(items.map(i=>i.id))!==JSON.stringify(cached.map(i=>i.id)))show(items);
+ }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;pumpPhotos()}}}
 $('search').onclick=doSearch;
-$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},450)});
+$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},280)});
 function sheet(html){const s=$('sheet');s.innerHTML=html+'<button class="primary" onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')">Fechar</button>';s.classList.remove('hidden')}
 function destSheet(item,mode){
  const s=$('sheet');s.innerHTML='<h3>'+(mode==='dl'?'Baixar para onde?':'Para onde jogar?')+'</h3>';
@@ -224,22 +267,23 @@ function destSheet(item,mode){
  const c=document.createElement('button');c.className='primary';c.textContent='Cancelar';c.onclick=()=>s.classList.add('hidden');s.appendChild(c);
  s.classList.remove('hidden')}
 function addToPlaylist(p,item){const key=item.blob?item.id:item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=item;savePL()}
-function addResult(it,i){const d=document.createElement('div');d.className='row';
+function addResult(it,i,frag){const d=document.createElement('div');d.className='row';d.dataset.id=it.id;
  d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
- const img=d.querySelector('img');img.src=it.thumbnail||'';img.onclick=()=>{idx=i;playCurrent()};
+ const img=d.querySelector('img');img.loading='lazy';img.decoding='async';img.src=it.thumbnail||'';img.onclick=()=>{idx=i;playCurrent()};
+ d.addEventListener('touchstart',()=>prewarm(it.id),{passive:true});d.addEventListener('mouseenter',()=>prewarm(it.id));
  d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=()=>{idx=i;playCurrent()};
  d.querySelector('.small').textContent=(it.artist||'')+(it.duration?' • '+Math.floor(it.duration/60)+':'+String(it.duration%60).padStart(2,'0'):'')+' • online, sem baixar';
  const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=()=>{idx=i;playCurrent()};
  const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
  const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
- d.append(b1,b2,b3);$('results').appendChild(d)}
+ d.append(b1,b2,b3);(frag||$('results')).appendChild(d)}
 // Sem header Range: ele dispara preflight CORS e o companion entra em loop de
 // redirect no navegador ("Failed to fetch"). GET simples baixa com CORS ok;
 // progresso vem do leitor e, se cair, tenta de novo (arquivo ~3 MB).
 async function downloadChunked(url,onProgress){
  let lastErr=null;
- for(let attempt=0;attempt<5;attempt++){
-  const c=new AbortController();const t=setTimeout(()=>c.abort(),90000);
+ for(let attempt=0;attempt<2;attempt++){
+  const c=new AbortController();let t=setTimeout(()=>c.abort(),45000);
   try{
    const r=await fetch(url,{signal:c.signal});
    if(!r.ok)throw new Error('servidor respondeu '+r.status);
@@ -248,13 +292,14 @@ async function downloadChunked(url,onProgress){
    if(!r.body){const blob=await r.blob();if(onProgress)onProgress(blob.size,total||blob.size,0);return blob}
    const reader=r.body.getReader();const parts=[];let received=0;
    while(true){const {done,value}=await reader.read();if(done)break;
+    clearTimeout(t);t=setTimeout(()=>c.abort(),15000); /* travou 15s sem vir nada: tenta outro caminho */
     parts.push(value);received+=value.byteLength;
     if(onProgress)onProgress(received,total,0)}
    if(!received)throw new Error('não veio áudio nenhum');
    if(total&&received<total)throw new Error('download veio incompleto');
    return new Blob(parts,{type});
   }catch(e){lastErr=e;
-   if(attempt<4){if(onProgress)onProgress(0,0,attempt+1);await sleep([1000,2000,4000,8000][attempt])}
+   if(attempt<1){if(onProgress)onProgress(0,0,attempt+1);await sleep(800)}
   }finally{clearTimeout(t)}
  }
  throw new Error('a conexão caiu várias vezes no meio do download'+(lastErr?' ('+lastErr.message+')':''))}
@@ -280,6 +325,9 @@ async function download(item,dest){
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   msg('Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
+  document.querySelectorAll('#results .row').forEach(r=>{if(r.dataset.id===song.id){
+   const sm=r.querySelector('.small');if(sm)sm.textContent=sm.textContent.replace('online, sem baixar','baixada • toca offline')}});
+  renderLibrary();
  }catch(e){msg('Não consegui baixar agora: '+e.message+'. Tente de novo em instantes.')}
  finally{busyDownload=false;pumpPhotos();prewarmNext()}}
 $('convert').onclick=()=>{const u=$('url').value.trim();const m=u.match(/[?&]v=([\w-]{6,})/)||u.match(/youtu\.be\/([\w-]{6,})/);
@@ -307,11 +355,13 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
 const audio=$('audio');
 const warmed=new Set();
-const preAudio=new Audio();preAudio.preload='auto';preAudio.muted=true;
-function prewarm(id){if(!id||warmed.has(id)||busyDownload||busySearch)return;warmed.add(id);
- const run=()=>{if(busyDownload||busySearch){warmed.delete(id);return}
-  try{preAudio.src=streamUrl(id);preAudio.load()}catch(e){}};
- if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:3000});else setTimeout(run,900)}
+const prePool=[new Audio(),new Audio()];let preFlip=0;
+prePool.forEach(a=>{a.preload='auto';a.muted=true});
+function prewarm(id){if(!id||warmed.has(id)||busyDownload)return;warmed.add(id);
+ if(warmed.size>60)warmed.clear(),warmed.add(id);
+ const run=()=>{if(busyDownload){warmed.delete(id);return}
+  try{const a=prePool[preFlip++%2];a.src=streamUrl(id);a.load()}catch(e){}};
+ if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2500});else setTimeout(run,600)}
 function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];if(n&&!n.blob&&n!==queue[idx])prewarm(n.id)}
 function coverArt(s){const a=[];
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
@@ -321,8 +371,13 @@ function coverArt(s){const a=[];
 function syncPosition(){if(!('mediaSession' in navigator)||!audio.duration||!isFinite(audio.duration))return;
  try{navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
   navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}catch(e){}}
+let blobUrl=null;const fmt=t=>isFinite(t)&&t>0?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 function playCurrent(){const s=queue[idx];if(!s)return;
- audio.src=s.blob?URL.createObjectURL(s.blob):streamUrl(s.id);
+ if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+ audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):streamUrl(s.id);
+ $('cover').src=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png');
+ $('cover').onerror=()=>{$('cover').src='assets/icon-192.png'};
+ $('tcur').textContent='0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
  audio.playbackRate=speeds[sp];audio.play().catch(()=>{});
  $('now').textContent=s.title;$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length;
  $('play').textContent='⏸';updateFavBtn();
@@ -342,9 +397,10 @@ function updateFavBtn(){const s=queue[idx];$('fav').textContent=s&&favorites.fin
 $('play').onclick=()=>{if(!queue.length)return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
 $('next').onclick=()=>{if(!queue.length)return;idx=shuffle?Math.floor(Math.random()*queue.length):(idx+1)%queue.length;playCurrent()};
 $('prev').onclick=()=>{if(!queue.length)return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
-audio.onended=()=>{if(timer==='end'){timer=null;$('timerBtn').textContent='Timer dormir';return}$('next').click()};
+let repeatOne=false;$('repeatBtn').onclick=()=>{repeatOne=!repeatOne;$('repeatBtn').classList.toggle('on',repeatOne);$('repeatBtn').textContent=repeatOne?'↻ Repetindo esta':'↻ Repetir'};
+audio.onended=()=>{if(repeatOne){audio.currentTime=0;audio.play();return}if(timer==='end'){timer=null;$('timerBtn').textContent='Timer dormir';return}$('next').click()};
 audio.onloadedmetadata=syncPosition;audio.onplay=syncPosition;audio.onpause=syncPosition;
-audio.ontimeupdate=()=>{if(audio.duration)$('prog').value=audio.currentTime/audio.duration*100;syncPosition();
+audio.ontimeupdate=()=>{if(audio.duration){$('prog').value=audio.currentTime/audio.duration*100;$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}syncPosition();
  lyrics.forEach((l,i)=>{const el=document.getElementById('ly'+i);if(el)el.classList.toggle('on',audio.currentTime>=l.t&&(i===lyrics.length-1||audio.currentTime<lyrics[i+1].t))})};
 $('prog').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
 $('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').classList.toggle('on',shuffle);$('shuffle').textContent=shuffle?'Aleatório ligado':'Aleatório'};
@@ -393,6 +449,6 @@ let touchY=null;const pl=$('player');
 pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
 pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
  if(dy>60)pl.classList.add('mini');else if(dy<-50)pl.classList.remove('mini');touchY=null},{passive:true});
-$('googleLogin').onclick=()=>{sheet('<h3>Entrar com Google</h3><p>Para ver suas playlists do YouTube, aprove o código com a conta Google que você já usa no YouTube:</p><p>1. Abra o Ju Play no espaço, em Playlists, e toque em <b>Entrar com Google</b> para gerar o código.</p><p>2. Aprove esse código em <b>google.com/device</b> com sua conta Google.</p><p>3. Suas playlists do YouTube carregam sozinhas na aba Playlists.</p><p>Neste site/APK o botão ainda não gera o código sozinho, porque a chave do login fica guardada no servidor do espaço e nunca no aparelho — por isso não pedimos sua senha aqui.</p><p><a href="https://google.com/device" target="_blank" rel="noopener" style="color:#ff8ab5;font-weight:800">Abrir google.com/device</a></p>')};
+$('googleLogin').onclick=()=>{sheet('<h3>Entrar com Google</h3><p><b>Verdade primeiro:</b> neste site/APK o login do Google ainda <b>não funciona sozinho</b> — ele só funciona dentro do espaço, onde a chave do login fica guardada no servidor. Não vou fingir que entrou aqui.</p><p>Para ver suas playlists do YouTube hoje:</p><p>1. Abra o Ju Play no espaço, aba Playlists, e toque em <b>Entrar com Google</b> — lá já está conectado e suas playlists aparecem.</p><p>2. Se pedir código, aprove em <b>google.com/device</b> com sua conta Google.</p><p>Sua senha nunca é pedida neste app. Ouvir, baixar, favoritar e montar playlists funciona aqui sem login.</p><p><a href="https://google.com/device" target="_blank" rel="noopener" style="color:#ff8ab5;font-weight:800">Abrir google.com/device</a></p>')};
 checkUpdate();
 </script></body></html>
