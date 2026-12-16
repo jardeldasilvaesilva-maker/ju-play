@@ -106,7 +106,7 @@ nav{z-index:7}
 #player .tools button{padding:6px 11px;font-size:13px;flex:none}
 #player.mini .tools,#player.mini #prog,#player.mini .times{display:none}
 
-/* juplay-19: player inteiro acima das abas, pílulas visíveis e tocáveis */
+/* juplay-20: player inteiro acima das abas, pílulas visíveis e tocáveis */
 :root{--tabbar-h:64px;--player-gap:8px}
 nav{height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:stretch;z-index:7}
 nav button{padding:4px 6px;gap:1px;line-height:1.1;justify-content:center;min-width:0}
@@ -116,10 +116,34 @@ nav button i{font-size:20px;line-height:1}
 #player .tools button{height:36px;min-height:36px;display:inline-flex;align-items:center;padding:0 12px;line-height:1}
 body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#player{max-width:560px}}
+
+/* juplay-20: painel de acesso (controle DESLIGADO por padrao) */
+#accessCard,#accessPanel{background:#24103a;border-radius:28px;padding:24px;margin:0 0 20px}
+#accessCard h3,#accessPanel h3{font-size:26px;margin:0 0 10px}
+#accessCard p,#accessPanel p{color:#cdb8e8;font-size:17px;line-height:1.45}
+.badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:800;background:#341a55;color:#ffd7ea}
+.badge.ok{background:#14532d;color:#bbf7d0}.badge.warn{background:#713f12;color:#fde68a}.badge.bad{background:#7f1d1d;color:#fecaca}
+#accessPanel .toggleRow{display:flex;gap:12px;align-items:center;background:#180a2b;border:1px solid #4a2a6e;border-radius:16px;padding:14px;margin:12px 0}
+#accessPanel .toggleRow input{width:26px;height:26px;flex:none;margin:0;accent-color:#ff2e88}
+.au-row{background:#180a2b;border:1px solid #3a205c;border-radius:18px;padding:14px;margin:12px 0}
+.au-head{display:flex;gap:12px;align-items:center;min-width:0}
+.au-head img{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;background:#341a55}
+.au-head .grow{min-width:0}.au-head .title,.au-head .small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.au-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.au-actions button{padding:10px 14px;font-size:14px}
+.au-actions .ok{background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff}
+.au-actions .danger{background:#7f1d1d;color:#fecaca}
+.au-date{display:flex;gap:8px;margin-top:10px}.au-date input{margin:0;padding:10px;font-size:15px;color-scheme:dark}
+.au-date button{flex:none}
+#gate{position:fixed;inset:0;z-index:40;background:radial-gradient(900px 500px at 20% -10%,#5b1a7a,transparent),#14071f;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .box{max-width:440px;width:100%;background:#24103a;border-radius:28px;padding:28px 24px;text-align:center;box-shadow:0 18px 50px #000a}
+#gate img{width:84px;height:84px;border-radius:24px}
+#gate h2{font-size:30px;margin:14px 0 8px}#gate p{color:#cdb8e8;font-size:18px;line-height:1.5}
+#gate button{margin-top:12px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-19</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-20</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -138,6 +162,13 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 <button id="googleLogout" class="hidden">Desconectar</button>
 <p id="ytStatus"></p>
 <div id="ytPlaylists"></div></div>
+<div id="accessCard" class="hidden"><h3>Minha conta Ju Play</h3><p id="accessInfo"></p><button class="ghost" id="accessLogout">Sair da conta</button></div>
+<div id="accessPanel" class="hidden"><h3>Painel de acesso</h3>
+<p>Controle quem usa o Ju Play. <b>Desligado</b>, todo mundo usa como hoje. <b>Ligado</b>, só entra quem estiver aprovado e dentro do vencimento. Você, admin, sempre entra.</p>
+<div class="toggleRow"><input type="checkbox" id="accessToggle"><div><b>Controle de acesso</b><div class="small" id="accessToggleInfo">Desligado</div></div></div>
+<input id="accessSearch" placeholder="Buscar por nome ou e-mail" autocomplete="off">
+<p class="small" id="accessCount"></p><div id="accessList"></div></div>
+
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
 <section id="tab-link" class="hidden"><div class="card"><h2>Colar link</h2>
 <input id="url" placeholder="Link do vídeo" inputmode="url">
@@ -162,10 +193,11 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
   <button class="ghost" id="speedBtn">1x</button><button class="ghost" id="castBtn">Transmitir</button><button class="ghost" id="stopBtn">■ Parar</button>
  </div>
 </div>
+<div id="gate" class="hidden"><div class="box"><img src="assets/icon-192.png" alt="Ju Play"><h2 id="gateTitle">Ju Play by Jardel</h2><p id="gateText"></p><button class="primary" id="gateLogin">Entrar com Google</button><button class="ghost hidden" id="gateLogout">Trocar de conta</button></div></div>
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-19';
+const VERSION='juplay-20';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -638,13 +670,231 @@ async function openYtPlaylist(pl,autoplay){
   box.appendChild(frag);
   if(autoplay){queue=items.slice();idx=0;playCurrent()}
  }catch(e){box.innerHTML='';ytFail(e)}}
-$('googleLogin').onclick=()=>{if(ytValid())loadYtPlaylists();else requestYtToken()};
+
+// ===== Painel de acesso (Firebase Auth + Firestore) =====
+// Controle comeca DESLIGADO: so liga quando o admin marcar no painel
+// (documento juplay_config/acesso, campo controleAtivo). Desligado, o app
+// funciona como antes para todo mundo, sem travar familia nem o uso atual.
+const FIREBASE_CONFIG={apiKey:"AIzaSyCVJaylMPxGxkjV_VJGd2DFYZG5tZ4FSbg", authDomain:"jardel-foco-ia.firebaseapp.com", projectId:"jardel-foco-ia", storageBucket:"jardel-foco-ia.firebasestorage.app", messagingSenderId:"217050683948", appId:"1:217050683948:web:98d7389f2a148ede344f89"};
+const ACCESS_ADMINS=['jardelpraieiro@gmail.com','jardeldasilvaesilva@gmail.com'];
+let fbApp=null,fbAuth=null,fbDb=null,fbLoading=null,fbUser=null,fbDoc=null;
+let accessControlOn=false,accessUsers=[],accessUnsub=null,configUnsub=null,docUnsub=null;
+const isAdmin=()=>!!(fbUser&&fbUser.email&&ACCESS_ADMINS.includes(fbUser.email.toLowerCase()));
+const deviceId=(()=>{let d=localStorage.getItem('juplay_device_id');
+ if(!d){d='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
+  localStorage.setItem('juplay_device_id',d)}return d})();
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');
+ s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('não consegui carregar '+src));
+ document.head.appendChild(s)})}
+async function loadFirebase(){
+ if(fbAuth)return;
+ if(fbLoading)return fbLoading;
+ fbLoading=(async()=>{
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  await loadScript(base+'firebase-app-compat.js');
+  await loadScript(base+'firebase-auth-compat.js');
+  await loadScript(base+'firebase-firestore-compat.js');
+  fbApp=firebase.apps.length?firebase.app():firebase.initializeApp(FIREBASE_CONFIG);
+  fbAuth=firebase.auth();fbDb=firebase.firestore();
+  fbAuth.languageCode='pt-BR';
+  try{await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
+  fbAuth.onAuthStateChanged(onFbUser);
+  watchConfig(); // le o liga/desliga mesmo sem login, para a tela de acesso aparecer
+ })();
+ try{await fbLoading}catch(e){fbLoading=null;throw e}}
+const vencMs=v=>{if(!v)return 0;if(v.toMillis)return v.toMillis();
+ if(v.seconds)return v.seconds*1000;const t=new Date(v).getTime();return isNaN(t)?0:t};
+const fmtDate=ms=>ms?new Date(ms).toLocaleDateString('pt-BR'):'sem vencimento';
+const diasRestantes=ms=>ms?Math.ceil((ms-Date.now())/86400000):null;
+function accessBadge(d){
+ if(!d)return '<span class="badge warn">pendente</span>';
+ const v=vencMs(d.vencimento);
+ if(d.status==='bloqueado')return '<span class="badge bad">bloqueado</span>';
+ if(d.status==='aprovado'&&v&&v<Date.now())return '<span class="badge bad">vencido</span>';
+ if(d.status==='aprovado')return '<span class="badge ok">aprovado</span>';
+ return '<span class="badge warn">pendente</span>'}
+async function ensureUserDoc(user){
+ const ref=fbDb.collection('juplay_usuarios').doc(user.uid);
+ const snap=await ref.get();
+ const base={nome:user.displayName||'',email:(user.email||'').toLowerCase(),
+  foto:user.photoURL||'',ultimoAcesso:firebase.firestore.FieldValue.serverTimestamp(),
+  aparelhos:firebase.firestore.FieldValue.arrayUnion(deviceId)};
+ if(!snap.exists){
+  const admin=ACCESS_ADMINS.includes((user.email||'').toLowerCase());
+  await ref.set({...base,status:admin?'aprovado':'pendente',vencimento:null,
+   criadoEm:firebase.firestore.FieldValue.serverTimestamp()});
+ }else{
+  // Usuario comum so atualiza dados proprios; status/vencimento sao do admin
+  // (as regras do Firestore barram qualquer tentativa de se aprovar).
+  await ref.update(base).catch(()=>{})}
+ return ref}
+async function onFbUser(user){
+ fbUser=user;fbDoc=null;
+ if(docUnsub){docUnsub();docUnsub=null}
+ if(accessUnsub){accessUnsub();accessUnsub=null}
+ if(!user){renderAccess();evaluateGate();return}
+ if(!ytChannelName&&user.displayName){ytChannelName=user.displayName;
+  localStorage.setItem('juplay_yt_name',ytChannelName);ytConnectedUI()}
+ try{
+  const ref=await ensureUserDoc(user);
+  docUnsub=ref.onSnapshot(s=>{fbDoc=s.exists?s.data():null;renderAccess();evaluateGate()},
+   ()=>{renderAccess();evaluateGate()});
+  watchConfig();
+  if(isAdmin())watchUsers();
+ }catch(e){renderAccess();evaluateGate()}
+ renderAccess();evaluateGate()}
+function watchConfig(){
+ if(configUnsub||!fbDb)return;
+ configUnsub=fbDb.collection('juplay_config').doc('acesso').onSnapshot(s=>{
+  accessControlOn=!!(s.exists&&s.data()&&s.data().controleAtivo===true);
+  renderAccess();evaluateGate();
+ },()=>{/* sem leitura da config, mantem desligado para nao travar ninguem */})}
+function watchUsers(){
+ if(accessUnsub||!fbDb)return;
+ accessUnsub=fbDb.collection('juplay_usuarios').onSnapshot(s=>{
+  accessUsers=s.docs.map(d=>({uid:d.id,...d.data()}));
+  accessUsers.sort((a,b)=>(a.nome||a.email||'').localeCompare(b.nome||b.email||''));
+  renderAccessList();
+ },e=>{const el=$('accessCount');if(el)el.textContent='Não consegui listar usuários: '+e.message})}
+function evaluateGate(){
+ const gate=$('gate');if(!gate)return;
+ if(!accessControlOn||isAdmin()){gate.classList.add('hidden');return}
+ let title='Ju Play by Jardel',text='';
+ if(!fbUser){title='Entre para usar o Ju Play';
+  text='O acesso agora é controlado. Entre com sua conta Google para continuar.'}
+ else if(!fbDoc){title='Carregando sua conta...';text='Só um instante.'}
+ else if(fbDoc.status==='bloqueado'){title='Acesso bloqueado';
+  text='Sua conta está bloqueada. Fale com o Jardel para liberar.'}
+ else if(fbDoc.status!=='aprovado'){title='Aguardando liberação';
+  text='Sua conta foi criada e está aguardando o Jardel liberar. Assim que ele aprovar, o app abre aqui mesmo.'}
+ else{const v=vencMs(fbDoc.vencimento);
+  if(v&&v<Date.now()){title='Acesso vencido';
+   text='Seu acesso venceu em '+fmtDate(v)+'. Fale com o Jardel para renovar e voltar a ouvir.'}
+  else{gate.classList.add('hidden');return}}
+ $('gateTitle').textContent=title;$('gateText').textContent=text;
+ $('gateLogin').classList.toggle('hidden',!!fbUser);
+ $('gateLogout').classList.toggle('hidden',!fbUser);
+ gate.classList.remove('hidden')}
+function renderAccess(){
+ const card=$('accessCard'),panel=$('accessPanel');if(!card)return;
+ if(fbUser){card.classList.remove('hidden');
+  const v=fbDoc?vencMs(fbDoc.vencimento):0,d=diasRestantes(v);
+  $('accessInfo').innerHTML='';
+  const span=document.createElement('span');
+  span.textContent=(fbUser.displayName||'')+' • '+(fbUser.email||'')+' ';
+  $('accessInfo').appendChild(span);
+  $('accessInfo').insertAdjacentHTML('beforeend',accessBadge(fbDoc));
+  const extra=document.createElement('div');extra.className='small';
+  extra.textContent=isAdmin()?'Conta admin: você sempre entra.'
+   :(fbDoc&&fbDoc.status==='aprovado'
+     ?(v?'Vencimento: '+fmtDate(v)+(d!==null?' ('+(d>=0?d+' dias restantes':'vencido')+')':'')
+        :'Aprovado, sem vencimento definido.')
+     :'Conta aguardando liberação do Jardel.');
+  $('accessInfo').appendChild(extra);
+ }else card.classList.add('hidden');
+ panel.classList.toggle('hidden',!isAdmin());
+ const tg=$('accessToggle');if(tg)tg.checked=accessControlOn;
+ const ti=$('accessToggleInfo');
+ if(ti)ti.textContent=accessControlOn
+  ?'Ligado: só aprovado e dentro do vencimento entra.'
+  :'Desligado: todo mundo usa como hoje.';
+ if(isAdmin())renderAccessList()}
+function renderAccessList(){
+ const box=$('accessList');if(!box||!isAdmin())return;
+ const q=($('accessSearch').value||'').toLowerCase().trim();
+ const list=accessUsers.filter(u=>!q||(u.nome||'').toLowerCase().includes(q)
+  ||(u.email||'').toLowerCase().includes(q));
+ $('accessCount').textContent=list.length+' de '+accessUsers.length+' contas';
+ box.innerHTML='';
+ if(!list.length){box.innerHTML='<p class="small">Nenhuma conta encontrada. Quem entrar com Google aparece aqui como pendente.</p>';return}
+ list.forEach(u=>{
+  const v=vencMs(u.vencimento),d=diasRestantes(v);
+  const row=document.createElement('div');row.className='au-row';
+  const head=document.createElement('div');head.className='au-head';
+  const img=document.createElement('img');img.alt='';img.loading='lazy';
+  img.src=u.foto||'assets/icon-192.png';img.onerror=()=>{img.src='assets/icon-192.png'};
+  const grow=document.createElement('div');grow.className='grow';
+  const t=document.createElement('div');t.className='title';t.textContent=u.nome||'Sem nome';
+  const s=document.createElement('div');s.className='small';s.textContent=u.email||'';
+  const s2=document.createElement('div');s2.className='small';
+  s2.textContent='Vencimento: '+fmtDate(v)
+   +(d!==null?' • '+(d>=0?d+' dias restantes':'vencido há '+(-d)+' dias'):'')
+   +' • '+((u.aparelhos||[]).length)+' aparelho(s)';
+  grow.append(t,s,s2);head.append(img,grow);
+  const badge=document.createElement('span');badge.innerHTML=accessBadge(u);
+  head.appendChild(badge);row.appendChild(head);
+  const ref=()=>fbDb.collection('juplay_usuarios').doc(u.uid);
+  const act=document.createElement('div');act.className='au-actions';
+  const mk=(label,cls,fn)=>{const b=document.createElement('button');
+   b.textContent=label;if(cls)b.className=cls;b.onclick=async()=>{
+    b.disabled=true;try{await fn()}catch(e){alert('Não consegui: '+e.message)}b.disabled=false};
+   act.appendChild(b);return b};
+  mk('Aprovar','ok',()=>ref().update({status:'aprovado'}));
+  mk('Bloquear','danger',()=>ref().update({status:'bloqueado'}));
+  mk('Renovar +30 dias','ok',()=>{
+   const base=Math.max(Date.now(),v||0);
+   return ref().update({status:'aprovado',
+    vencimento:firebase.firestore.Timestamp.fromMillis(base+30*86400000)})});
+  row.appendChild(act);
+  const dateRow=document.createElement('div');dateRow.className='au-date';
+  const inp=document.createElement('input');inp.type='date';
+  if(v)inp.value=new Date(v).toISOString().slice(0,10);
+  const save=document.createElement('button');save.className='ghost';
+  save.textContent='Salvar vencimento';
+  save.onclick=async()=>{if(!inp.value)return;save.disabled=true;
+   try{await ref().update({vencimento:firebase.firestore.Timestamp.fromDate(
+     new Date(inp.value+'T23:59:59'))})}catch(e){alert('Não consegui: '+e.message)}
+   save.disabled=false};
+  dateRow.append(inp,save);row.appendChild(dateRow);
+  box.appendChild(row)})}
+async function firebaseGoogleLogin(){
+ await loadFirebase();
+ const provider=new firebase.auth.GoogleAuthProvider();
+ provider.addScope(YT_SCOPE);
+ const result=await fbAuth.signInWithPopup(provider);
+ const cred=result.credential;
+ const token=cred&&(cred.accessToken||cred.oauthAccessToken);
+ if(token){ytToken=token;ytTokenExp=Date.now()+55*60*1000;ytConnectedUI();loadYtPlaylists()}
+ return result}
+async function unifiedLogin(){
+ // Tenta o login unificado (Firebase + YouTube). Se o Firebase nao puder
+ // abrir aqui (dominio nao autorizado, popup bloqueado), cai para o login
+ // GIS atual, que ja funciona, sem quebrar as playlists.
+ try{await firebaseGoogleLogin();return true}
+ catch(e){
+  const code=e&&e.code||'';
+  if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){
+   ytStatus('A janela do Google foi fechada antes de terminar o login.');return true}
+  return false}}
+$('accessToggle').onchange=async e=>{
+ const on=e.target.checked;
+ try{await loadFirebase();
+  await fbDb.collection('juplay_config').doc('acesso')
+   .set({controleAtivo:on,atualizadoEm:firebase.firestore.FieldValue.serverTimestamp()},
+    {merge:true});
+  accessControlOn=on;renderAccess();evaluateGate();
+ }catch(err){e.target.checked=accessControlOn;
+  alert('Não consegui '+(on?'ligar':'desligar')+' o controle: '+err.message
+   +'\nConfira se as regras do Firestore do Ju Play já foram aplicadas.')}};
+$('accessSearch').oninput=renderAccessList;
+$('accessLogout').onclick=async()=>{try{await loadFirebase();await fbAuth.signOut()}catch(e){}};
+$('gateLogin').onclick=()=>requestYtToken();
+$('gateLogout').onclick=async()=>{try{await loadFirebase();await fbAuth.signOut()}catch(e){}};
+function initAccess(){
+ // Carrega depois da abertura para nao pesar busca/toque. Se falhar
+ // (sem internet, dominio nao autorizado), o app segue como hoje.
+ const start=()=>loadFirebase().catch(()=>{});
+ if(window.requestIdleCallback)requestIdleCallback(start,{timeout:2500});
+ else setTimeout(start,900)}
+
+$('googleLogin').onclick=async()=>{if(ytValid()){loadYtPlaylists();return}if(location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent)){requestYtToken();return}ytStatus('Abrindo o login oficial do Google...');const ok=await unifiedLogin().catch(()=>false);if(!ok)requestYtToken()};
 $('googleLogout').onclick=()=>{
  const done=()=>{ytToken='';ytTokenExp=0;ytChannelName='';
   localStorage.removeItem('juplay_yt_name');$('ytPlaylists').innerHTML='';
-  ytConnectedUI();ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')};
+  ytConnectedUI();if(fbAuth)fbAuth.signOut().catch(()=>{});ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')};
  if(ytToken&&window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.revoke){
   try{google.accounts.oauth2.revoke(ytToken,done)}catch(e){done()}}else done()};
 ytConnectedUI();
+initAccess();
 checkUpdate();
 </script></body></html>
