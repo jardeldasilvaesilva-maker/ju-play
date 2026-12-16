@@ -278,22 +278,45 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
+/* juplay-46: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
+h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
+main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
+#tab-inicio .hero h2{font-size:29px;margin:2px 0 4px}
+#tab-inicio .hero .small{font-size:13.5px;line-height:1.35}
+#suggest{gap:10px;padding:8px 2px 4px}
+.sgCard{flex-basis:100px;width:100px;padding:7px;border-radius:16px}
+.sgCover{width:86px;height:86px;border-radius:12px}
+.sgName{font-size:13px;min-height:30px;margin-top:6px}.sgSub{font-size:11.5px}
+.homeBox{margin-top:10px}.homeBox h3{font-size:19px;margin-bottom:3px}
+.weekRow{padding:7px 2px}
+#weakBtn{margin:8px 0 0;padding:8px 14px;min-height:40px;font-size:14px;line-height:1.15}
+.searchRow{display:flex;gap:8px;align-items:stretch;margin-top:9px}
+.searchRow #q{flex:1;min-width:0;height:48px;margin:0;padding:0 15px;border-radius:999px;font-size:16px}
+.searchRow #search{flex:0 0 104px;width:104px;height:48px;min-height:48px;padding:0 12px;font-size:16px;line-height:1}
+.homeActions{display:flex;gap:8px;align-items:stretch;margin-top:9px}
+.homeActions #mixBtn{flex:1.25;min-width:0;width:auto;height:48px;min-height:48px;margin:0;padding:0 14px;font-size:16px;line-height:1;white-space:nowrap}
+.homeActions .castRow{flex:1;min-width:0;margin:0;display:flex}
+.homeActions #castBtn{width:100%;min-height:48px;padding:6px 10px;border-radius:999px;background:#341a55;color:#ff8ab5;font-size:13px;line-height:1.15}
+.mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
+.homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
+@media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-45</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-46</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
  <div id="continueBox" class="homeBox hidden"></div>
  <div class="homeBox"><h3>Lançamentos da semana</h3><div class="small">Músicas atuais pra tocar agora</div><div id="weekSongs" class="weekRow"></div></div>
  <button class="chip" id="weakBtn" aria-pressed="false">Modo internet fraca: desligado</button>
- <input id="q" placeholder="Música ou artista" autocomplete="off">
- <button class="primary" id="search">Buscar</button>
- <button class="primary" id="mixBtn">▶ Mix pra você</button>
- <p class="small" style="text-align:center;margin:6px 0 0">Suas favoritas, playlists e baixadas embaralhadas — um toque e já toca.</p>
- <div class="castRow"><button id="castBtn">Transmitir / Bluetooth / TV</button></div>
- <p class="small">Clique na música para tocar online sem baixar. Baixe só o que quiser sem internet. No iPhone: Compartilhar → Adicionar à Tela de Início.</p></div>
+ <div class="searchRow"><input id="q" placeholder="Música ou artista" autocomplete="off" enterkeyhint="search">
+ <button class="primary" id="search">Buscar</button></div>
+ <div class="homeActions"><button class="primary" id="mixBtn">▶ Mix pra você</button>
+ <div class="castRow"><button id="castBtn">Transmitir / Bluetooth / TV</button></div></div>
+ <p class="small mixHint">Favoritas, playlists e baixadas embaralhadas — um toque e já toca.</p>
+ <p class="small homeInfo">Toque para ouvir online. Baixe só para ouvir sem internet. iPhone: Compartilhar → Adicionar à Tela de Início.</p></div>
  <p id="msg"></p><div id="readyPlaylists"></div><div id="results"></div>
 </section>
 <section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
@@ -331,7 +354,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-45';
+const VERSION='juplay-46';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -1078,7 +1101,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Login que fica: suas playlists do YouTube aparecem na hora, mesmo se o Google pedir reconectar depois.", "O app tenta reconectar sozinho ao abrir e ao entrar em Playlists, sem travar a tela nem parar a música.", "Se o Google pedir um toque, suas playlists salvas continuam ali para ouvir; Reconectar só atualiza a lista.", "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."];
+const WHATS_NEW=["Tela inicial mais leve: Buscar e Mix pra você menores, com mais espaço para as músicas.", "Login que fica: suas playlists do YouTube aparecem na hora, mesmo se o Google pedir reconectar depois.", "O app tenta reconectar sozinho ao abrir e ao entrar em Playlists, sem travar a tela nem parar a música.", "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'

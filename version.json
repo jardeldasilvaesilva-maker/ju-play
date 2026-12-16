@@ -1,10 +1,10 @@
 {
-  "version": "juplay-45",
+  "version": "juplay-46",
   "date": "2026-12-16",
   "notes": [
+    "Tela inicial mais leve: Buscar e Mix pra você menores, com mais espaço para as músicas.",
     "Login que fica: suas playlists do YouTube aparecem na hora, mesmo se o Google pedir reconectar depois.",
     "O app tenta reconectar sozinho ao abrir e ao entrar em Playlists, sem travar a tela nem parar a música.",
-    "Se o Google pedir um toque, suas playlists salvas continuam ali para ouvir; Reconectar só atualiza a lista.",
     "Velocidade em tudo: abrir, buscar, tocar e passar de música rápidos."
   ]
 }
