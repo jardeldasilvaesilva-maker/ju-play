@@ -85,10 +85,30 @@ body{padding-bottom:250px}
 .row:active{background:#2b1247;border-radius:16px}
 .skel{height:84px;border-radius:16px;margin:10px 0;background:linear-gradient(100deg,#24103a 40%,#341a55 50%,#24103a 60%);background-size:200% 100%;animation:sk 1s infinite}
 @keyframes sk{to{background-position:-200% 0}}
+/* juplay-18: player compacto, mais baixo, sem corte no celular */
+html,body{overflow-x:hidden;max-width:100%}
+body{padding-bottom:calc(228px + env(safe-area-inset-bottom))}
+nav{z-index:7}
+#player{bottom:calc(66px + env(safe-area-inset-bottom));left:8px;right:8px;max-width:560px;margin:0 auto;padding:6px 10px 8px;border-radius:18px;overflow:hidden}
+#player .grab{width:44px;height:4px;margin:0 auto 5px}
+#player .top{gap:8px;min-width:0}
+#player #cover{width:44px;height:44px;border-radius:12px}
+#player.mini #cover{width:40px;height:40px}
+#player .grow{flex:1 1 auto;min-width:0;overflow:hidden}
+#player #now{font-size:15px;line-height:1.15;white-space:nowrap;text-overflow:ellipsis;-webkit-line-clamp:1}
+#player #now2{font-size:12.5px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#player .ctl{width:40px;height:40px;font-size:15px;flex:none;padding:0}
+#player #play{width:48px;height:48px;font-size:20px;flex:none}
+#player #prog{height:18px;margin:3px 0 0;display:block}
+#player .times{font-size:11px;line-height:1.2;margin-top:0}
+#player .tools{gap:6px;margin-top:5px;padding-bottom:1px;scrollbar-width:none}
+#player .tools::-webkit-scrollbar{display:none}
+#player .tools button{padding:6px 11px;font-size:13px;flex:none}
+#player.mini .tools,#player.mini #prog,#player.mini .times{display:none}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-17</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-18</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -134,7 +154,7 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-17';
+const VERSION='juplay-18';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
