@@ -1,0 +1,37 @@
+name: Extrair juplay-11
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [ju-play-juplay11.zip]
+permissions:
+  contents: write
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair pacote juplay-11
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/juplay11
+          mkdir -p /tmp/juplay11
+          unzip -o ju-play-juplay11.zip -d /tmp/juplay11
+          echo "Arquivos do pacote:"
+          find /tmp/juplay11 -type f ! -path "*/__MACOSX/*" | sort
+          index=$(find /tmp/juplay11 -type f -name index.html ! -path "*/__MACOSX/*" | awk '{print length, $0}' | sort -n | head -1 | cut -d' ' -f2-)
+          test -n "$index"
+          base=$(dirname "$index")
+          echo "Base do pacote: $base"
+          for f in index.html sw.js version.json; do test -f "$base/$f"; done
+          grep -q "juplay-11" "$base/version.json"
+          rsync -a --exclude ".git/" --exclude "__MACOSX/" --exclude ".github/" --exclude "*.zip" --exclude "Ju-Play.apk" --exclude "ju-play.apk" "$base"/ ./
+          grep -q "juplay-11" version.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q ju-play-juplay11.zip .github/workflows/extract-juplay11.yml
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then echo "Sem mudancas."; exit 0; fi
+          git commit -m "Atualiza Ju Play para juplay-11"
+          git push
