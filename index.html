@@ -64,7 +64,7 @@ body{padding-bottom:250px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-13</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-14</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -105,11 +105,16 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-13';
+const VERSION='juplay-14';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
 const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
+let busyDownload=false,busySearch=false;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchTimeout(url,opts={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
+ const sig=opts.signal;if(sig){if(sig.aborted)c.abort();else sig.addEventListener('abort',()=>c.abort(),{once:true})}
+ try{return await fetch(url,{...opts,signal:c.signal})}finally{clearTimeout(t)}}
 const GENRES={Pagode:['Thiaguinho','Ferrugem','Dilsinho','Péricles','Sorriso Maroto','Belo','Menos é Mais','Turma do Pagode','Katinguelê','Os Travessos','Mumuzinho','Pixote','Exaltasamba','Revelação','Jeito Moleque','Soweto','Raça Negra','Fundo de Quintal','Zeca Pagodinho','Jorge Aragão','Arlindo Cruz','Ludmilla'],
 Sertanejo:['Jorge e Mateus','Henrique e Juliano','Marília Mendonça','Gusttavo Lima','Ana Castela','Zé Neto e Cristiano','Maiara e Maraisa','Simone Mendes','Luan Santana','Michel Teló','Fernando e Sorocaba','Bruno e Marrone','Chitãozinho e Xororó','Zezé Di Camargo e Luciano','Leonardo','Eduardo Costa','Paula Fernandes','Matheus e Kauan','Israel e Rodolffo','Guilherme e Benuto'],
 'Axé':['Ivete Sangalo','Bell Marques','Claudia Leitte','Saulo','Daniela Mercury','Psirico','Harmonia do Samba','Chiclete com Banana','Asa de Águia','É o Tchan','Timbalada','Olodum','Margareth Menezes','Léo Santana','Parangolé','Araketu','Jammil','Banda Eva','Netinho','Cheiro de Amor'],
@@ -144,10 +149,10 @@ let photoQueue=[],photoActive=0;
 function loadPhoto(name,ph){
  if(imgCache[name]){ph.innerHTML='';const im=document.createElement('img');im.alt=name;im.loading='lazy';im.src=imgCache[name];im.onerror=()=>{delete imgCache[name];saveImgCache();ph.textContent=initials(name)};ph.appendChild(im);return}
  photoQueue.push([name,ph]);pumpPhotos()}
-function pumpPhotos(){while(photoActive<4&&photoQueue.length){const [name,ph]=photoQueue.shift();photoActive++;
+function pumpPhotos(){if(busyDownload||busySearch)return;while(photoActive<2&&photoQueue.length){const [name,ph]=photoQueue.shift();photoActive++;
  fetchArtistPhoto(name).then(url=>{if(url){imgCache[name]=url;saveImgCache();loadPhoto(name,ph)}}).catch(()=>{}).finally(()=>{photoActive--;pumpPhotos()})}}
 async function fetchArtistPhoto(name){
- try{const r=await fetch(INV+'/api/v1/search?q='+encodeURIComponent(name+' oficial')+'&type=channel');
+ try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(name+' oficial')+'&type=channel',{},8000);
   if(r.ok){const j=await r.json();const ch=(j||[]).find(i=>i.type==='channel'&&i.authorThumbnails&&i.authorThumbnails.length);
    if(ch){const t=(ch.authorThumbnails.find(x=>x.width>=120&&x.width<=240)||ch.authorThumbnails[0]).url;return t.startsWith('//')?'https:'+t:t}}}catch(e){}
  const items=await apiSearch(name);const it=(items||[]).find(i=>i.thumbnail);return it?it.thumbnail:''}
@@ -182,24 +187,30 @@ Object.keys(GENRES).forEach((g,gi)=>{const b=document.createElement('button');b.
  b.onclick=()=>showArtists(g);
  $('genres').appendChild(b)});
 const streamUrl=id=>INV+'/latest_version?id='+encodeURIComponent(id)+'&itag=140&local=true';
-async function apiSearch(q){
- if(API){try{const r=await fetch(API+'/api/search?q='+encodeURIComponent(q));if(r.ok)return (await r.json()).items}catch(e){}}
- try{const r=await fetch(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video');
+async function apiSearch(q,signal){
+ if(API){try{const r=await fetchTimeout(API+'/api/search?q='+encodeURIComponent(q),{signal},12000);if(r.ok)return (await r.json()).items}catch(e){if(e.name==='AbortError')throw e}}
+ try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},12000);
   if(r.ok){const j=await r.json();const items=j.filter(i=>i.type==='video'&&i.videoId&&(!i.lengthSeconds||i.lengthSeconds<=1200))
    .map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
     thumbnail:(i.videoThumbnails&&i.videoThumbnails[0]&&i.videoThumbnails[0].url)||('https://i.ytimg.com/vi/'+i.videoId+'/hqdefault.jpg')}));
    items.sort((a,b)=>(/áudio oficial|audio oficial|official audio/i.test(b.title)?1:0)-(/áudio oficial|audio oficial|official audio/i.test(a.title)?1:0));
-   if(items.length)return items}}catch(e){}
- for(const base of PIPED){try{const r=await fetch(base+'/search?q='+encodeURIComponent(q)+'&filter=music_songs');
-  if(r.ok){const j=await r.json();return j.items.map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id)}}catch(e){}}
+   if(items.length)return items}}catch(e){if(e.name==='AbortError')throw e}
+ for(const base of PIPED){try{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(q)+'&filter=music_songs',{signal},10000);
+  if(r.ok){const j=await r.json();return j.items.map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id)}}catch(e){if(e.name==='AbortError')throw e}}
  throw new Error('busca indisponível')}
-let searchSeq=0,deb=null;
-async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++searchSeq;msg('Buscando...');
- try{const items=await apiSearch(q);if(seq!==searchSeq)return;msg(items.length?'':'Nada encontrado.');
-  $('results').innerHTML='';queue=items.slice(0,20);queue.forEach((it,i)=>addResult(it,i));queue.slice(0,2).forEach(it=>prewarm(it.id));
- }catch(e){if(seq===searchSeq)msg('A busca falhou agora. Tente de novo em instantes.')}}
+let searchSeq=0,deb=null,searchAbort=null;const searchCache=new Map();
+async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++searchSeq;
+ if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
+ busySearch=true;msg('Buscando...');
+ try{const key=q.toLowerCase();let items=searchCache.get(key);
+  if(!items){items=await apiSearch(q,searchAbort.signal);searchCache.set(key,items)}
+  if(seq!==searchSeq)return;msg(items.length?'':'Nada encontrado.');
+  $('results').innerHTML='';queue=items.slice(0,20);queue.forEach((it,i)=>addResult(it,i));
+  if(queue[0])prewarm(queue[0].id);
+ }catch(e){if(seq===searchSeq&&e.name!=='AbortError')msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
+ finally{if(seq===searchSeq){busySearch=false;pumpPhotos()}}}
 $('search').onclick=doSearch;
-$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},180)});
+$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},450)});
 function sheet(html){const s=$('sheet');s.innerHTML=html+'<button class="primary" onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')">Fechar</button>';s.classList.remove('hidden')}
 function destSheet(item,mode){
  const s=$('sheet');s.innerHTML='<h3>'+(mode==='dl'?'Baixar para onde?':'Para onde jogar?')+'</h3>';
@@ -222,19 +233,55 @@ function addResult(it,i){const d=document.createElement('div');d.className='row'
  const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
  const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
  d.append(b1,b2,b3);$('results').appendChild(d)}
-async function download(item,dest){prewarmNext();
- msg('Baixando '+(dest?'para '+dest+' ':'')+'...');
+// Sem header Range: ele dispara preflight CORS e o companion entra em loop de
+// redirect no navegador ("Failed to fetch"). GET simples baixa com CORS ok;
+// progresso vem do leitor e, se cair, tenta de novo (arquivo ~3 MB).
+async function downloadChunked(url,onProgress){
+ let lastErr=null;
+ for(let attempt=0;attempt<5;attempt++){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),90000);
+  try{
+   const r=await fetch(url,{signal:c.signal});
+   if(!r.ok)throw new Error('servidor respondeu '+r.status);
+   const total=parseInt(r.headers.get('content-length'))||0;
+   const type=r.headers.get('content-type')||'audio/mp4';
+   if(!r.body){const blob=await r.blob();if(onProgress)onProgress(blob.size,total||blob.size,0);return blob}
+   const reader=r.body.getReader();const parts=[];let received=0;
+   while(true){const {done,value}=await reader.read();if(done)break;
+    parts.push(value);received+=value.byteLength;
+    if(onProgress)onProgress(received,total,0)}
+   if(!received)throw new Error('não veio áudio nenhum');
+   if(total&&received<total)throw new Error('download veio incompleto');
+   return new Blob(parts,{type});
+  }catch(e){lastErr=e;
+   if(attempt<4){if(onProgress)onProgress(0,0,attempt+1);await sleep([1000,2000,4000,8000][attempt])}
+  }finally{clearTimeout(t)}
+ }
+ throw new Error('a conexão caiu várias vezes no meio do download'+(lastErr?' ('+lastErr.message+')':''))}
+async function download(item,dest){
+ if(busyDownload){msg('Já tem um download em andamento. Espera ele terminar.');return}
+ busyDownload=true;
+ const label='Baixando '+(dest?'para '+dest+' ':'');
+ msg(label+'... 0%');
+ const onP=(got,total,retry)=>{const pct=total?Math.min(100,Math.round(got/total*100)):null;
+  msg(label+'... '+(pct===null?(got/1048576).toFixed(1)+' MB':pct+'%')+(retry?' (conexão caiu, tentando de novo...)':''))};
  try{let blob,title=item.title,artist=item.artist||'';
-  if(API){const r=await fetch(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({url:'https://www.youtube.com/watch?v='+item.id,quality:'192'})});
-   if(!r.ok)throw new Error('conversor '+r.status);blob=await r.blob();
-   title=decodeURIComponent(r.headers.get('X-Title')||title);artist=decodeURIComponent(r.headers.get('X-Artist')||artist);}
-  else{const r=await fetch(streamUrl(item.id));if(!r.ok)throw new Error('download '+r.status);blob=await r.blob()}
+  if(API){let lastErr=null;
+   for(let a=0;a<3&&!blob;a++){try{
+     const r=await fetchTimeout(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:'https://www.youtube.com/watch?v='+item.id,quality:'192'})},90000);
+     if(!r.ok)throw new Error('conversor respondeu '+r.status);
+     title=decodeURIComponent(r.headers.get('X-Title')||title);artist=decodeURIComponent(r.headers.get('X-Artist')||artist);
+     blob=await r.blob();
+    }catch(e){lastErr=e;if(a<2){msg(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
+   if(!blob)throw lastErr||new Error('conversor indisponível');}
+  else blob=await downloadChunked(streamUrl(item.id),onP);
   const song={id:item.id,title,artist,thumbnail:item.thumbnail||'',blob};
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   msg('Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
- }catch(e){msg('Não consegui baixar agora. Tente de novo em instantes. ('+e.message+')')}}
+ }catch(e){msg('Não consegui baixar agora: '+e.message+'. Tente de novo em instantes.')}
+ finally{busyDownload=false;pumpPhotos();prewarmNext()}}
 $('convert').onclick=()=>{const u=$('url').value.trim();const m=u.match(/[?&]v=([\w-]{6,})/)||u.match(/youtu\.be\/([\w-]{6,})/);
  if(!m){msg('Cole um link válido.');document.querySelector('[data-tab=inicio]').click();return}
  destSheet({id:m[1],title:'Música do link',artist:'',thumbnail:'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg'},'dl')};
@@ -260,9 +307,12 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
 const audio=$('audio');
 const warmed=new Set();
-function prewarm(id){if(!id||warmed.has(id))return;warmed.add(id);
- try{fetch(streamUrl(id),{headers:{Range:'bytes=0-524287'}}).then(r=>r.arrayBuffer()).catch(()=>{})}catch(e){}}
-function prewarmNext(){[1,2].forEach(k=>{const n=queue[(idx+k)%queue.length];if(n&&!n.blob)prewarm(n.id)})}
+const preAudio=new Audio();preAudio.preload='auto';preAudio.muted=true;
+function prewarm(id){if(!id||warmed.has(id)||busyDownload||busySearch)return;warmed.add(id);
+ const run=()=>{if(busyDownload||busySearch){warmed.delete(id);return}
+  try{preAudio.src=streamUrl(id);preAudio.load()}catch(e){}};
+ if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:3000});else setTimeout(run,900)}
+function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];if(n&&!n.blob&&n!==queue[idx])prewarm(n.id)}
 function coverArt(s){const a=[];
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
