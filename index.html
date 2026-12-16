@@ -39,10 +39,18 @@ nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-si
 #player .grab{width:54px;height:5px;border-radius:99px;background:#7a5aa0;margin:0 auto 8px;cursor:pointer}
 #player.mini .tools,#player.mini #prog{display:none}
 body{padding-bottom:250px}
+
+.artist-head{display:flex;align-items:center;gap:12px;margin:6px 0 16px}.artist-head h3{font-size:28px;margin:0}
+.artist-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px 14px}
+.artist-card{background:none;color:#fff;padding:0;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+.artist-card .ph{width:100%;max-width:150px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#ff2e88,#ff8a00);display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;box-shadow:0 10px 28px #0008}
+.artist-card img{width:100%;height:100%;object-fit:cover;display:block}
+.artist-card b{font-size:17px;line-height:1.15}
+@media(max-width:380px){.artist-card b{font-size:15px}.artist-grid{gap:18px 10px}}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-10</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-11</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -80,22 +88,23 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-10';
+const VERSION='juplay-11';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
 const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
-const GENRES={Pagode:['Thiaguinho','Ferrugem','Dilsinho','Péricles','Sorriso Maroto','Belo','Menos é Mais','Turma do Pagode','Katinguelê','Os Travessos','Mumuzinho','Pixote'],
-Sertanejo:['Jorge e Mateus','Henrique e Juliano','Marília Mendonça','Gusttavo Lima','Ana Castela','Zé Neto e Cristiano','Maiara e Maraisa'],
-'Axé':['Ivete Sangalo','Bell Marques','Claudia Leitte','Saulo','Daniela Mercury','Psirico','Harmonia do Samba'],
-'Forró':['Wesley Safadão','Xand Avião','João Gomes','Mastruz com Leite','Limão com Mel','Falamansa'],
-Rock:['Legião Urbana','Capital Inicial','Charlie Brown Jr','Skank','Titãs','Paralamas do Sucesso'],
-MPB:['Djavan','Caetano Veloso','Gilberto Gil','Maria Bethânia','Chico Buarque','Marisa Monte'],
-'Sofrência':['Pablo','Silvanno Salles','Unha Pintada','Toque Dez','Devinho Novaes'],
-Funk:['Anitta','Ludmilla','MC Ryan SP','DJ Guuga','Pedro Sampaio'],Gospel:['Aline Barros','Fernandinho','Gabriela Rocha','Diante do Trono','Thalles Roberto'],
-Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah','Maneva'],
-'Pop Internacional':['Ed Sheeran','Adele','Bruno Mars','Coldplay','Shakira'],
-'Anos 80':['Roupa Nova','Roberto Carlos','ABBA','Michael Jackson','Queen']};
+const GENRES={Pagode:['Thiaguinho','Ferrugem','Dilsinho','Péricles','Sorriso Maroto','Belo','Menos é Mais','Turma do Pagode','Katinguelê','Os Travessos','Mumuzinho','Pixote','Exaltasamba','Revelação','Jeito Moleque','Soweto','Raça Negra','Fundo de Quintal','Zeca Pagodinho','Jorge Aragão','Arlindo Cruz','Ludmilla'],
+Sertanejo:['Jorge e Mateus','Henrique e Juliano','Marília Mendonça','Gusttavo Lima','Ana Castela','Zé Neto e Cristiano','Maiara e Maraisa','Simone Mendes','Luan Santana','Michel Teló','Fernando e Sorocaba','Bruno e Marrone','Chitãozinho e Xororó','Zezé Di Camargo e Luciano','Leonardo','Eduardo Costa','Paula Fernandes','Matheus e Kauan','Israel e Rodolffo','Guilherme e Benuto'],
+'Axé':['Ivete Sangalo','Bell Marques','Claudia Leitte','Saulo','Daniela Mercury','Psirico','Harmonia do Samba','Chiclete com Banana','Asa de Águia','É o Tchan','Timbalada','Olodum','Margareth Menezes','Léo Santana','Parangolé','Araketu','Jammil','Banda Eva','Netinho','Cheiro de Amor'],
+'Forró':['Wesley Safadão','Xand Avião','João Gomes','Mastruz com Leite','Limão com Mel','Falamansa','Aviões do Forró','Calcinha Preta','Magníficos','Dorgival Dantas','Flávio José','Luiz Gonzaga','Dominguinhos','Elba Ramalho','Alceu Valença','Nattan','Mari Fernandez','Zé Vaqueiro','Tarcísio do Acordeon','Vitor Fernandes'],
+Rock:['Legião Urbana','Capital Inicial','Charlie Brown Jr','Skank','Titãs','Paralamas do Sucesso','Engenheiros do Hawaii','Barão Vermelho','Raimundos','CPM 22','Detonautas','Jota Quest','NX Zero','Pitty','Rita Lee','Raul Seixas','Cazuza','Frejat','Lulu Santos','Ultraje a Rigor'],
+MPB:['Djavan','Caetano Veloso','Gilberto Gil','Maria Bethânia','Chico Buarque','Marisa Monte','Gal Costa','Elis Regina','Milton Nascimento','Tom Jobim','Vinicius de Moraes','Toquinho','Ivan Lins','Jorge Ben Jor','Tim Maia','Seu Jorge','Ana Carolina','Vanessa da Mata','Lenine','Zeca Baleiro'],
+'Sofrência':['Tayrone','Toque Dez','Devinho Novaes','Nadson O Ferinha','Heitor Costa','Kart Love','Theuzinho','Amado Batista','Reginaldo Rossi','Pablo','Silvanno Salles','Unha Pintada','Kevi Jonny','Léo Magalhães','Tierry','Marcos e Belutti','Asas Livres','Banda Calypso','Joelma','Rai Saia Rodada'],
+Funk:['Anitta','Ludmilla','MC Ryan SP','DJ Guuga','Pedro Sampaio','MC Livinho','MC Hariel','Kevin o Chris','Dennis DJ','MC Poze do Rodo','Gloria Groove','Pabllo Vittar','Lexa','Kevinho','MC Fioti','DJ Rennan da Penha','Tati Quebra Barraco','MC Carol','Valesca Popozuda','Buchecha'],
+Gospel:['Aline Barros','Fernandinho','Gabriela Rocha','Diante do Trono','Thalles Roberto','Bruna Karla','Anderson Freire','Regis Danese','Damares','Cassiane','Eyshila','Kleber Lucas','Paulo César Baruk','Ministério Zoe','Morada','Isaias Saad','Sarah Beatriz','Julliany Souza','Valesca Mayssa','Felipe Rodrigues'],
+Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah','Maneva','Armandinho','Ponto de Equilíbrio','Planta e Raiz','Maskavo','Chimarruts','Onze:20','Alma Djem','Forfun','Leões de Israel','Edson Gomes','Gilberto Gil Reggae','Alpha Blondy','Groundation','SOJA','Damian Marley'],
+'Pop Internacional':['Ed Sheeran','Adele','Bruno Mars','Coldplay','Shakira','Taylor Swift','Beyoncé','Rihanna','Justin Bieber','Ariana Grande','Dua Lipa','Billie Eilish','The Weeknd','Imagine Dragons','Maroon 5','OneRepublic','Lady Gaga','Katy Perry','Miley Cyrus','Harry Styles'],
+'Anos 80':['Roupa Nova','Roberto Carlos','ABBA','Michael Jackson','Queen','Madonna','Cyndi Lauper','A-ha','Bon Jovi','Guns N Roses','Whitney Houston','George Michael','Tina Turner','Elton John','Bee Gees','Blitz','Kid Abelha','Biquini Cavadão','RPM','Lobão']};
 let db;const dbp=new Promise((res,rej)=>{const r=indexedDB.open('juplay',1);
 r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});
 r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)});
@@ -111,10 +120,38 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  ['inicio','generos','biblioteca','playlists','link'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
  if(b.dataset.tab==='biblioteca')renderLibrary();if(b.dataset.tab==='playlists')renderPlaylists();});
 const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
+const imgCache=JSON.parse(localStorage.getItem('juplay_artist_img')||'{}');
+const saveImgCache=()=>{try{localStorage.setItem('juplay_artist_img',JSON.stringify(imgCache))}catch(e){}};
+const initials=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+let photoQueue=[],photoActive=0;
+function loadPhoto(name,ph){
+ if(imgCache[name]){ph.innerHTML='';const im=document.createElement('img');im.alt=name;im.loading='lazy';im.src=imgCache[name];im.onerror=()=>{delete imgCache[name];saveImgCache();ph.textContent=initials(name)};ph.appendChild(im);return}
+ photoQueue.push([name,ph]);pumpPhotos()}
+function pumpPhotos(){while(photoActive<4&&photoQueue.length){const [name,ph]=photoQueue.shift();photoActive++;
+ fetchArtistPhoto(name).then(url=>{if(url){imgCache[name]=url;saveImgCache();loadPhoto(name,ph)}}).catch(()=>{}).finally(()=>{photoActive--;pumpPhotos()})}}
+async function fetchArtistPhoto(name){
+ try{const r=await fetch(INV+'/api/v1/search?q='+encodeURIComponent(name+' oficial')+'&type=channel');
+  if(r.ok){const j=await r.json();const ch=(j||[]).find(i=>i.type==='channel'&&i.authorThumbnails&&i.authorThumbnails.length);
+   if(ch){const t=ch.authorThumbnails[ch.authorThumbnails.length-1].url;return t.startsWith('//')?'https:'+t:t}}}catch(e){}
+ const items=await apiSearch(name);const it=(items||[]).find(i=>i.thumbnail);return it?it.thumbnail:''}
+const photoObserver='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){photoObserver.unobserve(e.target);loadPhoto(e.target.dataset.name,e.target)}})},{rootMargin:'300px'}):null;
+function showArtists(g){
+ $('genres').classList.add('hidden');
+ const a=$('artists');a.innerHTML='';
+ const head=document.createElement('div');head.className='artist-head';
+ const back=document.createElement('button');back.className='ghost';back.textContent='‹ Gêneros';
+ back.onclick=()=>{a.innerHTML='';$('genres').classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+ const h=document.createElement('h3');h.textContent=g;head.append(back,h);a.appendChild(head);
+ const grid=document.createElement('div');grid.className='artist-grid';a.appendChild(grid);
+ GENRES[g].forEach(n=>{const c=document.createElement('button');c.className='artist-card';
+  const ph=document.createElement('span');ph.className='ph';ph.dataset.name=n;ph.textContent=initials(n);
+  const b=document.createElement('b');b.textContent=n;c.append(ph,b);
+  c.onclick=()=>{$('q').value=n;document.querySelector('[data-tab=inicio]').click();doSearch()};
+  grid.appendChild(c);
+  if(photoObserver)photoObserver.observe(ph);else loadPhoto(n,ph)});
+ window.scrollTo({top:0,behavior:'smooth'})}
 Object.keys(GENRES).forEach((g,gi)=>{const b=document.createElement('button');b.className='genre g'+(gi%12);b.innerHTML='♪<b></b><span></span>';b.querySelector('b').textContent=g;b.querySelector('span').textContent=SUBS[g]||'';
- b.onclick=()=>{const a=$('artists');a.innerHTML='<h3>Artistas de '+g+'</h3>';
-  GENRES[g].forEach(n=>{const c=document.createElement('button');c.className='chip';c.textContent=n;
-   c.onclick=()=>{$('q').value=n;document.querySelector('[data-tab=inicio]').click();doSearch()};a.appendChild(c)})};
+ b.onclick=()=>showArtists(g);
  $('genres').appendChild(b)});
 const streamUrl=id=>INV+'/latest_version?id='+encodeURIComponent(id)+'&itag=140&local=true';
 async function apiSearch(q){
