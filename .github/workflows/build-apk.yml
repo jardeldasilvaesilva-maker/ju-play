@@ -60,8 +60,11 @@ jobs:
           cp wear/build/outputs/apk/release/wear-release.apk ../Ju-Play-Wear.apk
           ls -lh ../Ju-Play.apk ../Ju-Play-Wear.apk
       - uses: actions/upload-artifact@v4
-        with: { name: Ju-Play-APKs, path: "Ju-Play.apk
-              Ju-Play-Wear.apk" }
+        with:
+          name: Ju-Play-APKs
+          path: |
+            Ju-Play.apk
+            Ju-Play-Wear.apk
       - name: Publish release
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
