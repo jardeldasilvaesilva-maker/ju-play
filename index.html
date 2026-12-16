@@ -208,10 +208,18 @@ body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
 .subtools button{font-size:12.5px;padding:7px 4px;min-height:38px}
 .row .menuDots{font-size:16px;padding:9px 11px;min-width:40px;min-height:40px}
 .menu-item .mi{font-size:17px;width:26px}
+
+/* juplay-34: sem menu horizontal, player menor e limpo; funcoes no Menu/Fila */
+#player .tools{display:none!important}
+#player:not(.big) #lyrPreview{display:none!important}
+#player{padding:8px 12px 10px}
+body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
+#toast{bottom:calc(var(--tabbar-h) + 176px + env(safe-area-inset-bottom))}
+.subtools button{font-size:14px;min-height:40px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-33</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-34</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -251,17 +259,7 @@ body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
  <button class="ctl" id="prev" aria-label="Anterior">⏮</button><button class="ctl" id="play" aria-label="Tocar ou pausar">▶</button><button class="ctl" id="next" aria-label="Próxima">⏭</button></div>
  <input type="range" id="prog" min="0" max="100" value="0">
  <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
- <div class="tools">
-  <button class="ghost" id="shuffle" aria-label="Aleatório" title="Aleatório"><span class="ic">🔀</span><span class="lb">Aleatório</span></button>
-  <button class="ghost" id="repeatBtn" aria-label="Repetir" title="Repetir"><span class="ic">↻</span><span class="lb">Repetir</span></button>
-  <button class="ghost" id="fav" aria-label="Favorita" title="Favorita"><span class="ic">♡</span><span class="lb">Favorita</span></button>
-  <button class="ghost" id="addpl" aria-label="Adicionar à playlist" title="+ Playlist"><span class="ic">＋</span><span class="lb">Playlist</span></button>
-  <button class="ghost" id="dl" aria-label="Baixar" title="Baixar"><span class="ic">⬇</span><span class="lb">Baixar</span></button>
-  <button class="ghost" id="lyrBtn" aria-label="Letra" title="Letra"><span class="ic">Aa</span><span class="lb">Letra</span></button>
-  <button class="ghost" id="timerBtn" aria-label="Timer dormir" title="Timer dormir"><span class="ic">◷</span><span class="lb">Timer</span></button>
-  <button class="ghost" id="speedBtn" aria-label="Velocidade" title="Velocidade"><span class="ic">1x</span><span class="lb">Veloc.</span></button>
- </div>
- <div id="lyrPreview" class="hidden" role="button" aria-label="Abrir letra sincronizada"><div class="lp-tag">Prévia da letra</div><div id="lpCur"></div><div id="lpNext"></div></div>
+  <div id="lyrPreview" class="hidden" role="button" aria-label="Abrir letra sincronizada"><div class="lp-tag">Prévia da letra</div><div id="lpCur"></div><div id="lpNext"></div></div>
  <div class="subtools">
   <button id="queueBtn" aria-label="Fila">☰ Fila</button>
   <button id="menuBtn" aria-label="Menu da música">⋯ Menu</button>
@@ -272,7 +270,7 @@ body{padding-bottom:calc(340px + env(safe-area-inset-bottom))}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-33';
+const VERSION='juplay-34';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -608,9 +606,7 @@ function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
  clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),5000)}
 audio.addEventListener('error',()=>{const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
-function updateFavBtn(){const s=queue[idx];
- setTool('fav',s&&favorites.find(f=>f.id===s.id)?'♥':'♡','Favorita');
- $('fav').classList.toggle('on',!!(s&&favorites.find(f=>f.id===s.id)))}
+function updateFavBtn(){/* juplay-34: favorita fica no Menu da musica */}
 function needSong(){if(queue[idx])return true;
  toast('Escolha uma música primeiro');return false}
 $('play').onclick=()=>{if(!needSong())return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
@@ -618,11 +614,11 @@ $('next').onclick=()=>{if(!needSong())return;
  if(shuffle&&queue.length>1){let n;do{n=Math.floor(Math.random()*queue.length)}while(n===idx);idx=n}
  else idx=(idx+1)%queue.length;playCurrent()};
 $('prev').onclick=()=>{if(!needSong())return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
-let repeatOne=false;$('repeatBtn').onclick=()=>{repeatOne=!repeatOne;
- $('repeatBtn').classList.toggle('on',repeatOne);setTool('repeatBtn','↻',repeatOne?'Repetindo':'Repetir');
- toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')};
+let repeatOne=false;
+function toggleRepeat(){repeatOne=!repeatOne;
+ toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')}
 audio.onended=()=>{if(repeatOne){audio.currentTime=0;audio.play();return}
- if(timer==='end'){timer=null;setTool('timerBtn','◷','Timer');return}$('next').click()};
+ if(timer==='end'){timer=null;timerLabel='';return}$('next').click()};
 audio.onloadedmetadata=syncPosition;
 function notifyAndroid(){try{const s=queue[idx];if(window.AndroidBridge&&AndroidBridge.updateMedia&&s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
 audio.onplay=()=>{syncPosition();notifyAndroid();const s=queue[idx];if(s)$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length};audio.onpause=()=>{syncPosition();notifyAndroid()};
@@ -641,30 +637,26 @@ audio.ontimeupdate=()=>{if(audio.duration){$('prog').value=audio.currentTime/aud
   const el=cur>=0?document.getElementById('ly'+cur):null;
   if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}};
 $('prog').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
-function setShuffle(on){shuffle=on;$('shuffle').classList.toggle('on',on);
- setTool('shuffle','🔀',on?'Aleatório ✓':'Aleatório')}
-$('shuffle').onclick=()=>{setShuffle(!shuffle);
- toast(shuffle?'Aleatório ligado: próxima música sorteada':'Aleatório desligado')};
+function setShuffle(on){shuffle=on}
+function toggleShuffle(){setShuffle(!shuffle);
+ toast(shuffle?'Aleatório ligado: próxima música sorteada':'Aleatório desligado')}
 function toggleFav(s){const i=favorites.findIndex(f=>f.id===s.id);
  if(i>=0){favorites.splice(i,1);toast('Removida dos Favoritos')}
  else{favorites.push({id:s.id,title:s.title,artist:s.artist||'',thumbnail:s.thumbnail||'',duration:s.duration});toast('♥ Favoritada!')}
  saveFav();updateFavBtn()}
-$('fav').onclick=()=>{if(needSong())toggleFav(queue[idx])};
-$('addpl').onclick=()=>{if(needSong())destSheet(queue[idx],'pl')};
-$('dl').onclick=()=>{if(needSong())destSheet(queue[idx],'dl')};
-$('speedBtn').onclick=()=>{sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];
- setTool('speedBtn',speeds[sp]+'x','Veloc.');toast('Velocidade: '+speeds[sp]+'x')};
+function cycleSpeed(){sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];
+ toast('Velocidade: '+speeds[sp]+'x')}
+let timerLabel='';
 function openTimer(){const s=$('sheet');lyricsOpen=false;s.innerHTML='<h3>Timer dormir</h3>';
  const mk=(label,val)=>{const b=document.createElement('button');b.className='chip';b.textContent=label;
   b.onclick=()=>{s.classList.add('hidden');clearTimeout(timer);
-   if(val==='end'){timer='end';setTool('timerBtn','◷','Fim ♪');toast('Timer: para no fim da música')}
-   else if(val){timer=setTimeout(()=>{audio.pause();$('play').textContent='▶';setTool('timerBtn','◷','Timer')},val*60000);
-    setTool('timerBtn','◷',val+' min');toast('Timer dormir: '+val+' minutos')}
-   else{setTool('timerBtn','◷','Timer');toast('Timer desligado')}};s.appendChild(b)};
+   if(val==='end'){timer='end';timerLabel='fim da música';toast('Timer: para no fim da música')}
+   else if(val){timerLabel=val+' min';timer=setTimeout(()=>{audio.pause();$('play').textContent='▶';timerLabel=''},val*60000);
+    toast('Timer dormir: '+val+' minutos')}
+   else{timerLabel='';toast('Timer desligado')}};s.appendChild(b)};
  mk('Fim da música','end');[15,30,45,60,90].forEach(m=>mk(m+' minutos',m));mk('Desligar',0);
  const c=document.createElement('button');c.className='primary';c.textContent='Fechar';c.onclick=()=>s.classList.add('hidden');s.appendChild(c);
  s.classList.remove('hidden')}
-$('timerBtn').onclick=openTimer;
 function cleanSongTitle(t){return String(t||'')
  .replace(/\((?:[^)]*(?:official|oficial|video|vídeo|audio|áudio|lyric|letra|ao vivo|live|hd|4k)[^)]*)\)/gi,'')
  .replace(/\[(?:[^\]]*(?:official|oficial|video|vídeo|audio|áudio|lyric|letra|ao vivo|live|hd|4k)[^\]]*)\]/gi,'')
@@ -732,7 +724,6 @@ async function loadLyrics(s){
  }catch(e){if(lyricsForId!==(s.id||s.title))return;lyrics=[];
   sheet('<h3>Letra</h3><p>Letra não encontrada para esta música. A música segue tocando normal.</p>')}}
 $('lyrPreview').onclick=()=>{if(needSong())loadLyrics(queue[idx])};
-$('lyrBtn').onclick=()=>{if(!needSong())return;loadLyrics(queue[idx])};
 // Mix pra você: favoritas + playlists + baixadas embaralhadas; se tiver
 // pouco salvo, completa com sucessos de artistas do app. Um toque, já toca.
 const shuffleArr=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -822,6 +813,14 @@ function songMenu(s){
  el.appendChild(menuItem('＋','Adicionar à playlist',()=>destSheet(s,'pl')));
  el.appendChild(menuItem('✕','Ocultar nesta fila',()=>hideSong(s)));
  el.appendChild(menuItem('☰','Adicionar à fila',()=>{closeSheet();addToQueue(s)}));
+ el.appendChild(menuItem('⬇','Baixar',()=>destSheet(s,'dl')));
+ el.appendChild(menuItem('🔀',shuffle?'Aleatório: ligado (toque p/ desligar)':'Aleatório: desligado (toque p/ ligar)',
+  ()=>{toggleShuffle();songMenu(s)}));
+ el.appendChild(menuItem('↻',repeatOne?'Repetir esta música: ligado':'Repetir esta música: desligado',
+  ()=>{toggleRepeat();songMenu(s)}));
+ el.appendChild(menuItem('◷','Timer dormir'+(timerLabel?' ('+timerLabel+')':''),openTimer));
+ el.appendChild(menuItem(speeds[sp]+'x','Velocidade: '+speeds[sp]+'x (toque p/ mudar)',
+  ()=>{cycleSpeed();songMenu(s)}));
  const c=document.createElement('button');c.className='primary';c.textContent='Fechar';
  c.onclick=closeSheet;el.appendChild(c);el.classList.remove('hidden')}
 function queueSheet(){
@@ -852,7 +851,10 @@ function queueSheet(){
   toast(shuffle?'Aleatório ligado':'Aleatório desligado');queueSheet()};
  const tm=document.createElement('button');tm.textContent='◷ Timer';
  tm.onclick=openTimer;
- foot.append(sh,tm);el.appendChild(foot);
+ const rp=document.createElement('button');rp.className=repeatOne?'on':'';
+ rp.textContent='↻ Repetir';
+ rp.onclick=()=>{toggleRepeat();queueSheet()};
+ foot.append(sh,rp,tm);el.appendChild(foot);
  const c=document.createElement('button');c.className='primary';c.textContent='Fechar';
  c.style.marginTop='10px';c.onclick=closeSheet;el.appendChild(c);
  el.classList.remove('hidden');
