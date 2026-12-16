@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ju Play">
 <link rel="preconnect" href="https://accounts.google.com" crossorigin><link rel="preconnect" href="https://www.googleapis.com" crossorigin>
-<link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp3.chocolatemoo53.com"><link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="manifest" href="assets/manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#5b1a7a,transparent),radial-gradient(700px 400px at 110% 10%,#8a1c4d,transparent),#14071f;color:#fff;padding-bottom:210px}
@@ -225,12 +225,12 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 @keyframes favPop{0%{transform:scale(1)}40%{transform:scale(1.45)}100%{transform:scale(1)}}
 .menu-item .mi.fav-on{color:#ff2e88}
 .favTitleHeart{color:#ff2e88}
-/* juplay-38: destino do download separadinho com icones + selo de buffer */
+/* juplay-38: destino do download separadinho com icones */
+/* juplay-40: buffer escondido (cliente nao ve %), velocidade tocar/passar */
 .destBtn{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#341a55;color:#fff;margin:6px 0;padding:13px 14px;border-radius:16px;font-size:16px}
 .destBtn .di{font-size:22px;width:30px;text-align:center;flex:none}
 .destBtn .di.fav{color:#ff2e88}
 .destBtn small{display:block;color:#cdb8e8;font-size:12px;margin-top:2px}
-.bufBadge{color:#7dffb0;font-weight:700}
 /* juplay-39: Ouca agora com capa+nome, aprende o gosto no aparelho */
 #suggest{display:flex;gap:12px;overflow-x:auto;padding:12px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #suggest::-webkit-scrollbar{display:none}
@@ -249,7 +249,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-39</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-40</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
@@ -300,7 +300,7 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-39';
+const VERSION='juplay-40';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -476,7 +476,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q
  }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;pumpPhotos()}}}
 $('search').onclick=doSearch;
-$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},280)});
+$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},180)});
 function closeSheet(){$('sheet').classList.add('hidden');if(typeof lyricsOpen!=='undefined')lyricsOpen=false}
 function sheet(html){const s=$('sheet');s.innerHTML='<div class="sheet-grab"></div>'+html+'<button class="primary" onclick="closeSheet()">Fechar</button>';s.classList.remove('hidden')}
 function destSheet(item,mode){
@@ -506,7 +506,6 @@ function addResult(it,i,frag){const d=document.createElement('div');d.className=
  d.addEventListener('touchstart',()=>prewarm(it.id,true),{passive:true});d.addEventListener('mouseenter',()=>prewarm(it.id,true));
  d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=()=>{idx=i;playCurrent()};
  d.querySelector('.small').textContent=(it.artist||'')+(it.duration?' • '+Math.floor(it.duration/60)+':'+String(it.duration%60).padStart(2,'0'):'')+' • online, sem baixar';
- const bb=document.createElement('span');bb.className='bufBadge';d.querySelector('.small').appendChild(bb);paintBuffer(it.id);
  const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=()=>{idx=i;playCurrent()};
  const b2=heartBtn(it);
  const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
@@ -549,8 +548,9 @@ async function download(item,dest,batch){
  msg(label+'... 0%');
  const onP=(got,total,retry)=>{const pct=total?Math.min(100,Math.round(got/total*100)):null;
   msg(label+'... '+(pct===null?(got/1048576).toFixed(1)+' MB':pct+'%')+(retry?' (conexão caiu, tentando de novo...)':''))};
- try{let blob,title=item.title,artist=item.artist||'';
-  if(API){let lastErr=null;
+ try{let blob=bufferCache.get(item.id)||null,title=item.title,artist=item.artist||'';
+  if(blob)msg(label+'... salvando…');
+  if(!blob&&API){let lastErr=null;
    for(let a=0;a<3&&!blob;a++){try{
      const r=await fetchTimeout(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({url:'https://www.youtube.com/watch?v='+item.id,quality:'192'})},90000);
@@ -559,7 +559,7 @@ async function download(item,dest,batch){
      blob=await r.blob();
     }catch(e){lastErr=e;if(a<2){msg(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
    if(!blob)throw lastErr||new Error('conversor indisponível');}
-  else{const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');
+  else if(!blob){const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');
    const ctrls=hosts.slice(0,3).map(()=>new AbortController());
    try{blob=await Promise.any(hosts.slice(0,3).map((u,i)=>downloadChunked(u,onP,ctrls[i].signal)))}
    catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP);break}catch(err){lastErr=err}}if(!blob)throw lastErr||new Error('download indisponível')}
@@ -625,8 +625,8 @@ const warmed=new Set();
    para a memória antes do toque, então ao abrir/tocar ela já está ~100%.
    Um por vez, só em segundo plano, sem roubar banda da faixa atual:
    espera a atual estabilizar, pausa se baixar algo, respeita economia de dados. */
-const bufferCache=new Map();const bufferQueue=[];const bufferPct=new Map();let buffering=null,bufferAbort=null,bufferPriority=false;
-function paintBuffer(id){document.querySelectorAll('.row[data-id="'+CSS.escape(id)+'"] .bufBadge').forEach(el=>{const pc=bufferPct.get(id);el.textContent=bufferCache.has(id)?' • buffer 100% ✓':(pc?' • buffer '+pc+'%':'')})}
+const bufferCache=new Map();const bufferQueue=[];let buffering=null,bufferAbort=null,bufferPriority=false;
+/* juplay-40: buffer 100% escondido, sem selo/% na tela (pedido do Jardel) */
 function bufferOk(){if(busyDownload)return false;
  const c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return false;
  if(queue[idx]&&!audio.paused&&audio.readyState<3)return false; /* atual ainda carregando: não compete */
@@ -642,15 +642,16 @@ function prewarm(id,priority){if(!id||bufferCache.has(id))return;
 async function pumpBuffer(){if(buffering||!bufferQueue.length)return;
  if(!bufferOk()){setTimeout(pumpBuffer,1500);return}
  const id=bufferQueue.shift();buffering=id;bufferAbort=new AbortController();
- const onBuf=(got,total)=>{if(total){const pc=Math.min(99,Math.round(got/total*100));if(bufferPct.get(id)!==pc){bufferPct.set(id,pc);paintBuffer(id)}}};
  try{let blob=null;
-  for(const h of [1,2,3,0]){try{blob=await downloadChunked(streamUrl(id,h),onBuf,bufferAbort.signal);break}catch(e){if(bufferAbort.signal.aborted)throw e}}
-  if(blob&&blob.size>50000){bufferCache.set(id,blob);bufferPct.set(id,100);paintBuffer(id);
-   while(bufferCache.size>4){const k=bufferCache.keys().next().value;if(k===id)break;bufferCache.delete(k);bufferPct.delete(k);paintBuffer(k)}}}
+  for(const h of [1,2,3,0]){try{blob=await downloadChunked(streamUrl(id,h),null,bufferAbort.signal);break}catch(e){if(bufferAbort.signal.aborted)throw e}}
+  if(blob&&blob.size>50000){bufferCache.set(id,blob);
+   while(bufferCache.size>5){const k=bufferCache.keys().next().value;if(k===id)break;bufferCache.delete(k)}}}
  catch(e){}
  finally{buffering=null;bufferAbort=null;bufferPriority=false;setTimeout(pumpBuffer,150)}}
 function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];
- if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),2500)}
+ if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),1200);
+ const n2=queue[(idx+2)%queue.length];
+ if(n2&&!n2.blob&&n2!==queue[idx]&&n2!==n)setTimeout(()=>prewarm(n2.id),4000)}
 function coverArt(s){const a=[];
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
@@ -661,12 +662,14 @@ function syncPosition(){if(!('mediaSession' in navigator)||!audio.duration||!isF
   navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}catch(e){}}
 let blobUrl=null;const fmt=t=>isFinite(t)&&t>0?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
 let streamHost=0,streamTimer=null;
-function playCurrent(){const s=queue[idx];if(!s)return;streamHost=0;learn(s,1);
+let bestHost=(()=>{try{const h=parseInt(localStorage.getItem('juplay_best_host'));return h>=0&&h<4?h:0}catch(e){return 0}})();
+function playCurrent(){const s=queue[idx];if(!s)return;streamHost=bestHost;learn(s,1);
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  const buffered=!s.blob&&bufferCache.get(s.id);
- audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):(buffered?(blobUrl=URL.createObjectURL(buffered)):streamUrl(s.id,0));
+ if(buffered){bufferCache.delete(s.id);bufferCache.set(s.id,buffered)} /* LRU: nao descartar a que acabou de tocar */
+ audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):(buffered?(blobUrl=URL.createObjectURL(buffered)):streamUrl(s.id,streamHost));
  clearTimeout(streamTimer);
- if(!s.blob&&!buffered){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>tryNextHost(s),5000)}
+ if(!s.blob&&!buffered){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>tryNextHost(s),3500)}
  $('cover').src=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png');
  $('cover').onerror=()=>{$('cover').src='assets/icon-192.png'};
  $('tcur').textContent='0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
@@ -688,10 +691,10 @@ function playCurrent(){const s=queue[idx];if(!s)return;streamHost=0;learn(s,1);
   navigator.mediaSession.setActionHandler('seekforward',d=>{audio.currentTime=Math.min(audio.duration||audio.currentTime,audio.currentTime+(d.seekOffset||10));syncPosition()});
   syncPosition()}catch(e){}}}
 function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
- if(streamHost>=STREAM_HOSTS.length-1){$('now2').textContent='Demorou para carregar. Toque de novo ou baixe para ouvir offline.';return}
- streamHost++;$('now2').textContent='Carregando… tentando caminho mais rápido';
+ s._hostTries=(s._hostTries||0)+1;if(s._hostTries>=STREAM_HOSTS.length){s._hostTries=0;$('now2').textContent='Demorou para carregar. Toque de novo ou baixe para ouvir offline.';return}
+ streamHost=(streamHost+1)%STREAM_HOSTS.length;$('now2').textContent='Carregando… tentando caminho mais rápido';
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
- clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),5000)}
+ clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),3500)}
 audio.addEventListener('error',()=>{const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
 function isFavId(id){return favorites.some(f=>f.id===id)}
 function paintHeart(b){const on=isFavId(b.dataset.favId);b.textContent=on?'♥':'♡';
@@ -715,6 +718,12 @@ function toggleRepeat(){repeatOne=!repeatOne;
 audio.onended=()=>{if(repeatOne){audio.currentTime=0;audio.play();return}
  if(timer==='end'){timer=null;timerLabel='';return}$('next').click()};
 audio.onloadedmetadata=syncPosition;
+audio.addEventListener('playing',()=>{clearTimeout(streamTimer);const s=queue[idx];
+ if(s&&!s.blob&&!bufferCache.has(s.id)){s._hostTries=0;
+  if(bestHost!==streamHost){bestHost=streamHost;try{localStorage.setItem('juplay_best_host',String(bestHost))}catch(e){}}}});
+audio.addEventListener('stalled',()=>{const s=queue[idx];
+ if(s&&!s.blob&&audio.currentTime<0.2&&!audio.paused){clearTimeout(streamTimer);
+  streamTimer=setTimeout(()=>tryNextHost(s),2500)}});
 function notifyAndroid(){try{const s=queue[idx];if(window.AndroidBridge&&AndroidBridge.updateMedia&&s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
 audio.onplay=()=>{syncPosition();notifyAndroid();const s=queue[idx];if(s)$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length};audio.onpause=()=>{syncPosition();notifyAndroid()};
 // Letra sincronizada: Jardel confirmou no aparelho que o destaque estava
@@ -853,7 +862,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Ouça agora com capa e nome: toque na imagenzinha e já toca ou busca.", "O app aprende seu gosto: o que você ouve, favorita e baixa aparece mais nas sugestões.", "Mix pra você agora pesa seus artistas e músicas preferidas.", "Player menor e limpo, coração fica rosa ao favoritar e buffer adiantado na busca.", "Ao baixar, você escolhe onde salvar: Biblioteca, Favoritos ou playlist, tudo separadinho."];
+const WHATS_NEW=["Música toca e passa mais rápido: a próxima já fica adiantada escondida, sem mostrar porcentagem na tela.", "Busca responde mais rápido e o app lembra o caminho mais rápido pra tocar.", "Baixar música que já estava adiantada agora salva na hora."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -932,7 +941,9 @@ function renderSuggest(){
   if(topArtists.includes(a))continue;
   frag.appendChild(sgCard(a,'Sugestão',ARTIST_PHOTOS[a]||imgCache[a]||'',a,
    ()=>{$('q').value=a;doSearch()}));cards++}
- box.appendChild(frag)}
+ box.appendChild(frag);
+ clearTimeout(window._sgWarm);window._sgWarm=setTimeout(()=>{if(!queue[idx]||audio.paused)
+  songPool.slice(0,2).forEach(s=>prewarm(s.id))},2000)}
 renderSuggest();
 /* baixadas entram nas sugestoes sem travar a abertura: leitura assincrona */
 setTimeout(()=>{allSongs().then(songs=>{let changed=false;
@@ -1225,8 +1236,7 @@ async function openYtPlaylist(pl,autoplay,downloadAll){
    const play=()=>{queue=items.slice();idx=i;playCurrent()};
    img.onclick=play;d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=play;
    d.querySelector('.small').textContent=(it.artist||'')+' • online, sem baixar';
-   const bb=document.createElement('span');bb.className='bufBadge';d.querySelector('.small').appendChild(bb);paintBuffer(it.id);
-   d.addEventListener('touchstart',()=>prewarm(it.id,true),{passive:true});
+     d.addEventListener('touchstart',()=>prewarm(it.id,true),{passive:true});
    const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=play;
    const b2=heartBtn(it);
    const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
