@@ -106,7 +106,7 @@ nav{z-index:7}
 #player .tools button{padding:6px 11px;font-size:13px;flex:none}
 #player.mini .tools,#player.mini #prog,#player.mini .times{display:none}
 
-/* juplay-21: player inteiro acima das abas, pílulas visíveis e tocáveis */
+/* juplay-22: player inteiro acima das abas, pílulas visíveis e tocáveis */
 :root{--tabbar-h:64px;--player-gap:8px}
 nav{height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:stretch;z-index:7}
 nav button{padding:4px 6px;gap:1px;line-height:1.1;justify-content:center;min-width:0}
@@ -117,7 +117,7 @@ nav button i{font-size:20px;line-height:1}
 body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#player{max-width:560px}}
 
-/* juplay-21: painel de acesso (controle DESLIGADO por padrao) */
+/* juplay-22: painel de acesso (controle DESLIGADO por padrao) */
 #accessCard,#accessPanel{background:#24103a;border-radius:28px;padding:24px;margin:0 0 20px}
 #accessCard h3,#accessPanel h3{font-size:26px;margin:0 0 10px}
 #accessCard p,#accessPanel p{color:#cdb8e8;font-size:17px;line-height:1.45}
@@ -143,7 +143,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-21</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-22</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -162,6 +162,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 <button id="googleLogout" class="hidden">Desconectar</button>
 <p id="ytStatus"></p>
 <div id="ytPlaylists"></div></div>
+<p class="small hidden" id="panelNote" style="margin:10px 2px"></p>
 <div id="accessCard" class="hidden"><h3>Minha conta Ju Play</h3><p id="accessInfo"></p><button class="ghost" id="accessLogout">Sair da conta</button></div>
 <div id="accessPanel" class="hidden"><h3>Painel de acesso</h3>
 <p>Controle quem usa o Ju Play. <b>Desligado</b>, todo mundo usa como hoje. <b>Ligado</b>, só entra quem estiver aprovado e dentro do vencimento. Você, admin, sempre entra.</p>
@@ -197,7 +198,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-21';
+const VERSION='juplay-22';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -576,7 +577,7 @@ async function requestYtToken(){
      return}
     ytToken=resp.access_token||'';
     ytTokenExp=Date.now()+Math.max(60,(resp.expires_in||3600)-60)*1000;
-    ytConnectedUI();loadYtPlaylists()},
+    ytConnectedUI();loadYtPlaylists();tryPanelLogin()},
    error_callback:err=>{
     const type=err&&err.type;
     ytLoginError(type==='popup_closed'
@@ -683,48 +684,6 @@ const isAdmin=()=>!!(fbUser&&fbUser.email&&ACCESS_ADMINS.includes(fbUser.email.t
 const deviceId=(()=>{let d=localStorage.getItem('juplay_device_id');
  if(!d){d='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
   localStorage.setItem('juplay_device_id',d)}return d})();
-const LOGIN_INTENT_KEY='juplay_login_intent';
-let redirectHandled=false;
-function setLoginIntent(){try{sessionStorage.setItem(LOGIN_INTENT_KEY,JSON.stringify({t:Date.now()}))}catch(e){}}
-function clearLoginIntent(){try{sessionStorage.removeItem(LOGIN_INTENT_KEY)}catch(e){}}
-function hasLoginIntent(){try{const raw=sessionStorage.getItem(LOGIN_INTENT_KEY);
- if(!raw)return false;const t=(JSON.parse(raw)||{}).t||0;
- if(Date.now()-t>10*60*1000){clearLoginIntent();return false}return true}catch(e){return false}}
-function fbLoginErrorText(e){
- const code=e&&e.code||'';
- if(code==='auth/unauthorized-domain')return 'Este endereço ainda não está autorizado no login. Avise o Jardel e tente de novo depois.';
- if(code==='auth/operation-not-allowed')return 'O login com Google ainda não está ligado neste app. Avise o Jardel.';
- if(code==='auth/network-request-failed')return 'A internet falhou durante o login. Confira a conexão e toque em Reconectar com Google.';
- if(code==='auth/account-exists-with-different-credential')return 'Esta conta já entrou por outro caminho. Toque em Reconectar com Google e escolha a mesma conta.';
- return 'O login com Google não terminou'+(code?' ('+code+')':'')+'. Toque em Reconectar com Google para tentar de novo.'}
-async function handleRedirectResult(){
- // Roda uma vez por abertura da pagina. Nunca inicia redirect sozinho:
- // so trata o retorno de um login que a pessoa comecou tocando no botao,
- // entao nao existe loop de redirect.
- if(redirectHandled||!fbAuth)return;redirectHandled=true;
- const intent=hasLoginIntent();
- let result=null;
- try{result=await fbAuth.getRedirectResult()}
- catch(e){clearLoginIntent();
-  if(intent)ytLoginError(fbLoginErrorText(e));
-  return}
- if(result&&result.user){
-  clearLoginIntent();
-  const cred=result.credential;
-  const token=cred&&(cred.accessToken||cred.oauthAccessToken);
-  if(result.user.displayName&&!ytChannelName){ytChannelName=result.user.displayName;
-   localStorage.setItem('juplay_yt_name',ytChannelName)}
-  if(token){ytToken=token;ytTokenExp=Date.now()+55*60*1000;ytConnectedUI();loadYtPlaylists()}
-  else{ytConnectedUI();
-   ytStatus('Você entrou com Google. Toque em Reconectar com Google para ver suas playlists do YouTube.')}
-  return}
- if(intent){
-  // Voltou do Google sem resultado: limpa a intencao e avisa, sem tentar
-  // de novo sozinho. Da um instante para a sessao salva restaurar antes
-  // de concluir que nao entrou.
-  clearLoginIntent();
-  setTimeout(()=>{if(!fbUser&&!ytValid())
-   ytStatus('O login não voltou completo. Toque em Reconectar com Google para tentar de novo.')},1800)}}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');
  s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('não consegui carregar '+src));
  document.head.appendChild(s)})}
@@ -741,7 +700,6 @@ async function loadFirebase(){
   fbAuth.languageCode='pt-BR';
   try{await fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL)}catch(e){}
   fbAuth.onAuthStateChanged(onFbUser);
-  await handleRedirectResult(); // retorno do login por redirect, se houver
   watchConfig(); // le o liga/desliga mesmo sem login, para a tela de acesso aparecer
  })();
  try{await fbLoading}catch(e){fbLoading=null;throw e}}
@@ -773,6 +731,7 @@ async function ensureUserDoc(user){
  return ref}
 async function onFbUser(user){
  fbUser=user;fbDoc=null;
+ if(user){const n=$('panelNote');if(n)n.classList.add('hidden')}
  if(docUnsub){docUnsub();docUnsub=null}
  if(accessUnsub){accessUnsub();accessUnsub=null}
  if(!user){renderAccess();evaluateGate();return}
@@ -890,32 +849,45 @@ function renderAccessList(){
    save.disabled=false};
   dateRow.append(inp,save);row.appendChild(dateRow);
   box.appendChild(row)})}
-async function firebaseGoogleLogin(){
- await loadFirebase();
- const provider=new firebase.auth.GoogleAuthProvider();
- provider.addScope(YT_SCOPE);
- // Redirect em vez de popup: popup abre em branco e e bloqueado em
- // varios navegadores. A intencao fica no sessionStorage para tratar
- // o retorno (handleRedirectResult) sem loop.
- setLoginIntent();
- ytStatus('Redirecionando para o login oficial do Google...');
- await fbAuth.signInWithRedirect(provider);
- return true}
-async function unifiedLogin(){
- // Tenta o login unificado (Firebase + YouTube) por redirect. Se o
- // Firebase falhar antes de sair da pagina (dominio nao autorizado,
- // rede), cai para o login GIS atual, que ja funciona, sem quebrar
- // as playlists. Falha no retorno do redirect mostra erro claro e a
- // pessoa toca em Reconectar (sem popup automatico sem gesto dela).
- try{await firebaseGoogleLogin();return true}
- catch(e){
-  clearLoginIntent();
-  const code=e&&e.code||'';
-  if(code==='auth/cancelled-popup-request'||code==='auth/popup-closed-by-user'){
-   ytStatus('O login com Google foi cancelado antes de terminar.');return true}
-  return false}}
+// ===== Login do painel: tentativa SECUNDARIA, nunca bloqueia playlists =====
+// O caminho principal e o GIS (token client, igual juplay-17): entrou,
+// playlists aparecem. So depois tentamos, sem pressa e sem erro assustador,
+// ligar a conta do painel (Firebase) com o ID token do Google
+// (google.accounts.id + signInWithCredential). Se nao der, o app segue
+// normal so com as playlists e o painel fica "indisponivel no momento".
+let panelTried=false,panelIdInit=false;
+function panelUnavailable(){
+ const n=$('panelNote');if(!n||fbUser)return;
+ n.textContent='Painel de acesso indisponível no momento. Suas playlists e o app seguem normais.';
+ n.classList.remove('hidden')}
+async function tryPanelLogin(){
+ if(panelTried||fbUser)return;
+ if(location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent))return;
+ panelTried=true;
+ try{
+  await loadGIS();await loadFirebase();
+  await new Promise(r=>setTimeout(r,1500)); // playlists primeiro, painel depois
+  if(fbUser||!(window.google&&google.accounts&&google.accounts.id))return;
+  if(!panelIdInit){panelIdInit=true;
+   google.accounts.id.initialize({
+    client_id:GOOGLE_CLIENT_ID,
+    auto_select:true,cancel_on_tap_outside:true,itp_support:true,
+    callback:async resp=>{
+     try{
+      if(!resp||!resp.credential)throw new Error('sem credencial');
+      const cred=firebase.auth.GoogleAuthProvider.credential(resp.credential);
+      await fbAuth.signInWithCredential(cred);
+      // onFbUser cuida de conta/painel; playlists nao sao tocadas.
+     }catch(e){panelUnavailable()}}})}
+  google.accounts.id.prompt(n=>{
+   if(n&&(n.isNotDisplayed&&n.isNotDisplayed()
+     ||n.isSkippedMoment&&n.isSkippedMoment()
+     ||n.isDismissedMoment&&n.isDismissedMoment()))panelUnavailable()});
+ }catch(e){panelUnavailable()}}
 async function disconnectAll(){
- clearLoginIntent();
+ panelTried=false;
+ const pn=$('panelNote');if(pn)pn.classList.add('hidden');
+ try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()}catch(e){}
  const token=ytToken;
  ytToken='';ytTokenExp=0;ytChannelName='';
  localStorage.removeItem('juplay_yt_name');
@@ -926,11 +898,11 @@ async function disconnectAll(){
  try{await loadFirebase();await fbAuth.signOut()}catch(e){}
  ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')}
 async function startLogin(){
- if(ytValid()){loadYtPlaylists();return}
- if(location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent)){requestYtToken();return}
- ytStatus('Abrindo o login oficial do Google...');
- const ok=await unifiedLogin().catch(()=>false);
- if(!ok)requestYtToken()}
+ // Playlists primeiro: GIS token client igual a juplay-17, que funcionou.
+ // O painel e tentado depois, em segundo plano (tryPanelLogin), e nunca
+ // segura nem bloqueia as playlists.
+ if(ytValid()){loadYtPlaylists();tryPanelLogin();return}
+ requestYtToken()}
 $('accessToggle').onchange=async e=>{
  const on=e.target.checked;
  try{await loadFirebase();
@@ -949,7 +921,6 @@ function initAccess(){
  // Carrega depois da abertura para nao pesar busca/toque. Se falhar
  // (sem internet, dominio nao autorizado), o app segue como hoje.
  const start=()=>loadFirebase().catch(()=>{});
- if(hasLoginIntent()){start();return} // voltando do Google: trata ja
  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:2500});
  else setTimeout(start,900)}
 
