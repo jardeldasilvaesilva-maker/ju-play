@@ -22,23 +22,40 @@ nav{position:fixed;left:0;right:0;bottom:118px;display:flex;justify-content:flex
 #update{position:fixed;top:12px;left:12px;right:12px;z-index:20;background:linear-gradient(90deg,#ff2e88,#ff8a00);border-radius:16px;padding:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 40px #000a}
 #update button{background:#fff;color:#c2185b}#sheet{position:fixed;inset:auto 0 0 0;z-index:30;background:#24103a;border-radius:24px 24px 0 0;padding:20px;max-height:75vh;overflow:auto}
 #lyrics div{padding:6px 0;color:#cdb8e8}#lyrics div.on{color:#fff;font-weight:800;font-size:19px}
+
+.hero h2{font-size:38px;line-height:1.05;margin:8px 0}.hero h2 span{background:linear-gradient(90deg,#ff2e88,#ff8a00);-webkit-background-clip:text;color:transparent}
+#suggest{display:flex;gap:8px;overflow-x:auto;padding:10px 2px;scrollbar-width:none}#suggest button{white-space:nowrap}
+.genre{min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;gap:4px;border-radius:24px}
+.genre b{font-size:26px}.genre span{font-size:15px;opacity:.92}
+.g0{background:linear-gradient(135deg,#ff2e88,#ff7a3d)}.g1{background:linear-gradient(135deg,#ff8a00,#ffb300)}
+.g2{background:linear-gradient(135deg,#00a8e8,#0057ff)}.g3{background:linear-gradient(135deg,#35c759,#7ed321)}
+.g4{background:linear-gradient(135deg,#7b2ff7,#f107a3)}.g5{background:linear-gradient(135deg,#0f9b8e,#38ef7d)}
+.g6{background:linear-gradient(135deg,#fc4a1a,#f7b733)}.g7{background:linear-gradient(135deg,#232526,#414345)}
+.g8{background:linear-gradient(135deg,#f9d423,#ff4e50)}.g9{background:linear-gradient(135deg,#11998e,#38ef7d)}
+.g10{background:linear-gradient(135deg,#fc466b,#3f5efb)}.g11{background:linear-gradient(135deg,#8e2de2,#ff6a00)}
+nav{bottom:0;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px}nav button i{font-style:normal;font-size:21px}
+#player{bottom:74px;left:10px;right:10px;border-radius:22px;background:linear-gradient(180deg,#2b1247,#1a0a30);box-shadow:0 14px 40px #000c}
+#player .grab{width:54px;height:5px;border-radius:99px;background:#7a5aa0;margin:0 auto 8px;cursor:pointer}
+#player.mini .tools,#player.mini #prog{display:none}
+body{padding-bottom:250px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-9</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-10</span></div></div></header>
 <main>
 <section id="tab-inicio">
- <div class="card"><h2>Busque e ouça agora</h2>
+ <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
  <input id="q" placeholder="Música ou artista" autocomplete="off">
  <button class="primary" id="search">Buscar</button>
  <p class="small">Clique na música para tocar online sem baixar. Baixe só o que quiser sem internet. No iPhone: Compartilhar → Adicionar à Tela de Início.</p></div>
  <p id="msg"></p><div id="results"></div>
 </section>
-<section id="tab-generos" class="hidden"><h2>Gêneros</h2><div class="grid" id="genres"></div><div id="artists"></div></section>
+<section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
 <section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><div id="library"></div></section>
 <section id="tab-playlists" class="hidden"><h2>Playlists</h2>
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div>
-<div class="card"><h3>Login Google</h3><p class="small">Login com liberação do Jardel entra na próxima ativação. Por enquanto, favoritos e playlists ficam salvos neste aparelho, sem cadastro.</p></div></section>
+<div class="card"><h3>Login Google</h3><p class="small">Login Google ativado, aguardando aprovação do código pelo Jardel. Depois de aprovar, suas playlists do YouTube aparecem aqui. Sem cadastro próprio.</p></div></section>
 <section id="tab-link" class="hidden"><div class="card"><h2>Colar link</h2>
 <input id="url" placeholder="Link do vídeo" inputmode="url">
 <select id="quality"><option value="128">Normal</option><option value="192" selected>Boa (recomendada)</option><option value="320">Máxima</option></select>
@@ -46,10 +63,10 @@ nav{position:fixed;left:0;right:0;bottom:118px;display:flex;justify-content:flex
 <p class="small">Use para vídeos seus ou que você tem direito de baixar.</p></div></section>
 </main>
 <nav>
-<button data-tab="inicio" class="on">Início</button><button data-tab="generos">Gêneros</button>
-<button data-tab="biblioteca">Biblioteca</button><button data-tab="playlists">Playlists</button><button data-tab="link">Colar link</button>
+<button data-tab="inicio" class="on"><i>⌂</i>Início</button><button data-tab="generos"><i>✦</i>Gêneros</button>
+<button data-tab="biblioteca"><i>▥</i>Biblioteca</button><button data-tab="playlists"><i>☰</i>Playlists</button><button data-tab="link"><i>🔗</i>Colar link</button>
 </nav>
-<div id="player">
+<div id="player"><div class="grab" id="grab"></div>
  <div class="top"><button class="ctl" id="prev">⏮</button><button class="ctl" id="play">▶</button><button class="ctl" id="next">⏭</button>
  <div class="grow"><div class="title" id="now">Nenhuma música</div><div class="small" id="now2">Clique numa música para tocar</div></div></div>
  <input type="range" id="prog" min="0" max="100" value="0">
@@ -57,13 +74,13 @@ nav{position:fixed;left:0;right:0;bottom:118px;display:flex;justify-content:flex
   <button class="ghost" id="shuffle">Aleatório</button><button class="ghost" id="fav">♡ Favorita</button>
   <button class="ghost" id="addpl">+ Playlist</button><button class="ghost" id="dl">Baixar</button>
   <button class="ghost" id="lyrBtn">Letra</button><button class="ghost" id="timerBtn">Timer dormir</button>
-  <button class="ghost" id="speedBtn">1x</button><button class="ghost" id="castBtn">Transmitir</button>
+  <button class="ghost" id="speedBtn">1x</button><button class="ghost" id="castBtn">Transmitir</button><button class="ghost" id="stopBtn">■ Parar</button>
  </div>
 </div>
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-9';
+const VERSION='juplay-10';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -93,7 +110,8 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
  ['inicio','generos','biblioteca','playlists','link'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
  if(b.dataset.tab==='biblioteca')renderLibrary();if(b.dataset.tab==='playlists')renderPlaylists();});
-Object.keys(GENRES).forEach(g=>{const b=document.createElement('button');b.className='genre';b.textContent=g;
+const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
+Object.keys(GENRES).forEach((g,gi)=>{const b=document.createElement('button');b.className='genre g'+(gi%12);b.innerHTML='♪<b></b><span></span>';b.querySelector('b').textContent=g;b.querySelector('span').textContent=SUBS[g]||'';
  b.onclick=()=>{const a=$('artists');a.innerHTML='<h3>Artistas de '+g+'</h3>';
   GENRES[g].forEach(n=>{const c=document.createElement('button');c.className='chip';c.textContent=n;
    c.onclick=()=>{$('q').value=n;document.querySelector('[data-tab=inicio]').click();doSearch()};a.appendChild(c)})};
@@ -230,5 +248,16 @@ $('updBtn').onclick=async()=>{if('serviceWorker' in navigator){const regs=await 
  for(const r of regs)await r.update()}location.reload()};
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(reg=>{
  reg.addEventListener('updatefound',()=>$('update').classList.remove('hidden'))}).catch(()=>{})}
+
+['Thiaguinho','Ludmilla','Ivete Sangalo','Jorge e Mateus','Wesley Safadão','Coldplay','Legião Urbana','Saulo'].forEach(n=>{
+ const c=document.createElement('button');c.className='chip';c.textContent=n;
+ c.onclick=()=>{document.querySelectorAll('#suggest .chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+  $('q').value=n;doSearch()};$('suggest').appendChild(c)});
+$('grab').onclick=()=>$('player').classList.toggle('mini');
+$('stopBtn').onclick=()=>{audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado'};
+let touchY=null;const pl=$('player');
+pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
+pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
+ if(dy>60)pl.classList.add('mini');else if(dy<-50)pl.classList.remove('mini');touchY=null},{passive:true});
 checkUpdate();
 </script></body></html>
