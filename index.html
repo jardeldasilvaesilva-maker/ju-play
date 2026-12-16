@@ -3,6 +3,7 @@
 <title>Ju Play by Jardel</title><meta name="theme-color" content="#14071f">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ju Play">
+<link rel="preconnect" href="https://accounts.google.com" crossorigin><link rel="preconnect" href="https://www.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://i.ytimg.com">
 <link rel="manifest" href="assets/manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png">
 <style>
@@ -62,6 +63,10 @@ body{padding-bottom:250px}
 .yt-card p{color:#cdb8e8;font-size:20px;line-height:1.45;margin:0 0 16px}
 .yt-card p b{color:#fff}
 #googleLogin{padding:19px 18px;font-size:21px;margin-top:8px;box-shadow:0 12px 32px #ff2e8855}
+#googleLogout{margin-top:14px;padding:16px 30px;font-size:19px;background:#341a55;color:#ff8ab5}
+.yt-card #ytStatus{font-size:17px;margin:14px 0 0}
+.yt-back{background:none;color:#ff2e88;padding:10px 0;font-size:20px;font-weight:800}
+#ytPlaylists .row .title{font-size:17px}
 /* juplay-16: player bonito, nossa essencia */
 #player{padding:12px 16px 14px}
 #player .top{gap:14px}
@@ -83,7 +88,7 @@ body{padding-bottom:250px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-16</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-17</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -96,9 +101,12 @@ body{padding-bottom:250px}
 <section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><div id="library"></div></section>
 <section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
 <div class="yt-card"><h3>Minhas playlists do YouTube</h3>
-<p>Login somente com Google — sem cadastro próprio. <b>Neste site/APK ele ainda não entra sozinho;</b> por enquanto o login funciona no espaço. Toque no botão que eu explico sem enrolar.</p>
-<p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa, para ver suas playlists do YouTube aqui, ouvir online e baixar as que quiser. É o login oficial do Google, <b>somente leitura</b> — sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
-<button class="primary" id="googleLogin">Entrar com Google</button></div>
+<p>Login somente com Google — sem cadastro próprio. Toque no botão, escolha sua conta e suas playlists do YouTube aparecem aqui para ouvir online e baixar as que quiser.</p>
+<p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa. É o login oficial do Google, <b>somente leitura</b> — o app só vê suas playlists, não muda nada lá, e sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
+<button class="primary" id="googleLogin">Entrar com Google</button>
+<button id="googleLogout" class="hidden">Desconectar</button>
+<p id="ytStatus"></p>
+<div id="ytPlaylists"></div></div>
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
 <section id="tab-link" class="hidden"><div class="card"><h2>Colar link</h2>
 <input id="url" placeholder="Link do vídeo" inputmode="url">
@@ -126,11 +134,13 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-16';
+const VERSION='juplay-17';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
-const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
+const $=id=>document.getElementById(id);
+const msg=t=>{$('msg').textContent=t;const ys=$('ytStatus');
+ if(ys&&!$('tab-playlists').classList.contains('hidden'))ys.textContent=t};
 let busyDownload=false,busySearch=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function fetchTimeout(url,opts={},ms=15000){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);
@@ -449,6 +459,161 @@ let touchY=null;const pl=$('player');
 pl.addEventListener('touchstart',e=>touchY=e.touches[0].clientY,{passive:true});
 pl.addEventListener('touchend',e=>{if(touchY===null)return;const dy=e.changedTouches[0].clientY-touchY;
  if(dy>60)pl.classList.add('mini');else if(dy<-50)pl.classList.remove('mini');touchY=null},{passive:true});
-$('googleLogin').onclick=()=>{sheet('<h3>Entrar com Google</h3><p><b>Verdade primeiro:</b> neste site/APK o login do Google ainda <b>não funciona sozinho</b> — ele só funciona dentro do espaço, onde a chave do login fica guardada no servidor. Não vou fingir que entrou aqui.</p><p>Para ver suas playlists do YouTube hoje:</p><p>1. Abra o Ju Play no espaço, aba Playlists, e toque em <b>Entrar com Google</b> — lá já está conectado e suas playlists aparecem.</p><p>2. Se pedir código, aprove em <b>google.com/device</b> com sua conta Google.</p><p>Sua senha nunca é pedida neste app. Ouvir, baixar, favoritar e montar playlists funciona aqui sem login.</p><p><a href="https://google.com/device" target="_blank" rel="noopener" style="color:#ff8ab5;font-weight:800">Abrir google.com/device</a></p>')};
+// ===== Login Google de verdade (YouTube, somente leitura) =====
+// COLE AQUI o ID do cliente OAuth do tipo "Aplicativo da Web" criado no
+// Google Cloud (projeto Jardel MP3), com a origem JavaScript autorizada:
+//   https://jardeldasilvaesilva-maker.github.io
+// Client ID nao e segredo e pode ficar no cliente. NUNCA cole segredo aqui:
+// o fluxo abaixo (Google Identity Services, token client) nao usa segredo.
+const GOOGLE_WEB_CLIENT_ID='537872930574-01bj5odjk9n9n7imlf473neegeqoj50f.apps.googleusercontent.com';
+const GOOGLE_CLIENT_ID=(window.JUPLAY_GOOGLE_CLIENT_ID||localStorage.getItem('juplay_google_client_id')||GOOGLE_WEB_CLIENT_ID||'').trim();
+const YT_SCOPE='https://www.googleapis.com/auth/youtube.readonly';
+let ytToken='',ytTokenExp=0,ytTokenClient=null,ytGisLoading=null;
+let ytChannelName=localStorage.getItem('juplay_yt_name')||'';
+const ytValid=()=>!!ytToken&&Date.now()<ytTokenExp;
+function ytStatus(t){const el=$('ytStatus');if(el)el.textContent=t||''}
+function ytConnectedUI(){
+ const btn=$('googleLogin'),out=$('googleLogout');
+ if(ytValid()){btn.textContent='Ver minhas playlists';out.classList.remove('hidden');
+  ytStatus('Conectado'+(ytChannelName?' como '+ytChannelName:'')+'. Somente leitura: o app só vê suas playlists, não muda nada lá.')}
+ else{out.classList.add('hidden');
+  btn.textContent=ytChannelName?'Reconectar com Google':'Entrar com Google';
+  if(!GOOGLE_CLIENT_ID)ytStatus('Falta só ligar a chave do login (ID do cliente web do Google) para o botão entrar de verdade aqui.');
+  else if(ytChannelName)ytStatus('Você já entrou antes'+(ytChannelName?' como '+ytChannelName:'')+'. Toque para reconectar e ver suas playlists.');
+  else ytStatus('')}}
+function loadGIS(){
+ if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
+ if(ytGisLoading)return ytGisLoading;
+ ytGisLoading=new Promise((res,rej)=>{
+  const s=document.createElement('script');
+  s.src='https://accounts.google.com/gsi/client';s.async=true;s.defer=true;
+  const t=setTimeout(()=>rej(new Error('o login do Google demorou demais para carregar')),20000);
+  s.onload=()=>{clearTimeout(t);res()};
+  s.onerror=()=>{clearTimeout(t);ytGisLoading=null;rej(new Error('não consegui carregar o login do Google'))};
+  document.head.appendChild(s)});
+ return ytGisLoading}
+function ytLoginError(text){ytStatus(text);sheet('<h3>Entrar com Google</h3><p>'+text+'</p><p>Ouvir, baixar, favoritar e montar playlists continua funcionando sem login.</p>')}
+async function requestYtToken(){
+ if(!GOOGLE_CLIENT_ID){
+  sheet('<h3>Entrar com Google</h3><p><b>Verdade primeiro:</b> o login já está pronto neste site, falta só colar a chave dele (o ID do cliente web do Google) para o botão entrar de verdade. Não vou fingir que entrou sem isso.</p><p>É um passo só no Google Cloud: criar o cliente <b>Aplicativo da Web</b> no projeto do Ju Play, autorizar a origem <b>https://jardeldasilvaesilva-maker.github.io</b> e colar o ID na constante <b>GOOGLE_WEB_CLIENT_ID</b> do app. Sem segredo nenhum no site.</p><p>Sua senha nunca é pedida neste app. Ouvir, baixar, favoritar e montar playlists funciona sem login.</p>');
+  return}
+ if(location.protocol==='file:'||/;\s*wv\)/.test(navigator.userAgent)){
+  sheet('<h3>Entrar com Google</h3><p><b>O Google bloqueia o login dentro do APK</b> (janela embutida do app). Não é defeito da sua conta.</p><p>Para entrar e ver suas playlists do YouTube, abra o Ju Play no <b>Chrome</b> e toque em <b>Entrar com Google</b> lá:</p><p><a href="https://jardeldasilvaesilva-maker.github.io/ju-play/" target="_blank" rel="noopener" style="color:#ff8ab5;font-weight:800">Abrir o Ju Play no navegador</a></p><p>Ouvir, baixar, favoritar e montar playlists funciona aqui no APK sem login.</p>');
+  return}
+ ytStatus('Abrindo o login oficial do Google...');
+ try{await loadGIS()}catch(e){ytLoginError(e.message+'. Confira a internet e tente de novo.');return}
+ if(!ytTokenClient){
+  ytTokenClient=google.accounts.oauth2.initTokenClient({
+   client_id:GOOGLE_CLIENT_ID,scope:YT_SCOPE,
+   callback:resp=>{
+    if(!resp||resp.error){
+     ytLoginError(resp&&resp.error==='access_denied'
+      ?'Você não autorizou o acesso às playlists. Sem autorizar, o app não consegue mostrá-las.'
+      :'O Google não liberou o login agora'+(resp&&resp.error?' ('+resp.error+')':'')+'. Tente de novo em instantes.');
+     return}
+    ytToken=resp.access_token||'';
+    ytTokenExp=Date.now()+Math.max(60,(resp.expires_in||3600)-60)*1000;
+    ytConnectedUI();loadYtPlaylists()},
+   error_callback:err=>{
+    const type=err&&err.type;
+    ytLoginError(type==='popup_closed'
+     ?'A janela do Google foi fechada antes de terminar o login.'
+     :type==='popup_failed_to_open'
+      ?'O navegador bloqueou a janela do Google. Permita janelas/pop-ups para este site e tente de novo.'
+      :'O login do Google não abriu agora. Tente de novo em instantes.')}})}
+ ytTokenClient.requestAccessToken({prompt:''})}
+async function ytApi(path){
+ if(!ytValid()){const e=new Error('login expirou');e.code='expired';throw e}
+ const r=await fetchTimeout('https://www.googleapis.com/youtube/v3/'+path,
+  {headers:{Authorization:'Bearer '+ytToken}},20000);
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){
+  const reason=j&&j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason;
+  if(r.status===401){const e=new Error('login expirou');e.code='expired';throw e}
+  if(reason==='quotaExceeded')throw new Error('a cota diária do YouTube acabou por hoje. Tente amanhã.');
+  if(reason==='youtubeNotConnected'||reason==='channelNotFound')throw new Error('esta conta Google ainda não tem canal do YouTube, então não tem playlists para mostrar.');
+  throw new Error('o YouTube respondeu '+r.status+(j&&j.error&&j.error.message?': '+j.error.message:''))}
+ return j}
+async function ytApiAll(path){
+ let items=[],page='';
+ do{const j=await ytApi(path+(page?'&pageToken='+encodeURIComponent(page):''));
+  items=items.concat(j.items||[]);page=j.nextPageToken||''}while(page&&items.length<500);
+ return items}
+const ytThumb=sn=>{const t=(sn&&sn.thumbnails)||{};
+ return (t.medium&&t.medium.url)||(t.high&&t.high.url)||(t.default&&t.default.url)||''};
+function ytFail(e){
+ if(e.code==='expired'){ytToken='';ytTokenExp=0;ytConnectedUI();
+  ytStatus('Seu login expirou. Toque em Reconectar com Google para ver suas playlists de novo.');return}
+ ytStatus('Não consegui carregar agora: '+e.message)}
+async function loadYtPlaylists(){
+ const box=$('ytPlaylists');box.innerHTML='';
+ ytStatus('Buscando suas playlists do YouTube...');
+ try{
+  if(!ytChannelName){try{const ch=await ytApi('channels?part=snippet&mine=true');
+   const name=ch.items&&ch.items[0]&&ch.items[0].snippet&&ch.items[0].snippet.title;
+   if(name){ytChannelName=name;localStorage.setItem('juplay_yt_name',name)}}catch(e){if(e.code==='expired')throw e}}
+  const pls=await ytApiAll('playlists?part=snippet,contentDetails,status&mine=true&maxResults=50');
+  ytConnectedUI();
+  if(!pls.length){box.innerHTML='<p class="small">Nenhuma playlist encontrada nesta conta do YouTube.</p>';return}
+  const frag=document.createDocumentFragment();
+  pls.forEach(pl=>{const d=document.createElement('div');d.className='row';
+   d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
+   const img=d.querySelector('img');img.loading='lazy';img.src=ytThumb(pl.snippet);
+   img.onerror=()=>{img.src='assets/icon-192.png'};
+   d.querySelector('.title').textContent=pl.snippet.title||'Playlist';
+   const n=pl.contentDetails?pl.contentDetails.itemCount:0;
+   const priv={public:'Pública',private:'Privada',unlisted:'Não listada'}[pl.status&&pl.status.privacyStatus]||'';
+   d.querySelector('.small').textContent=n+(n===1?' música':' músicas')+(priv?' • '+priv:'');
+   const b1=document.createElement('button');b1.className='mini';b1.textContent='Abrir';
+   b1.onclick=()=>openYtPlaylist(pl,false);
+   const b2=document.createElement('button');b2.className='ghost';b2.textContent='▶ Tocar tudo';
+   b2.onclick=()=>openYtPlaylist(pl,true);
+   img.onclick=b1.onclick;d.append(b1,b2);frag.appendChild(d)});
+  box.appendChild(frag);
+ }catch(e){ytFail(e)}}
+async function openYtPlaylist(pl,autoplay){
+ const box=$('ytPlaylists');box.innerHTML='<p class="small">Abrindo playlist...</p>';
+ try{
+  const raw=await ytApiAll('playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(pl.id)+'&maxResults=50');
+  const items=raw.map(it=>{const sn=it.snippet||{};
+    const id=(it.contentDetails&&it.contentDetails.videoId)||(sn.resourceId&&sn.resourceId.videoId)||'';
+    return {id,title:sn.title||'Música',artist:sn.videoOwnerChannelTitle||sn.channelTitle||'',
+     thumbnail:ytThumb(sn)||('https://i.ytimg.com/vi/'+id+'/hqdefault.jpg')}})
+   .filter(it=>it.id&&it.title!=='Deleted video'&&it.title!=='Private video');
+  box.innerHTML='';
+  const back=document.createElement('button');back.className='yt-back';
+  back.textContent='‹ Minhas playlists do YouTube';back.onclick=loadYtPlaylists;box.appendChild(back);
+  const h=document.createElement('div');h.className='title';h.style.fontSize='22px';
+  h.textContent=pl.snippet.title||'Playlist';box.appendChild(h);
+  const sub=document.createElement('p');sub.className='small';
+  sub.textContent=items.length+(items.length===1?' música':' músicas')+' • toque para ouvir online, baixe só o que quiser offline.';
+  box.appendChild(sub);
+  if(!items.length){box.insertAdjacentHTML('beforeend','<p class="small">Esta playlist está vazia ou só tem vídeos apagados/privados.</p>');return}
+  const playAll=document.createElement('button');playAll.className='primary';
+  playAll.textContent='▶ Tocar tudo';playAll.style.margin='8px 0';
+  playAll.onclick=()=>{queue=items.slice();idx=0;playCurrent()};box.appendChild(playAll);
+  const frag=document.createDocumentFragment();
+  items.forEach((it,i)=>{const d=document.createElement('div');d.className='row';d.dataset.id=it.id;
+   d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
+   const img=d.querySelector('img');img.loading='lazy';img.decoding='async';img.src=it.thumbnail;
+   const play=()=>{queue=items.slice();idx=i;playCurrent()};
+   img.onclick=play;d.querySelector('.title').textContent=it.title;d.querySelector('.title').onclick=play;
+   d.querySelector('.small').textContent=(it.artist||'')+' • online, sem baixar';
+   d.addEventListener('touchstart',()=>prewarm(it.id),{passive:true});
+   const b1=document.createElement('button');b1.className='mini';b1.textContent='▶ Ouvir';b1.onclick=play;
+   const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
+   const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
+   d.append(b1,b2,b3);frag.appendChild(d)});
+  box.appendChild(frag);
+  if(autoplay){queue=items.slice();idx=0;playCurrent()}
+ }catch(e){box.innerHTML='';ytFail(e)}}
+$('googleLogin').onclick=()=>{if(ytValid())loadYtPlaylists();else requestYtToken()};
+$('googleLogout').onclick=()=>{
+ const done=()=>{ytToken='';ytTokenExp=0;ytChannelName='';
+  localStorage.removeItem('juplay_yt_name');$('ytPlaylists').innerHTML='';
+  ytConnectedUI();ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')};
+ if(ytToken&&window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.revoke){
+  try{google.accounts.oauth2.revoke(ytToken,done)}catch(e){done()}}else done()};
+ytConnectedUI();
 checkUpdate();
 </script></body></html>
