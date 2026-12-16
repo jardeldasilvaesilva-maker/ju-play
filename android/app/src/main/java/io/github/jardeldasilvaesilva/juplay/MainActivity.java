@@ -2,6 +2,7 @@ package io.github.jardeldasilvaesilva.juplay;
 import android.app.Activity;import android.content.Intent;import android.net.Uri;import android.os.Bundle;
 import android.webkit.JavascriptInterface;import android.webkit.WebSettings;import android.webkit.WebView;import android.webkit.WebViewClient;
 import androidx.core.content.ContextCompat;
+import androidx.browser.customtabs.CustomTabsIntent;
 import android.app.Notification;import android.app.NotificationChannel;import android.app.NotificationManager;
 import android.app.PendingIntent;import android.media.MediaMetadata;import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -28,10 +29,27 @@ public class MainActivity extends Activity{
    @JavascriptInterface public void updateMedia(String title,String artist,boolean playing){
     runOnUiThread(()->showMedia(title,artist,playing));}
    @JavascriptInterface public void openPlaylists(){
-    Intent i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://jardeldasilvaesilva-maker.github.io/ju-play/#playlists"));
-    i.setPackage("com.android.chrome");
-    try{startActivity(i);}catch(Exception e){
-     try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://jardeldasilvaesilva-maker.github.io/ju-play/#playlists")));}catch(Exception ignored){}}
+    // Login Google e bloqueado dentro de WebView (disallowed_useragent).
+    // Custom Tab e a aba segura do Chrome dentro do app: compartilha a
+    // sessao do Chrome, o login funciona e o Voltar retorna ao Ju Play.
+    Uri url=Uri.parse("https://jardeldasilvaesilva-maker.github.io/ju-play/#playlists");
+    runOnUiThread(()->{
+     try{
+      CustomTabsIntent tab=new CustomTabsIntent.Builder()
+       .setShowTitle(true)
+       .setShareState(CustomTabsIntent.SHARE_STATE_OFF)
+       .build();
+      tab.intent.setPackage("com.android.chrome");
+      tab.launchUrl(MainActivity.this,url);
+     }catch(Exception e1){
+      try{
+       CustomTabsIntent tab=new CustomTabsIntent.Builder().setShowTitle(true).build();
+       tab.launchUrl(MainActivity.this,url);
+      }catch(Exception e2){
+       try{startActivity(new Intent(Intent.ACTION_VIEW,url));}catch(Exception ignored){}
+      }
+     }
+    });
    }
   },"AndroidBridge");
   web.setDownloadListener((u,ua,cd,m,l)->{try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(u)));}catch(Exception e){}});
