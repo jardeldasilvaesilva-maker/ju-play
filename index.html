@@ -106,7 +106,7 @@ nav{z-index:7}
 #player .tools button{padding:6px 11px;font-size:13px;flex:none}
 #player.mini .tools,#player.mini #prog,#player.mini .times{display:none}
 
-/* juplay-24: player inteiro acima das abas, pílulas visíveis e tocáveis */
+/* juplay-25: player inteiro acima das abas, pílulas visíveis e tocáveis */
 :root{--tabbar-h:64px;--player-gap:8px}
 nav{height:calc(var(--tabbar-h) + env(safe-area-inset-bottom));padding:6px 4px calc(6px + env(safe-area-inset-bottom));align-items:stretch;z-index:7}
 nav button{padding:4px 6px;gap:1px;line-height:1.1;justify-content:center;min-width:0}
@@ -117,7 +117,7 @@ nav button i{font-size:20px;line-height:1}
 body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 @media(min-width:700px){#player{max-width:560px}}
 
-/* juplay-24: painel de acesso (controle DESLIGADO por padrao) */
+/* juplay-25: painel de acesso (controle DESLIGADO por padrao) */
 #accessCard,#accessPanel{background:#24103a;border-radius:28px;padding:24px;margin:0 0 20px}
 #accessCard h3,#accessPanel h3{font-size:26px;margin:0 0 10px}
 #accessCard p,#accessPanel p{color:#cdb8e8;font-size:17px;line-height:1.45}
@@ -143,7 +143,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-24</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-25</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -190,7 +190,7 @@ body{padding-bottom:calc(248px + env(safe-area-inset-bottom))}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-24';
+const VERSION='juplay-25';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -369,8 +369,9 @@ async function downloadChunked(url,onProgress){
   }finally{clearTimeout(t)}
  }
  throw new Error('a conexão caiu várias vezes no meio do download'+(lastErr?' ('+lastErr.message+')':''))}
-async function download(item,dest){
- if(busyDownload){msg('Já tem um download em andamento. Espera ele terminar.');return}
+async function download(item,dest,batch){
+ if(busyDownload&&!batch){msg('Já tem um download em andamento. Espera ele terminar.');return false}
+ if(!batch){try{const all=await allSongs();if(all.find(x=>x.id===item.id)){msg('Já baixada, toca offline: '+item.title);return true}}catch(e){}}
  busyDownload=true;
  const label='Baixando '+(dest?'para '+dest+' ':'');
  msg(label+'... 0%');
@@ -386,16 +387,36 @@ async function download(item,dest){
      blob=await r.blob();
     }catch(e){lastErr=e;if(a<2){msg(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
    if(!blob)throw lastErr||new Error('conversor indisponível');}
-  else{let lastErr=null;for(let ci=1;ci<=6&&!blob;ci++){try{blob=await downloadChunked('https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true',onP)}catch(e){lastErr=e}}if(!blob)throw lastErr||new Error('download indisponível')}
+  else{const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');try{blob=await Promise.any(hosts.slice(0,3).map(u=>downloadChunked(u,onP)))}catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP);break}catch(err){lastErr=err}}if(!blob)throw lastErr||new Error('download indisponível')}}
   const song={id:item.id,title,artist,thumbnail:item.thumbnail||'',blob};
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   msg('Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
   document.querySelectorAll('#results .row').forEach(r=>{if(r.dataset.id===song.id){
    const sm=r.querySelector('.small');if(sm)sm.textContent=sm.textContent.replace('online, sem baixar','baixada • toca offline')}});
-  renderLibrary();
- }catch(e){msg('Não consegui baixar agora: '+e.message+'. Tente de novo em instantes.')}
- finally{busyDownload=false;pumpPhotos();prewarmNext()}}
+  renderLibrary();return true;
+ }catch(e){if(!batch)msg('Não consegui baixar agora: '+e.message+'. Tente de novo em instantes.');return false}
+ finally{if(!batch){busyDownload=false;pumpPhotos();prewarmNext()}}}
+
+async function downloadPlaylist(items,name){
+ if(busyDownload){msg('Já tem download em andamento. Espera terminar.');return}
+ const list=(items||[]).filter(it=>it&&it.id&&!it.blob);
+ if(!list.length){msg('Nada para baixar nesta playlist.');return}
+ let p=playlists.find(x=>x.name===name);
+ if(!p){p={name,songs:[],meta:{}};playlists.push(p);savePL()}
+ busyDownload=true;let done=0,ok=0,skip=0,fail=0;
+ try{const have=new Set((await allSongs()).map(x=>x.id));
+  msg('Baixando playlist toda: 0 de '+list.length+'…');
+  let next=0;
+  const worker=async()=>{while(next<list.length){const it=list[next++];
+   if(have.has(it.id)){skip++;addToPlaylist(p,it)}
+   else if(await download(it,name,true)){ok++;have.add(it.id)}
+   else fail++;
+   done++;msg('Baixando playlist toda: '+done+' de '+list.length+' ('+ok+' baixadas'+(skip?', '+skip+' já estavam':'')+(fail?', '+fail+' falharam':'')+')…')}};
+  await Promise.all([worker(),worker()]);
+  msg('Playlist completa offline: '+name+' — '+(ok+skip)+' de '+list.length+' músicas na biblioteca'+(fail?'. '+fail+' falharam, toque Baixar tudo de novo para tentar só as que faltam.':'.'));
+  renderLibrary();renderPlaylists();
+ }finally{busyDownload=false;pumpPhotos();prewarmNext()}}
 $('convert').onclick=()=>{const u=$('url').value.trim();const m=u.match(/[?&]v=([\w-]{6,})/)||u.match(/youtu\.be\/([\w-]{6,})/);
  if(!m){msg('Cole um link válido.');document.querySelector('[data-tab=inicio]').click();return}
  destSheet({id:m[1],title:'Música do link',artist:'',thumbnail:'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg'},'dl')};
@@ -410,25 +431,28 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
  const fav=document.createElement('div');fav.className='row';
  fav.innerHTML='<div class="grow"><div class="title">♡ Favoritos</div><div class="small">'+favorites.length+' músicas</div></div>';
  const fb=document.createElement('button');fb.className='mini';fb.textContent='Tocar';
- fb.onclick=()=>{queue=favorites.slice();idx=0;playCurrent()};fav.appendChild(fb);el.appendChild(fav);
+ fb.onclick=()=>{queue=favorites.slice();idx=0;playCurrent()};fav.appendChild(fb);
+ const fd=document.createElement('button');fd.className='ghost';fd.textContent='⬇ Baixar tudo';fd.onclick=()=>downloadPlaylist(favorites,'Favoritos');fav.appendChild(fd);el.appendChild(fav);
  playlists.forEach(p=>{const d=document.createElement('div');d.className='row';
   d.innerHTML='<div class="grow"><div class="title"></div><div class="small">'+p.songs.length+' músicas</div></div>';
   d.querySelector('.title').textContent=p.name;
   const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
   b.onclick=async()=>{const all=await allSongs();
    queue=p.songs.map(id=>all.find(s=>s.id===id)||(p.meta&&p.meta[id])).filter(Boolean);idx=0;playCurrent()};
-  d.appendChild(b);el.appendChild(d)})}
+  d.appendChild(b);
+  const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
+  db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
 const audio=$('audio');
 const warmed=new Set();
-const prePool=[new Audio(),new Audio()];let preFlip=0;
+const prePool=[new Audio(),new Audio(),new Audio()];let preFlip=0;
 prePool.forEach(a=>{a.preload='auto';a.muted=true});
-function prewarm(id){if(!id||warmed.has(id)||busyDownload)return;warmed.add(id);
+function prewarm(id,now){if(!id||warmed.has(id)||busyDownload)return;warmed.add(id);
  if(warmed.size>60)warmed.clear(),warmed.add(id);
  const run=()=>{if(busyDownload){warmed.delete(id);return}
-  try{const a=prePool[preFlip++%2];a.src=streamUrl(id);a.load()}catch(e){}};
- if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:2500});else setTimeout(run,600)}
-function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];if(n&&!n.blob&&n!==queue[idx])prewarm(n.id)}
+  try{const a=prePool[preFlip++%3];a.src=streamUrl(id);a.load()}catch(e){}};
+ if(now)run();else if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:1200});else setTimeout(run,300)}
+function prewarmNext(){if(!queue.length)return;[1,2,-1].forEach(d=>{const n=queue[(idx+d+queue.length)%queue.length];if(n&&!n.blob&&n!==queue[idx])prewarm(n.id,true)})}
 function coverArt(s){const a=[];
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
@@ -626,10 +650,11 @@ async function loadYtPlaylists(){
    b1.onclick=()=>openYtPlaylist(pl,false);
    const b2=document.createElement('button');b2.className='ghost';b2.textContent='▶ Tocar tudo';
    b2.onclick=()=>openYtPlaylist(pl,true);
-   img.onclick=b1.onclick;d.append(b1,b2);frag.appendChild(d)});
+   const b3=document.createElement('button');b3.className='ghost';b3.textContent='⬇ Baixar tudo';b3.onclick=()=>openYtPlaylist(pl,false,true);
+   img.onclick=b1.onclick;d.append(b1,b2,b3);frag.appendChild(d)});
   box.appendChild(frag);
  }catch(e){ytFail(e)}}
-async function openYtPlaylist(pl,autoplay){
+async function openYtPlaylist(pl,autoplay,downloadAll){
  const box=$('ytPlaylists');box.innerHTML='<p class="small">Abrindo playlist...</p>';
  try{
   const raw=await ytApiAll('playlistItems?part=snippet,contentDetails&playlistId='+encodeURIComponent(pl.id)+'&maxResults=50');
@@ -650,6 +675,8 @@ async function openYtPlaylist(pl,autoplay){
   const playAll=document.createElement('button');playAll.className='primary';
   playAll.textContent='▶ Tocar tudo';playAll.style.margin='8px 0';
   playAll.onclick=()=>{queue=items.slice();idx=0;playCurrent()};box.appendChild(playAll);
+  const dlAll=document.createElement('button');dlAll.className='primary';dlAll.textContent='⬇ Baixar playlist toda ('+items.length+')';dlAll.style.margin='0 0 8px';
+  dlAll.onclick=()=>downloadPlaylist(items,pl.snippet.title||'Playlist do YouTube');box.appendChild(dlAll);
   const frag=document.createDocumentFragment();
   items.forEach((it,i)=>{const d=document.createElement('div');d.className='row';d.dataset.id=it.id;
    d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
@@ -664,6 +691,7 @@ async function openYtPlaylist(pl,autoplay){
    d.append(b1,b2,b3);frag.appendChild(d)});
   box.appendChild(frag);
   if(autoplay){queue=items.slice();idx=0;playCurrent()}
+  if(downloadAll)downloadPlaylist(items,pl.snippet.title||'Playlist do YouTube');
  }catch(e){box.innerHTML='';ytFail(e)}}
 
 // ===== Painel de acesso (Firebase Auth + Firestore) =====
