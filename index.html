@@ -251,7 +251,6 @@ body{padding-bottom:calc(238px + env(safe-area-inset-bottom))}
 .readyBack{background:none;color:#ff8ab5;padding:8px 0;font-size:17px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 html{-webkit-tap-highlight-color:transparent}img{content-visibility:auto}
-.weekRow{display:flex;gap:12px;overflow-x:auto;padding:10px 2px;scrollbar-width:none}.weekRow::-webkit-scrollbar{display:none}
 .homeBox{margin-top:14px;text-align:left}.homeBox h3{margin:0 0 6px;font-size:22px}
 #continueBox .row{border:0;padding:6px 0}#weakBtn{margin-top:10px}
 body.weak .row img{width:52px;height:52px}body.weak .sgCover{width:76px;height:76px}body.weak .sgCard{flex-basis:92px;width:92px}
@@ -278,7 +277,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
-/* juplay-49: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+/* juplay-50: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
 header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
 h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
 main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
@@ -289,7 +288,6 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .sgCover{width:86px;height:86px;border-radius:12px}
 .sgName{font-size:13px;min-height:30px;margin-top:6px}.sgSub{font-size:11.5px}
 .homeBox{margin-top:10px}.homeBox h3{font-size:19px;margin-bottom:3px}
-.weekRow{padding:7px 2px}
 #weakBtn{margin:8px 0 0;padding:8px 14px;min-height:40px;font-size:14px;line-height:1.15}
 .searchRow{display:flex;gap:8px;align-items:stretch;margin-top:9px}
 .searchRow #q{flex:1;min-width:0;height:48px;margin:0;padding:0 15px;border-radius:999px;font-size:16px}
@@ -301,13 +299,13 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
 .homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
 @media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
-/* juplay-49: selo claro de musica ja baixada, sem poluir */
+/* juplay-50: selo claro de musica ja baixada, sem poluir */
 .dlBadge{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 8px;border-radius:999px;background:#123d2b;color:#7dffb2;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
 .dlBadge.hidden{display:none!important}
 button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 .sgCover .dlBadge{position:absolute;left:5px;top:5px;margin:0;padding:2px 6px;font-size:10.5px;box-shadow:0 3px 10px #0008}
 .qrow .dlBadge{margin-left:6px}
-/* juplay-49: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
+/* juplay-50: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
 html{scroll-padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 main{padding-bottom:28px}
@@ -327,7 +325,7 @@ main{padding-bottom:28px}
  .homeBox{margin-top:8px}
 }
 
-/* juplay-49: busca visivel acima do teclado (video do Jardel) */
+/* juplay-50: busca visivel acima do teclado (video do Jardel) */
 nav,#player{transition:transform .18s ease,opacity .18s ease}
 body.kb-open nav,body.kb-open #player{transform:translateY(130%);opacity:0;pointer-events:none}
 body.kb-open{padding-bottom:24px}
@@ -339,7 +337,7 @@ body.kb-open #toast{bottom:18px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-49</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-50</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -350,7 +348,6 @@ body.kb-open #toast{bottom:18px}
  <p class="small mixHint">Favoritas, playlists e baixadas embaralhadas — um toque e já toca.</p>
  <p class="small homeInfo">Toque para ouvir online. Baixe só para ouvir sem internet. iPhone: no Safari, toque no ícone de enviar → Adicionar à Tela de Início.</p><div class="small" id="suggestSub">Sugestões pra você — toque na capa e já toca/busca</div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
  <div id="continueBox" class="homeBox hidden"></div>
- <div class="homeBox"><h3>Lançamentos da semana</h3><div class="small">Músicas atuais pra tocar agora</div><div id="weekSongs" class="weekRow"></div></div>
  <button class="chip" id="weakBtn" aria-pressed="false">Modo internet fraca: desligado</button>
 </div>
  <p id="msg"></p><div id="readyPlaylists"></div><div id="results"></div>
@@ -390,7 +387,7 @@ body.kb-open #toast{bottom:18px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-49';
+const VERSION='juplay-50';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -469,7 +466,7 @@ async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
   if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 const deleteSong=id=>tx('readwrite',st=>st.delete(id));
-/* juplay-49: identificacao de ja baixada em todas as listas */
+/* juplay-50: identificacao de ja baixada em todas as listas */
 let downloadedIds=new Set();
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
@@ -765,7 +762,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q
   if(isLight())loadReady();
  }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;$('results').classList.remove('searching');pumpPhotos()}}}
-/* juplay-49: teclado nao cobre a busca */
+/* juplay-50: teclado nao cobre a busca */
 let kbBlurTimer=null,baseViewportH=window.innerHeight;
 function kbOpen(on){document.body.classList.toggle('kb-open',!!on)}
 function showSearchBar(){kbOpen(true);clearTimeout(kbBlurTimer);
@@ -1224,7 +1221,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Busca arrumada ao digitar: o campo e o botão Buscar ficam visíveis acima do teclado, sem o player e as abas cobrindo.", "Tecla Ir do teclado busca na hora e mostra os resultados no topo.", "Suas playlists do YouTube continuam salvas no aparelho e abrem depois de fechar e abrir o app.", "Selo verde de música já baixada continua aparecendo nas listas."];
+const WHATS_NEW=["Tela inicial mais limpa e rápida: saiu a seção Lançamentos da semana, que mostrava pouca coisa e gastava tempo na abertura.", "Busca ao digitar continua visível acima do teclado, com a tecla Ir buscando na hora.", "Suas playlists do YouTube continuam salvas no aparelho e abrem depois de fechar e abrir o app.", "Selo verde de música já baixada continua aparecendo nas listas."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1288,34 +1285,6 @@ if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updat
 /* juplay-39: Ouca agora = capa + nome. Musica toca na hora; artista busca;
    genero abre os artistas. Ordem pelo gosto salvo + favoritos/playlists. */
 const SG_CURRENT=['lançamentos pagode','lançamentos forró','lançamentos sertanejo','músicas atuais Brasil'];
-let currentSongs=null,currentLoading=false,currentCacheAt=0;
-try{const c=JSON.parse(localStorage.getItem('juplay_current')||'null');
- if(c&&c.items&&c.items.length){currentSongs=c.items;currentCacheAt=c.t||0}}catch(e){}
-function renderWeek(){
- const box=$('weekSongs');if(!box)return;box.innerHTML='';
- const songs=currentSongs||[];
- if(!songs.length){const b=document.createElement('button');b.className='chip';
-  b.textContent=currentLoading?'Carregando lançamentos…':'Ver lançamentos';
-  b.onclick=()=>{b.textContent='Carregando lançamentos…';loadCurrentSongs(true)};box.appendChild(b);return}
- songs.slice(0,8).forEach((s,i)=>box.appendChild(sgCard(s.title||'Lançamento',
-  (s.artist?cleanArtist(s.artist)+' • ':'')+'Atual',s.thumbnail,null,
-  ()=>{queue=songs.slice();idx=i;playCurrent()},null,s.id)))}
-async function loadCurrentSongs(force){
- if(currentSongs&&currentSongs.length){renderWeek();if(!hasUsed())renderSuggest();
-  if(!force&&(WEAK_MODE||Date.now()-currentCacheAt<12*3600e3))return}
- if(currentLoading)return;
- currentLoading=true;if(!currentSongs||!currentSongs.length)renderWeek();
- try{const year=new Date().getFullYear();
-  const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent('lançamentos música brasileira '+year)+'&type=video&sort_by=upload_date',{},9000);
-  if(r.ok){const j=await r.json();
-   const fresh=(j||[]).filter(i=>i.type==='video'&&i.videoId&&i.lengthSeconds&&i.lengthSeconds>=90&&i.lengthSeconds<=600&&!/playlist|hits|top \d|mais tocadas/i.test(i.title||''))
-    .slice(0,8).map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
-     thumbnail:'https://i.ytimg.com/vi/'+i.videoId+'/mqdefault.jpg'}));
-   if(fresh.length){const changed=!currentSongs||fresh.map(x=>x.id).join()!==currentSongs.map(x=>x.id).join();
-    currentSongs=fresh;currentCacheAt=Date.now();
-    try{localStorage.setItem('juplay_current',JSON.stringify({t:currentCacheAt,items:currentSongs}))}catch(e){}
-    if(changed){renderWeek();if(!hasUsed())renderSuggest()}}}}catch(e){}
- currentLoading=false;if(!currentSongs||!currentSongs.length)renderWeek()}
 const SG_DEFAULT=['Thiaguinho','Ludmilla','Ivete Sangalo','Jorge e Mateus','Wesley Safadão','Coldplay','Legião Urbana','Saulo'];
 function sgCard(name,sub,coverUrl,photoName,onTap,onTouch,songId){
  const c=document.createElement('button');c.className='sgCard';c.type='button';
@@ -1339,16 +1308,14 @@ function renderSuggest(){
  const frag=document.createDocumentFragment();let cards=0;
  if(!hasUsed()){
   const sub0=$('suggestSub');
-  if(sub0)sub0.textContent='Músicas atuais e lançamentos — toque e ouça. Depois do primeiro uso, as sugestões passam a ser pelo seu gosto.';
-  const songs=currentSongs||[];
-  songs.slice(0,6).forEach((s,i)=>{frag.appendChild(sgCard(s.title||'Lançamento',
-    (s.artist?cleanArtist(s.artist)+' • ':'')+'Atual',s.thumbnail,null,
-    ()=>{queue=songs.slice();idx=i;playCurrent()},null,s.id));cards++});
-  for(const q of SG_CURRENT){if(cards>=8)break;
+  if(sub0)sub0.textContent='Músicas atuais pra começar — toque e ouça. Depois do primeiro uso, as sugestões passam a ser pelo seu gosto.';
+  for(const q of SG_CURRENT){if(cards>=4)break;
    frag.appendChild(sgCard(q.replace(/^lançamentos /,'').replace(/^./,c=>c.toUpperCase()),
-    'Lançamentos atuais','',null,()=>{$('q').value=q;doSearch()}));cards++}
+    'Músicas atuais','',null,()=>{$('q').value=q;doSearch()}));cards++}
+  for(const a of SG_DEFAULT){if(cards>=10)break;
+   frag.appendChild(sgCard(a,'Sugestão',ARTIST_PHOTOS[a]||imgCache[a]||'',a,
+    ()=>{$('q').value=a;doSearch()}));cards++}
   box.appendChild(frag);
-  if(!currentSongs)setTimeout(loadCurrentSongs,isLight()?1600:350);
   return}
  const seenSong=new Set(),songPool=[];
  const addSong=(it,why)=>{if(it&&it.id&&!seenSong.has(it.id)&&!hiddenSongs.has(it.id)){
@@ -1385,16 +1352,16 @@ function renderSuggest(){
  box.appendChild(frag);
  clearTimeout(window._sgWarm);window._sgWarm=setTimeout(()=>{if(!queue[idx]||audio.paused)
   if(!isLight())songPool.slice(0,2).forEach(s=>prewarm(s.id))},2000)}
-renderSuggest();renderContinue();renderWeek();
+renderSuggest();renderContinue();
 (function(){const b=$('weakBtn');const paint=()=>{b.textContent='Modo internet fraca: '+(WEAK_MODE?'ligado':'desligado');
   b.classList.toggle('on',WEAK_MODE);b.setAttribute('aria-pressed',WEAK_MODE?'true':'false');
   document.body.classList.toggle('weak',WEAK_MODE)};
  paint();b.onclick=()=>{WEAK_MODE=!WEAK_MODE;
   try{localStorage.setItem('juplay_weak',WEAK_MODE?'1':'0')}catch(e){}
   if(WEAK_MODE){bufferQueue.length=0;if(bufferAbort)try{bufferAbort.abort()}catch(e){}}
-  paint();renderSuggest();renderWeek();renderContinue();
+  paint();renderSuggest();renderContinue();
   toast(WEAK_MODE?'Internet fraca ligada: capa menor, menos carregamento escondido.':'Internet fraca desligada.')};
- if(!WEAK_MODE)setTimeout(()=>loadCurrentSongs(),isLight()?1600:900)})();
+})();
 /* baixadas entram nas sugestoes sem travar a abertura: leitura assincrona */
 setTimeout(()=>{allSongs().then(songs=>{let changed=false;
  songs.slice(-12).forEach(s=>{if(s.id&&!prefs.songs[s.id]){learn(s,2);changed=true}});

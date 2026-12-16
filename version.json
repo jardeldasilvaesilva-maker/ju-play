@@ -1,9 +1,9 @@
 {
-  "version": "juplay-49",
+  "version": "juplay-50",
   "date": "2026-12-16",
   "notes": [
-    "Busca arrumada ao digitar: o campo e o botão Buscar ficam visíveis acima do teclado, sem o player e as abas cobrindo.",
-    "Tecla Ir do teclado busca na hora e mostra os resultados no topo.",
+    "Tela inicial mais limpa e rápida: saiu a seção Lançamentos da semana, que mostrava pouca coisa e gastava tempo na abertura.",
+    "Busca ao digitar continua visível acima do teclado, com a tecla Ir buscando na hora.",
     "Suas playlists do YouTube continuam salvas no aparelho e abrem depois de fechar e abrir o app.",
     "Selo verde de música já baixada continua aparecendo nas listas."
   ]
