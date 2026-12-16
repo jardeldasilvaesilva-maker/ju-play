@@ -1,10 +1,10 @@
 {
-  "version": "juplay-48",
+  "version": "juplay-49",
   "date": "2026-12-16",
   "notes": [
-    "Tela inicial arrumada: Buscar e Mix pra você aparecem sem o player cobrir os botões.",
-    "Suas playlists do YouTube ficam salvas no aparelho e abrem mesmo depois de fechar e abrir o app.",
-    "Menu da música limpo, só com o que funciona: Fila e Menu, sem botão de enviar link.",
-    "Player mostra sempre a música certa, com artista e selo de baixada sincronizados."
+    "Busca arrumada ao digitar: o campo e o botão Buscar ficam visíveis acima do teclado, sem o player e as abas cobrindo.",
+    "Tecla Ir do teclado busca na hora e mostra os resultados no topo.",
+    "Suas playlists do YouTube continuam salvas no aparelho e abrem depois de fechar e abrir o app.",
+    "Selo verde de música já baixada continua aparecendo nas listas."
   ]
 }
