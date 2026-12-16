@@ -50,7 +50,7 @@ body{padding-bottom:250px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b>Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias.</div></div><button id="updBtn">Atualizar</button></div>
 <header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-11</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-12</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2><div class="small">Sugestões pra você — toque e já busca</div><div id="suggest"></div>
@@ -88,7 +88,7 @@ body{padding-bottom:250px}
 <div id="sheet" class="hidden"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-11';
+const VERSION='juplay-12';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -132,7 +132,7 @@ function pumpPhotos(){while(photoActive<4&&photoQueue.length){const [name,ph]=ph
 async function fetchArtistPhoto(name){
  try{const r=await fetch(INV+'/api/v1/search?q='+encodeURIComponent(name+' oficial')+'&type=channel');
   if(r.ok){const j=await r.json();const ch=(j||[]).find(i=>i.type==='channel'&&i.authorThumbnails&&i.authorThumbnails.length);
-   if(ch){const t=ch.authorThumbnails[ch.authorThumbnails.length-1].url;return t.startsWith('//')?'https:'+t:t}}}catch(e){}
+   if(ch){const t=(ch.authorThumbnails.find(x=>x.width>=120&&x.width<=240)||ch.authorThumbnails[0]).url;return t.startsWith('//')?'https:'+t:t}}}catch(e){}
  const items=await apiSearch(name);const it=(items||[]).find(i=>i.thumbnail);return it?it.thumbnail:''}
 const photoObserver='IntersectionObserver' in window?new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){photoObserver.unobserve(e.target);loadPhoto(e.target.dataset.name,e.target)}})},{rootMargin:'300px'}):null;
 function showArtists(g){
@@ -168,10 +168,10 @@ async function apiSearch(q){
 let searchSeq=0,deb=null;
 async function doSearch(){const q=$('q').value.trim();if(!q)return;const seq=++searchSeq;msg('Buscando...');
  try{const items=await apiSearch(q);if(seq!==searchSeq)return;msg(items.length?'':'Nada encontrado.');
-  $('results').innerHTML='';queue=items.slice(0,20);queue.forEach((it,i)=>addResult(it,i));
+  $('results').innerHTML='';queue=items.slice(0,20);queue.forEach((it,i)=>addResult(it,i));queue.slice(0,2).forEach(it=>prewarm(it.id));
  }catch(e){if(seq===searchSeq)msg('A busca falhou agora. Tente de novo em instantes.')}}
 $('search').onclick=doSearch;
-$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},450)});
+$('q').addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(()=>{if($('q').value.trim().length>2)doSearch()},180)});
 function sheet(html){const s=$('sheet');s.innerHTML=html+'<button class="primary" onclick="document.getElementById(\'sheet\').classList.add(\'hidden\')">Fechar</button>';s.classList.remove('hidden')}
 function destSheet(item,mode){
  const s=$('sheet');s.innerHTML='<h3>'+(mode==='dl'?'Baixar para onde?':'Para onde jogar?')+'</h3>';
@@ -194,7 +194,7 @@ function addResult(it,i){const d=document.createElement('div');d.className='row'
  const b2=document.createElement('button');b2.className='ghost';b2.textContent='♡';b2.onclick=()=>destSheet(it,'fav');
  const b3=document.createElement('button');b3.className='ghost';b3.textContent='Baixar';b3.onclick=()=>destSheet(it,'dl');
  d.append(b1,b2,b3);$('results').appendChild(d)}
-async function download(item,dest){
+async function download(item,dest){prewarmNext();
  msg('Baixando '+(dest?'para '+dest+' ':'')+'...');
  try{let blob,title=item.title,artist=item.artist||'';
   if(API){const r=await fetch(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -212,11 +212,11 @@ $('convert').onclick=()=>{const u=$('url').value.trim();const m=u.match(/[?&]v=(
  destSheet({id:m[1],title:'Música do link',artist:'',thumbnail:'https://i.ytimg.com/vi/'+m[1]+'/hqdefault.jpg'},'dl')};
 async function renderLibrary(){const songs=await allSongs();const el=$('library');
  el.innerHTML=songs.length?'':'<p class="small">Nenhuma música baixada ainda.</p>';
- songs.forEach((s,i)=>{const d=document.createElement('div');d.className='row';
+ const frag=document.createDocumentFragment();songs.forEach((s,i)=>{const d=document.createElement('div');d.className='row';
   d.innerHTML='<div class="grow"><div class="title"></div><div class="small"></div></div>';
   d.querySelector('.title').textContent=s.title;d.querySelector('.small').textContent=(s.artist||'')+' • Offline';
   const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
-  b.onclick=()=>{queue=songs;idx=i;playCurrent()};d.appendChild(b);el.appendChild(d)})}
+  b.onclick=()=>{queue=songs;idx=i;playCurrent()};d.appendChild(b);frag.appendChild(d)});el.appendChild(frag)}
 function renderPlaylists(){const el=$('playlists');el.innerHTML='';
  const fav=document.createElement('div');fav.className='row';
  fav.innerHTML='<div class="grow"><div class="title">♡ Favoritos</div><div class="small">'+favorites.length+' músicas</div></div>';
@@ -231,23 +231,42 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   d.appendChild(b);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
 const audio=$('audio');
+const warmed=new Set();
+function prewarm(id){if(!id||warmed.has(id))return;warmed.add(id);
+ try{fetch(streamUrl(id),{headers:{Range:'bytes=0-524287'}}).then(r=>r.arrayBuffer()).catch(()=>{})}catch(e){}}
+function prewarmNext(){[1,2].forEach(k=>{const n=queue[(idx+k)%queue.length];if(n&&!n.blob)prewarm(n.id)})}
+function coverArt(s){const a=[];
+ if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'});
+  a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
+ if(s.thumbnail)a.push({src:s.thumbnail,sizes:'480x360',type:'image/jpeg'});
+ a.push({src:'assets/icon-512.png',sizes:'512x512',type:'image/png'});return a}
+function syncPosition(){if(!('mediaSession' in navigator)||!audio.duration||!isFinite(audio.duration))return;
+ try{navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
+  navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}catch(e){}}
 function playCurrent(){const s=queue[idx];if(!s)return;
  audio.src=s.blob?URL.createObjectURL(s.blob):streamUrl(s.id);
  audio.playbackRate=speeds[sp];audio.play().catch(()=>{});
  $('now').textContent=s.title;$('now2').textContent=(s.artist||'')+(s.blob?' • offline':' • online')+' • '+(idx+1)+' de '+queue.length;
  $('play').textContent='⏸';updateFavBtn();
+ prewarmNext();
  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:s.artist||'Ju Play by Jardel',
-  artwork:s.thumbnail?[{src:s.thumbnail}]:[{src:'assets/icon-512.png'}]});
-  navigator.mediaSession.setActionHandler('play',()=>audio.play());
-  navigator.mediaSession.setActionHandler('pause',()=>audio.pause());
+  album:'Ju Play by Jardel',artwork:coverArt(s)});
+  navigator.mediaSession.setActionHandler('play',()=>{audio.play();$('play').textContent='⏸';syncPosition()});
+  navigator.mediaSession.setActionHandler('pause',()=>{audio.pause();$('play').textContent='▶';syncPosition()});
   navigator.mediaSession.setActionHandler('nexttrack',()=>$('next').click());
-  navigator.mediaSession.setActionHandler('previoustrack',()=>$('prev').click());}catch(e){}}}
+  navigator.mediaSession.setActionHandler('previoustrack',()=>$('prev').click());
+  navigator.mediaSession.setActionHandler('stop',()=>$('stopBtn').click());
+  navigator.mediaSession.setActionHandler('seekto',d=>{if(d.seekTime!=null)audio.currentTime=d.seekTime;syncPosition()});
+  navigator.mediaSession.setActionHandler('seekbackward',d=>{audio.currentTime=Math.max(0,audio.currentTime-(d.seekOffset||10));syncPosition()});
+  navigator.mediaSession.setActionHandler('seekforward',d=>{audio.currentTime=Math.min(audio.duration||audio.currentTime,audio.currentTime+(d.seekOffset||10));syncPosition()});
+  syncPosition()}catch(e){}}}
 function updateFavBtn(){const s=queue[idx];$('fav').textContent=s&&favorites.find(f=>f.id===s.id)?'♥ Favorita':'♡ Favorita'}
 $('play').onclick=()=>{if(!queue.length)return;if(audio.paused){audio.play();$('play').textContent='⏸'}else{audio.pause();$('play').textContent='▶'}};
 $('next').onclick=()=>{if(!queue.length)return;idx=shuffle?Math.floor(Math.random()*queue.length):(idx+1)%queue.length;playCurrent()};
 $('prev').onclick=()=>{if(!queue.length)return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
 audio.onended=()=>{if(timer==='end'){timer=null;$('timerBtn').textContent='Timer dormir';return}$('next').click()};
-audio.ontimeupdate=()=>{if(audio.duration)$('prog').value=audio.currentTime/audio.duration*100;
+audio.onloadedmetadata=syncPosition;audio.onplay=syncPosition;audio.onpause=syncPosition;
+audio.ontimeupdate=()=>{if(audio.duration)$('prog').value=audio.currentTime/audio.duration*100;syncPosition();
  lyrics.forEach((l,i)=>{const el=document.getElementById('ly'+i);if(el)el.classList.toggle('on',audio.currentTime>=l.t&&(i===lyrics.length-1||audio.currentTime<lyrics[i+1].t))})};
 $('prog').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
 $('shuffle').onclick=()=>{shuffle=!shuffle;$('shuffle').classList.toggle('on',shuffle);$('shuffle').textContent=shuffle?'Aleatório ligado':'Aleatório'};
