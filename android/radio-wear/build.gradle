@@ -6,8 +6,8 @@ android {
         applicationId "io.github.jardeldasilvaesilva.juradios.wear"
         minSdk 30
         targetSdk 34
-        versionCode 6
-        versionName "1.5.0"
+        versionCode 7
+        versionName "1.6.0"
     }
     signingConfigs {
         release {
@@ -20,4 +20,4 @@ android {
     buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
-dependencies { implementation "androidx.core:core:1.13.1" }
+dependencies { implementation "androidx.core:core:1.13.1"; implementation "androidx.media3:media3-exoplayer:1.4.1" }
