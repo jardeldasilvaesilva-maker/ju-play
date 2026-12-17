@@ -3,7 +3,10 @@ package io.github.jardeldasilvaesilva.juplay.wear;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
@@ -15,7 +18,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,13 +56,23 @@ public class MainActivity extends Activity {
         {"Axé", "axé"}, {"Bell Marques", "Bell Marques"}, {"Sertanejo", "sertanejo"},
         {"Forró", "forró"}, {"MPB", "MPB"}, {"Rock", "rock brasileiro"}, {"Gospel", "gospel"}};
 
-    static class Song { String id, title, artist, url="";
+    static class Song { String id, title, artist, url="", artwork="", album="";
         Song(String i,String t,String a){id=i;title=t;artist=a;}
         Song(String i,String t,String a,String u){id=i;title=t;artist=a;url=u==null?"":u;}
-        boolean isPodcast(){ return url!=null && !url.isEmpty(); } }
+        Song(String i,String t,String a,String u,String art,String alb){
+            id=i;title=t;artist=a;url=u==null?"":u;artwork=art==null?"":art;album=alb==null?"":alb;}
+        boolean isPodcast(){ return url!=null && !url.isEmpty(); }
+        String artUrl(){
+            if(artwork!=null && artwork.startsWith("http")) return artwork;
+            if(!isPodcast() && id!=null && id.matches("[A-Za-z0-9_-]{6,}"))
+                return "https://i.ytimg.com/vi/"+id+"/hqdefault.jpg";
+            return "";
+        } }
 
     LinearLayout root;
-    TextView status, nowTitle, nowMeta, volumeLabel, coverView, clockView;
+    TextView status, nowTitle, nowMeta, volumeLabel, coverView, clockView, progressTime;
+    SeekBar progressBar; ImageView playerArt; String playerArtKey="";
+    TextView lyricBody; List<Long> lyricTimes=new ArrayList<>(); List<String> lyricLines=new ArrayList<>();
     Button playBtn;
     AudioManager audio;
     List<Song> queue = new ArrayList<>();
@@ -88,11 +104,10 @@ public class MainActivity extends Activity {
                 if (nowMeta != null) nowMeta.setText(
                     (cur.artist == null || cur.artist.isEmpty() ? "" : cur.artist + "  •  ")
                     + PlayService.status);
-                if (coverView != null) {
-                    coverView.setText(initials(cur.title));
-                    GradientDrawable g = grad(coverColors(cur.title), 14);
-                    g.setShape(GradientDrawable.OVAL); coverView.setBackground(g);
+                if (playerArt != null && !cur.id.equals(playerArtKey)) {
+                    playerArtKey = cur.id; loadArt(playerArt, cur.artUrl());
                 }
+                updateProgress(); updateLyricLine();
             }
         });
         showHome();
@@ -111,6 +126,7 @@ public class MainActivity extends Activity {
     }
     LinearLayout screen() {
         emHome = false;
+        progressBar=null; progressTime=null; playerArt=null; playBtn=null; clockView=null; lyricBody=null;
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
         sv.setScrollbarFadingEnabled(true);
@@ -215,7 +231,102 @@ root.setBackgroundColor(Color.BLACK);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
         lp.setMargins(0,dp(6),0,dp(6)); c.setLayoutParams(lp); return c;
     }
-    // Cartao de musica: capa circular, titulo (2 linhas), artista, play.
+    // Encarte real com cache no relogio; iniciais so enquanto carrega/falha.
+    final java.util.Map<String,Bitmap> artCache=new java.util.HashMap<>();
+    final java.util.Map<String,List<ImageView>> artLoading=new java.util.HashMap<>();
+    void loadArt(ImageView iv,String url){
+        if(iv==null) return;
+        iv.setTag(url);
+        if(url==null||url.isEmpty()){ iv.setImageDrawable(null); return; }
+        Bitmap cached=artCache.get(url);
+        if(cached!=null){ iv.setImageBitmap(cached); return; }
+        synchronized(artLoading){
+            List<ImageView> waiting=artLoading.get(url);
+            if(waiting!=null){ waiting.add(iv); return; }
+            List<ImageView> first=new ArrayList<>(); first.add(iv); artLoading.put(url,first);
+        }
+        new Thread(() -> {
+            try{
+                File dir=new File(getCacheDir(),"encartes"); dir.mkdirs();
+                File f=new File(dir,Math.abs(url.hashCode())+".jpg");
+                Bitmap bmp=null;
+                if(f.exists()&&f.length()>1000) bmp=BitmapFactory.decodeFile(f.getAbsolutePath());
+                if(bmp==null){
+                    HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
+                    c.setConnectTimeout(8000); c.setReadTimeout(12000);
+                    c.setRequestProperty("User-Agent","JuPlayWear/1.6");
+                    try(InputStream in=c.getInputStream()){
+                        java.io.ByteArrayOutputStream bos=new java.io.ByteArrayOutputStream();
+                        byte[] buf=new byte[16384]; int n;
+                        while((n=in.read(buf))>0) bos.write(buf,0,n);
+                        byte[] data=bos.toByteArray();
+                        bmp=BitmapFactory.decodeByteArray(data,0,data.length);
+                        if(bmp!=null) try(FileOutputStream out=new FileOutputStream(f)){out.write(data);}
+                    }
+                }
+                if(bmp==null){ synchronized(artLoading){ artLoading.remove(url); } return; }
+                // Relogio nao precisa imagem gigante: limita memoria.
+                int max=320;
+                if(bmp.getWidth()>max||bmp.getHeight()>max){
+                    float k=Math.min((float)max/bmp.getWidth(),(float)max/bmp.getHeight());
+                    bmp=Bitmap.createScaledBitmap(bmp,Math.max(1,Math.round(bmp.getWidth()*k)),
+                        Math.max(1,Math.round(bmp.getHeight()*k)),true);
+                }
+                final Bitmap done=bmp;
+                runOnUiThread(() -> {
+                    artCache.put(url,done);
+                    List<ImageView> waiting;
+                    synchronized(artLoading){ waiting=artLoading.remove(url); }
+                    if(waiting!=null) for(ImageView w: waiting)
+                        if(url.equals(w.getTag())) w.setImageBitmap(done);
+                });
+            }catch(Exception ignored){
+                synchronized(artLoading){ artLoading.remove(url); }
+            }
+        }).start();
+    }
+    FrameLayout artView(String title,String url,int sizeDp,boolean circle){
+        FrameLayout box=new FrameLayout(this);
+        TextView fallback=cover(title,sizeDp);
+        fallback.setLayoutParams(new FrameLayout.LayoutParams(dp(sizeDp),dp(sizeDp)));
+        box.addView(fallback);
+        ImageView iv=new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setLayoutParams(new FrameLayout.LayoutParams(dp(sizeDp),dp(sizeDp)));
+        iv.setClipToOutline(true);
+        iv.setOutlineProvider(new android.view.ViewOutlineProvider(){
+            @Override public void getOutline(View v,Outline o){
+                if(circle) o.setOval(0,0,v.getWidth(),v.getHeight());
+                else o.setRoundRect(0,0,v.getWidth(),v.getHeight(),dp(12));
+            }});
+        box.addView(iv);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
+        lp.setMargins(0,dp(4),0,dp(4)); box.setLayoutParams(lp);
+        loadArt(iv,url);
+        return box;
+    }
+    // Linha artista/banda: foto/encarte redondo grande + nome grande.
+    ImageView artistRow(String name,String sub,String art,View.OnClickListener l){ return artistRow(name,sub,art,true,l); }
+    ImageView artistRow(String name,String sub,String art,boolean circle,View.OnClickListener l){
+        LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(dp(4),dp(5),dp(4),dp(5));
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout artBox=artView(name,art,58,circle); row.addView(artBox);
+        LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(11),0,dp(4),0);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        TextView t=new TextView(this); t.setText(name); t.setTextSize(16);
+        t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); texts.addView(t);
+        TextView st=new TextView(this); st.setText(sub); st.setTextSize(11);
+        st.setTextColor(Color.parseColor("#a7a7a7")); texts.addView(st);
+        row.addView(texts);
+        TextView chev=new TextView(this); chev.setText("›"); chev.setTextSize(20);
+        chev.setTextColor(Color.parseColor("#a7a7a7")); row.addView(chev);
+        row.setOnClickListener(l); root.addView(row); return (ImageView)artBox.getChildAt(1);
+    }
+    // Cartao de musica: encarte quadrado arredondado, titulo, artista.
     void songRow(Song s, View.OnClickListener l){
         LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -223,7 +334,7 @@ root.setBackgroundColor(Color.BLACK);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
-        row.addView(cover(s.title,52));
+        row.addView(artView(s.title,s.artUrl(),54,false));
         LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(11),0,dp(6),0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
@@ -338,12 +449,20 @@ root.setBackgroundColor(Color.BLACK);
     }
     void showLibrary(){
         screen(); backTop(this::showHome);
-        label("Biblioteca",20,true);
-        menuRow("⬇","Downloads","Baixadas, toca offline",v -> showSaved(false));
-        menuRow("📃","Playlists","Prontas e a sua",v -> showPlaylists());
-        menuRow("🎙️","Podcasts","Episódios",v -> showPodcasts());
-        menuRow("🎤","Artistas","Gêneros e artistas",v -> showPresets());
-        menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
+        label("Sua Biblioteca",20,true);
+        List<Song> downs=savedSongs("downloads"); downs.removeIf(x -> !songFile(x).exists());
+        List<Song> favs=savedSongs("favs");
+        artistRow("Downloads",downs.size()+" baixadas • toca offline",
+            downs.isEmpty()?"":downs.get(0).artUrl(),false,v -> showSaved(false));
+        artistRow("Playlists","Prontas e a sua",
+            favs.isEmpty()?"":favs.get(0).artUrl(),false,v -> showPlaylists());
+        List<Song> pods=savedSongs("podRecentes");
+        artistRow("Podcasts","Episódios",pods.isEmpty()?"":pods.get(0).artUrl(),false,v -> showPodcasts());
+        String aart=prefs.getString("artistArt:"+PRESETS[1][0],"");
+        ImageView aiv=artistRow("Artistas","Gêneros e artistas",aart,true,v -> showPresets());
+        if(aart.isEmpty()) fetchArtistArt(PRESETS[1][0],aiv);
+        artistRow("Favoritas",favs.size()+" músicas do coração",
+            favs.isEmpty()?"":favs.get(0).artUrl(),false,v -> showSaved(true));
     }
     void showSavedKey(String key,String title){
         screen(); backTop(this::showPlaylists); label(title,20,true);
@@ -379,12 +498,16 @@ root.setBackgroundColor(Color.BLACK);
         root.addView(labels);
         root = labels; pillLabel("Buscar"); pillLabel("Biblioteca"); root = rootSave;
         syncFromService();
-        if (PlayService.current() != null)
-            menuRow("▶", "Tocando agora", PlayService.current().title, v -> showPlayer());
+        if (PlayService.current() != null) {
+            Song cur=PlayService.current();
+            artistRow(cur.title,"Tocando agora • "+cur.artist,cur.artUrl(),false,v -> showPlayer());
+        }
         label("Seus artistas favoritos", 15, true);
         for (int i = 1; i <= 4 && i < PRESETS.length; i++) {
             final String[] pr = PRESETS[i];
-            menuRow("🎤", pr[0], "Toque e ouça", v -> search(pr[1]));
+            String art=prefs.getString("artistArt:"+pr[0],"");
+            ImageView iv=artistRow(pr[0], "Artista • toque e ouça", art, v -> search(pr[1]));
+            if(art.isEmpty()) fetchArtistArt(pr[0],iv);
         }
         label("Playlists pra você", 15, true);
         menuRow("📃", "Playlists prontas", "Pagode, forró, sertanejo…", v -> showPlaylists());
@@ -393,6 +516,32 @@ root.setBackgroundColor(Color.BLACK);
         menuRow("🎙️", "Podcasts", "Buscar e ouvir episódios", v -> showPodcasts());
     }
 
+    void fetchArtistArt(String artist,boolean refreshHome){ fetchArtistArt(artist,(ImageView)null); }
+    void fetchArtistArt(String artist,ImageView target){
+        new Thread(() -> {
+            String art="";
+            try{ // Foto real do artista/banda (Deezer publico)
+                String url="https://api.deezer.com/search/artist?q="+URLEncoder.encode(artist,"UTF-8")+"&limit=1";
+                JSONArray arr=new JSONObject(httpGet(url)).optJSONArray("data");
+                if(arr!=null&&arr.length()>0){
+                    JSONObject o=arr.optJSONObject(0);
+                    art=o.optString("picture_xl",o.optString("picture_big",o.optString("picture_medium","")));
+                }
+            }catch(Exception ignored){}
+            if(art.isEmpty()) try{ // Reserva: encarte de album
+                String url="https://itunes.apple.com/search?term="+URLEncoder.encode(artist,"UTF-8")
+                    +"&media=music&entity=album&limit=1&country=BR";
+                JSONArray arr=new JSONObject(httpGet(url)).optJSONArray("results");
+                if(arr!=null&&arr.length()>0)
+                    art=arr.optJSONObject(0).optString("artworkUrl100","").replace("100x100","320x320");
+            }catch(Exception ignored){}
+            if(!art.isEmpty()){
+                prefs.edit().putString("artistArt:"+artist,art).apply();
+                final String done=art;
+                if(target!=null) runOnUiThread(() -> loadArt(target,done));
+            }
+        }).start();
+    }
     void showSearch() {
         screen(); backTop(this::showHome);
         label("Buscar música", 20, true);
@@ -472,7 +621,7 @@ root.setBackgroundColor(Color.BLACK);
                 if (arr!=null) for(int i=0;i<arr.length();i++){
                     JSONObject o=arr.optJSONObject(i); if(o==null) continue;
                     String feed=o.optString("feedUrl"); if(feed.isEmpty()) continue;
-                    pods.add(new Song(feed,o.optString("collectionName","Podcast"),o.optString("artistName","")));
+                    pods.add(new Song(feed,o.optString("collectionName","Podcast"),o.optString("artistName",""),"",o.optString("artworkUrl600",o.optString("artworkUrl100","")),""));
                 }
                 runOnUiThread(() -> {
                     screen(); backTop(this::showPodcasts); label("🎙️ "+q,18,true);
@@ -511,7 +660,7 @@ root.setBackgroundColor(Color.BLACK);
                             title+=x.getText();
                         } else if(ev==XmlPullParser.END_TAG && "item".equals(x.getName())){
                             if(!enc.isEmpty() && !title.trim().isEmpty())
-                                eps.add(new Song("pod"+Math.abs(enc.hashCode()),title.trim(),pod.title,enc));
+                                eps.add(new Song("pod"+Math.abs(enc.hashCode()),title.trim(),pod.title,enc,pod.artwork,pod.title));
                             inItem=false;
                         }
                         ev=x.next();
@@ -532,7 +681,7 @@ root.setBackgroundColor(Color.BLACK);
         JSONArray a=savedArray("podRecentes"); JSONArray out=new JSONArray();
         try{
             JSONObject o=new JSONObject();
-            o.put("id",s.id); o.put("title",s.title); o.put("artist",s.artist); o.put("url",s.url);
+            o.put("id",s.id); o.put("title",s.title); o.put("artist",s.artist); o.put("url",s.url); o.put("artwork",s.artwork); o.put("album",s.album);
             out.put(o);
             for(int i=0;i<a.length() && out.length()<20;i++){
                 JSONObject old=a.optJSONObject(i);
@@ -555,23 +704,11 @@ root.setBackgroundColor(Color.BLACK);
         screen(); backTop(this::showHome);
         label("Gêneros e artistas", 20, true);
         muted("Toque e ouça agora",13);
-        for (int i = 0; i < PRESETS.length; i += 2) {
-            LinearLayout row=new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            for (int j = i; j < Math.min(i+2, PRESETS.length); j++) {
-                final String[] p = PRESETS[j];
-                Button b=new Button(this); b.setText(p[0]); b.setTextSize(14);
-                b.setTextColor(Color.WHITE); b.setTypeface(Typeface.DEFAULT_BOLD);
-                b.setAllCaps(false); b.setMaxLines(2);
-                b.setBackground(grad(coverColors(p[0]),22));
-                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(62),1f);
-                lp.setMargins(dp(4),dp(4),dp(4),dp(4)); b.setLayoutParams(lp);
-                b.setOnClickListener(v -> search(p[1]));
-                row.addView(b);
-            }
-            root.addView(row);
+        for (String[] preset : PRESETS) {
+            final String[] pr=preset;
+            String art=prefs.getString("artistArt:"+pr[0],"");
+            ImageView iv=artistRow(pr[0],"Toque e ouça",art,v -> search(pr[1]));
+            if(art.isEmpty()) fetchArtistArt(pr[0],iv);
         }
     }
 
@@ -599,7 +736,10 @@ root.setBackgroundColor(Color.BLACK);
                     JSONObject o = arr.getJSONObject(i);
                     String id = o.optString("videoId");
                     if (id.isEmpty()) continue;
-                    songs.add(new Song(id, o.optString("title", "Sem título"), o.optString("author", "")));
+                    String art="";
+                    JSONArray thumbs=o.optJSONArray("videoThumbnails");
+                    if(thumbs!=null&&thumbs.length()>0) art=thumbs.optJSONObject(0).optString("url","");
+                    songs.add(new Song(id, o.optString("title", "Sem título"), o.optString("author", ""),"",art,""));
                 }
                 runOnUiThread(() -> showResults(q, songs));
             } catch (Exception ex) {
@@ -610,7 +750,22 @@ root.setBackgroundColor(Color.BLACK);
 
     void showResults(String q, List<Song> songs) {
         screen(); backTop(this::showHome);
+        String art=prefs.getString("artistArt:"+q,"");
+        if(art.isEmpty()&&!songs.isEmpty()) art=songs.get(0).artUrl();
+        FrameLayout coverBox=artView(q,art,76,true);
+        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(76),dp(76));
+        clp.gravity=Gravity.CENTER_HORIZONTAL; coverBox.setLayoutParams(clp); root.addView(coverBox);
         label(q, 18, true);
+        if(!songs.isEmpty()){
+            LinearLayout actions=new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
+            actions.addView(circleBtn("▶",54,true,v -> { queue=songs; idx=0; playCurrent(); }));
+            actions.addView(iconBtn("🔀",50,20,PlayService.shuffle,v -> {
+                if(!PlayService.shuffle) toggleShuffle();
+                queue=songs; idx=new java.util.Random().nextInt(songs.size()); playCurrent();
+            }));
+            root.addView(actions);
+        }
         if (songs.isEmpty()) label("Nada encontrado", 15, false);
         else menuRow("▶","Tocar tudo",songs.size()+" músicas na fila",v -> { queue=songs; idx=0; playCurrent(); });
         for (int i = 0; i < songs.size(); i++) {
@@ -624,14 +779,22 @@ root.setBackgroundColor(Color.BLACK);
     void showPlaylists() {
         screen(); backTop(this::showHome);
         label("📃 Playlists", 20, true);
-        menuRow("⬇","Minhas baixadas","Toca sem internet",v -> showSaved(false));
-        menuRow("❤️","Minhas favoritas","Suas músicas do coração",v -> showSaved(true));
-        menuRow("➕","Minha playlist","Músicas que você adicionou",v -> showSavedKey("minhaPlaylist","Minha playlist"));
+        List<Song> downs=savedSongs("downloads"); downs.removeIf(x -> !songFile(x).exists());
+        List<Song> favs=savedSongs("favs"); List<Song> mine=savedSongs("minhaPlaylist");
+        artistRow("Minhas baixadas",downs.size()+" músicas • offline",
+            downs.isEmpty()?"":downs.get(0).artUrl(),false,v -> showSaved(false));
+        artistRow("Minhas favoritas",favs.size()+" músicas",
+            favs.isEmpty()?"":favs.get(0).artUrl(),false,v -> showSaved(true));
+        artistRow("Minha playlist",mine.size()+" músicas que você adicionou",
+            mine.isEmpty()?"":mine.get(0).artUrl(),false,v -> showSavedKey("minhaPlaylist","Minha playlist"));
         label("Playlists prontas", 16, true);
         muted("Toque, abre e toca a fila inteira",13);
         for (String[] preset : PRESETS) {
             final String[] pr = preset;
-            menuRow("▶","Playlist de " + pr[0],"Pronta pra ouvir",v -> searchPlaylists(pr[1], pr[0]));
+            String art=prefs.getString("artistArt:"+pr[0],"");
+            ImageView iv=artistRow("Playlist de "+pr[0],"Pronta pra ouvir",art,false,
+                v -> searchPlaylists(pr[1], pr[0]));
+            if(art.isEmpty()) fetchArtistArt(pr[0],iv);
         }
     }
     void searchPlaylists(String q, String labelText) {
@@ -645,8 +808,12 @@ root.setBackgroundColor(Color.BLACK);
                     JSONObject o = arr.getJSONObject(i);
                     String pid = o.optString("playlistId");
                     if (pid.isEmpty()) continue;
+                    String art=o.optString("playlistThumbnail","");
+                    JSONArray thumbs=o.optJSONArray("videos");
+                    if(art.isEmpty()&&thumbs!=null&&thumbs.length()>0)
+                        art="https://i.ytimg.com/vi/"+thumbs.optJSONObject(0).optString("videoId")+"/hqdefault.jpg";
                     pls.add(new String[]{pid, o.optString("title","Playlist"),
-                        o.optString("author",""), String.valueOf(o.optInt("videoCount",0))});
+                        o.optString("author",""), String.valueOf(o.optInt("videoCount",0)), art});
                 }
                 runOnUiThread(() -> {
                     screen(); backTop(this::showPlaylists); label("Playlists de " + labelText, 18, true);
@@ -655,7 +822,7 @@ root.setBackgroundColor(Color.BLACK);
                         final String[] item = pl;
                         String sub = (item[2].isEmpty() ? "" : item[2] + " • ")
                             + ("0".equals(item[3]) ? "toque pra abrir" : item[3] + " músicas");
-                        menuRow("▶", item[1], sub, v -> openPlaylist(item[0], item[1]));
+                        artistRow(item[1], sub, item.length>4?item[4]:"", false, v -> openPlaylist(item[0], item[1], item.length>4?item[4]:""));
                     }
                 });
             } catch (Exception ex) {
@@ -663,7 +830,7 @@ root.setBackgroundColor(Color.BLACK);
             }
         }).start();
     }
-    void openPlaylist(String pid, String title) {
+    void openPlaylist(String pid, String title, String art) {
         screen(); backTop(this::showPlaylists); label("Abrindo playlist…", 18, true); label(title, 14, false);
         new Thread(() -> {
             try {
@@ -675,11 +842,11 @@ root.setBackgroundColor(Color.BLACK);
                     if (v == null) continue;
                     String id = v.optString("videoId");
                     if (id.isEmpty() || v.optBoolean("liveNow", false)) continue;
-                    songs.add(new Song(id, v.optString("title","Sem título"), v.optString("author","")));
+                    songs.add(new Song(id, v.optString("title","Sem título"), v.optString("author",""),"","",""));
                 }
                 runOnUiThread(() -> {
                     if (songs.isEmpty()) { toast("Playlist vazia. Tente outra."); showPlaylists(); }
-                    else { queue = songs; idx = 0; playCurrent(); }
+                    else showPlaylistDetail(title,art,songs);
                 });
             } catch (Exception ex) {
                 runOnUiThread(() -> { toast("Playlist não abriu. Tente outra."); showPlaylists(); });
@@ -687,6 +854,109 @@ root.setBackgroundColor(Color.BLACK);
         }).start();
     }
 
+    void showPlaylistDetail(String title,String art,List<Song> songs){
+        screen(); backTop(this::showPlaylists);
+        root.setPadding(dp(12),dp(8),dp(12),dp(40));
+        String coverArt=(art==null||art.isEmpty())&&!songs.isEmpty()?songs.get(0).artUrl():art;
+        FrameLayout coverBox=artView(title,coverArt,92,false);
+        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(92),dp(92));
+        clp.gravity=Gravity.CENTER_HORIZONTAL; coverBox.setLayoutParams(clp); root.addView(coverBox);
+        TextView t=label(title,17,true); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END);
+        muted(songs.size()+" músicas • Playlist",12);
+        LinearLayout actions=new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
+        actions.addView(circleBtn("▶",58,true,v -> { queue=songs; idx=0; playCurrent(); }));
+        actions.addView(iconBtn("🔀",52,20,PlayService.shuffle,v -> {
+            if(!PlayService.shuffle) toggleShuffle();
+            queue=songs; idx=new java.util.Random().nextInt(songs.size()); playCurrent();
+        }));
+        root.addView(actions);
+        for(int i=0;i<songs.size();i++){
+            final int pos=i;
+            songRow(songs.get(i),v -> { queue=songs; idx=pos; playCurrent(); });
+        }
+    }
+    String cleanTrack(String title){
+        if(title==null) return "";
+        return title.replaceAll("(?i)\\(.*?(official|video|audio|ao vivo|live).*?\\)","")
+            .replaceAll("(?i)\\[.*?(official|video|audio).*?\\]","")
+            .replaceAll("(?i)\\s*-\\s*(official.*|video.*|audio.*)$","").trim();
+    }
+    void fetchAlbum(Song s){
+        if(s.isPodcast()||(s.album!=null&&!s.album.isEmpty())) return;
+        new Thread(() -> {
+            try{
+                String q=((s.artist==null?"":s.artist)+" "+cleanTrack(s.title)).trim();
+                String url="https://itunes.apple.com/search?term="+URLEncoder.encode(q,"UTF-8")
+                    +"&media=music&entity=song&limit=1&country=BR";
+                JSONArray arr=new JSONObject(httpGet(url)).optJSONArray("results");
+                if(arr!=null&&arr.length()>0){
+                    JSONObject o=arr.optJSONObject(0);
+                    s.album=o.optString("collectionName","");
+                    String art=o.optString("artworkUrl100","").replace("100x100","320x320");
+                    if(!art.isEmpty()) s.artwork=art;
+                    runOnUiThread(() -> {
+                        Song cur=PlayService.current();
+                        if(cur!=null&&cur.id.equals(s.id)&&nowMeta!=null){
+                            nowMeta.setText((s.artist==null||s.artist.isEmpty()?"":s.artist+"  •  ")
+                                +(s.album.isEmpty()?"":s.album+"  •  ")+PlayService.status);
+                            if(playerArt!=null) loadArt(playerArt,s.artUrl());
+                        }
+                    });
+                }
+            }catch(Exception ignored){}
+        }).start();
+    }
+    void updateLyricLine(){
+        if(lyricBody==null||lyricTimes.isEmpty()) return;
+        long pos=PlayService.position(); int cur=-1;
+        for(int i=0;i<lyricTimes.size();i++) if(pos>=lyricTimes.get(i)) cur=i; else break;
+        StringBuilder b=new StringBuilder();
+        for(int i=0;i<lyricLines.size();i++)
+            b.append(i==cur?"▶ ":"").append(lyricLines.get(i)).append("\n");
+        String txt=b.toString();
+        if(!txt.equals(lyricBody.getText().toString())) lyricBody.setText(txt);
+    }
+    void showLyrics(){
+        syncFromService();
+        if(idx<0||idx>=queue.size()){ showHome(); return; }
+        Song s=queue.get(idx);
+        screen(); backTop(this::showPlayer);
+        FrameLayout coverBox=artView(s.title,s.artUrl(),64,false);
+        LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(64),dp(64));
+        clp.gravity=Gravity.CENTER_HORIZONTAL; coverBox.setLayoutParams(clp); root.addView(coverBox);
+        label("Letra",19,true); muted(cleanTrack(s.title)+" • "+s.artist,12);
+        lyricBody=label("Buscando letra…",14,false);
+        lyricBody.setGravity(Gravity.LEFT);
+        lyricTimes=new ArrayList<>(); lyricLines=new ArrayList<>();
+        new Thread(() -> {
+            String plain="", synced="";
+            try{
+                String url="https://lrclib.net/api/get?artist_name="
+                    +URLEncoder.encode(s.artist==null?"":s.artist,"UTF-8")
+                    +"&track_name="+URLEncoder.encode(cleanTrack(s.title),"UTF-8");
+                JSONObject o=new JSONObject(httpGet(url));
+                plain=o.optString("plainLyrics",""); synced=o.optString("syncedLyrics","");
+            }catch(Exception ignored){}
+            final String donePlain=plain.trim(), doneSynced=synced.trim();
+            runOnUiThread(() -> {
+                if(lyricBody==null) return;
+                if(!doneSynced.isEmpty()){
+                    java.util.regex.Matcher m=java.util.regex.Pattern
+                        .compile("(?m)^\\[(\\d+):(\\d+(?:\\.\\d+)?)\\]\\s*(.*)$").matcher(doneSynced);
+                    while(m.find()){
+                        long t=Long.parseLong(m.group(1))*60000L
+                            +(long)(Double.parseDouble(m.group(2))*1000);
+                        String line=m.group(3).trim();
+                        if(!line.isEmpty()){ lyricTimes.add(t); lyricLines.add(line); }
+                    }
+                    if(!lyricLines.isEmpty()){ updateLyricLine(); return; }
+                }
+                lyricBody.setText(donePlain.isEmpty()
+                    ? "Letra não encontrada pra essa música." : donePlain);
+            });
+        }).start();
+    }
     // ---------- saved: favorites + downloads ----------
     JSONArray savedArray(String key) {
         try { return new JSONArray(prefs.getString(key, "[]")); } catch (Exception e) { return new JSONArray(); }
@@ -696,7 +966,7 @@ root.setBackgroundColor(Color.BLACK);
         for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null && s.id.equals(a.optJSONObject(i).optString("id"))) return;
         try {
             JSONObject o = new JSONObject();
-            o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist); o.put("url", s.url);
+            o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist); o.put("url", s.url); o.put("artwork", s.artwork); o.put("album", s.album);
             a.put(o);
             prefs.edit().putString(key, a.toString()).apply();
         } catch (Exception ignored) {}
@@ -706,7 +976,7 @@ root.setBackgroundColor(Color.BLACK);
         JSONArray a = savedArray(key);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
-            if (o != null) out.add(new Song(o.optString("id"), o.optString("title"), o.optString("artist"), o.optString("url")));
+            if (o != null) out.add(new Song(o.optString("id"), o.optString("title"), o.optString("artist"), o.optString("url"), o.optString("artwork"), o.optString("album")));
         }
         return out;
     }
@@ -714,9 +984,25 @@ root.setBackgroundColor(Color.BLACK);
 
     void showSaved(boolean fav) {
         screen(); backTop(this::showHome);
-        label(fav ? "❤️ Favoritas" : "⬇ Baixadas", 20, true);
         List<Song> songs = savedSongs(fav ? "favs" : "downloads");
         if (!fav) songs.removeIf(s -> !songFile(s).exists());
+        if(!songs.isEmpty()){
+            FrameLayout coverBox=artView(fav?"Favoritas":"Baixadas",songs.get(0).artUrl(),84,false);
+            LinearLayout.LayoutParams clp=new LinearLayout.LayoutParams(dp(84),dp(84));
+            clp.gravity=Gravity.CENTER_HORIZONTAL; coverBox.setLayoutParams(clp); root.addView(coverBox);
+        }
+        label(fav ? "❤️ Favoritas" : "⬇ Baixadas", 20, true);
+        if(!songs.isEmpty()){
+            muted(songs.size()+" músicas",12);
+            LinearLayout actions=new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
+            actions.addView(circleBtn("▶",54,true,v -> { queue=songs; idx=0; playCurrent(); }));
+            actions.addView(iconBtn("🔀",50,20,PlayService.shuffle,v -> {
+                if(!PlayService.shuffle) toggleShuffle();
+                queue=songs; idx=new java.util.Random().nextInt(songs.size()); playCurrent();
+            }));
+            root.addView(actions);
+        }
         if (songs.isEmpty()) label(fav ? "Nenhuma favorita ainda" : "Nada baixado ainda", 15, false);
         for (int i = 0; i < songs.size(); i++) {
             final int pos = i;
@@ -739,14 +1025,14 @@ root.setBackgroundColor(Color.BLACK);
     void playCurrent() {
         if (idx < 0 || idx >= queue.size()) return;
         int n = queue.size();
-        String[] ids = new String[n], titles = new String[n], artists = new String[n], urls = new String[n];
+        String[] ids = new String[n], titles = new String[n], artists = new String[n], urls = new String[n], arts = new String[n], albums = new String[n];
         for (int i = 0; i < n; i++) {
             ids[i] = queue.get(i).id; titles[i] = queue.get(i).title;
-            artists[i] = queue.get(i).artist; urls[i] = queue.get(i).url;
+            artists[i] = queue.get(i).artist; urls[i] = queue.get(i).url; arts[i]=queue.get(i).artwork; albums[i]=queue.get(i).album;
         }
         Intent i = new Intent(this, PlayService.class).setAction(PlayService.ACT_PLAY_QUEUE)
             .putExtra("ids", ids).putExtra("titles", titles).putExtra("artists", artists)
-            .putExtra("urls", urls)
+            .putExtra("urls", urls).putExtra("arts",arts).putExtra("albums",albums)
             .putExtra("idx", idx);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i);
         else startService(i);
@@ -829,6 +1115,17 @@ root.setBackgroundColor(Color.BLACK);
     String repeatLabel(){
         return PlayService.repeatMode==2?"uma":PlayService.repeatMode==1?"tudo":"desligado";
     }
+    String fmtTime(long ms){
+        if(ms<0) ms=0; long sec=ms/1000;
+        return String.format(java.util.Locale.getDefault(),"%d:%02d",sec/60,sec%60);
+    }
+    void updateProgress(){
+        if(progressBar==null) return;
+        long pos=PlayService.position(), dur=PlayService.duration();
+        if(dur>0){ progressBar.setMax((int)Math.min(dur,Integer.MAX_VALUE));
+            progressBar.setProgress((int)Math.min(pos,Integer.MAX_VALUE)); }
+        if(progressTime!=null) progressTime.setText(fmtTime(pos)+"  /  "+(dur>0?fmtTime(dur):"--:--"));
+    }
     void showPlayer() {
         syncFromService();
         if (idx < 0 || idx >= queue.size()) { showHome(); return; }
@@ -850,16 +1147,45 @@ root.setBackgroundColor(Color.BLACK);
         topo.addView(clockView);
         topo.addView(iconBtn("⋮",36,20,false,v -> showPlayerMenu()));
         root.addView(topo);
-        coverView = null; // player das fotos: sem capa, titulo direto
+        coverView = null;
+        LinearLayout cab=new LinearLayout(this);
+        cab.setOrientation(LinearLayout.HORIZONTAL); cab.setGravity(Gravity.CENTER_VERTICAL);
+        cab.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout artBox=artView(s.title,s.artUrl(),52,false);
+        playerArt=(ImageView)artBox.getChildAt(1); playerArtKey=s.id;
+        cab.addView(artBox);
+        LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(8),0,dp(2),0);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        LinearLayout rootSave=root; root=texts;
         nowTitle = label(s.title, 15, true);
-        nowTitle.setMaxLines(2); nowTitle.setEllipsize(TextUtils.TruncateAt.END);
-        nowTitle.setPadding(dp(4), dp(1), dp(4), 0);
+        nowTitle.setGravity(Gravity.LEFT); nowTitle.setMaxLines(2);
+        nowTitle.setEllipsize(TextUtils.TruncateAt.END); nowTitle.setPadding(0,0,0,0);
         String st = PlayService.status.isEmpty()
             ? (PlayService.isPlaying() ? "Tocando" : "Carregando…") : PlayService.status;
-        nowMeta = muted((s.artist == null || s.artist.isEmpty() ? "" : s.artist + "  •  ") + st, 11);
-        nowMeta.setMaxLines(1); nowMeta.setEllipsize(TextUtils.TruncateAt.END);
-        nowMeta.setPadding(dp(4), 0, dp(4), dp(2));
+        nowMeta = muted((s.artist == null || s.artist.isEmpty() ? "" : s.artist + "  •  ")
+            +(s.album==null||s.album.isEmpty()?"":s.album+"  •  ") + st, 11);
+        nowMeta.setGravity(Gravity.LEFT); nowMeta.setMaxLines(2);
+        nowMeta.setEllipsize(TextUtils.TruncateAt.END); nowMeta.setPadding(0,0,0,0);
+        root=rootSave; cab.addView(texts); root.addView(cab);
         status = nowMeta;
+        fetchAlbum(s);
+        progressBar=new SeekBar(this);
+        progressBar.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(28)));
+        progressBar.setPadding(dp(8),0,dp(8),0);
+        progressBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
+            public void onProgressChanged(SeekBar b,int v,boolean user){}
+            public void onStartTrackingTouch(SeekBar b){}
+            public void onStopTrackingTouch(SeekBar b){
+                Intent it=new Intent(MainActivity.this,PlayService.class)
+                    .setAction(PlayService.ACT_SEEK).putExtra("pos",(long)b.getProgress());
+                if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(it); else startService(it);
+            }});
+        root.addView(progressBar);
+        progressTime=muted("0:00  /  --:--",11);
+        progressTime.setPadding(0,0,0,0); updateProgress();
         LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
@@ -894,6 +1220,15 @@ root.setBackgroundColor(Color.BLACK);
         root.addView(actions);
         muted(s.isPodcast() ? "⏪ volta 15s • ⏩ avança 30s"
             : (songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline"), 12);
+        if(!s.isPodcast()) menuRow("🎵","Letra","Letra da música",v -> showLyrics());
+        if(s.album!=null&&!s.album.isEmpty())
+            artistRow(s.album,"Álbum • toque e ouça",s.artUrl(),false,
+                v -> search((s.artist==null?"":s.artist+" ")+s.album));
+        if(s.artist!=null&&!s.artist.isEmpty()){
+            String aart=prefs.getString("artistArt:"+s.artist,"");
+            ImageView iv=artistRow(s.artist,"Mais deste artista",aart,v -> search(s.artist));
+            if(aart.isEmpty()) fetchArtistArt(s.artist,iv);
+        }
     }
     void toggleShuffle(){
         PlayService.shuffle=!PlayService.shuffle;
@@ -920,7 +1255,7 @@ root.setBackgroundColor(Color.BLACK);
         screen(); backTop(this::showPlayer);
         label("Fila",18,true);
         Song cur=PlayService.current();
-        if(cur!=null) muted("Tocando "+cur.title,12);
+        if(cur!=null) artistRow(cur.title,"Tocando agora • "+cur.artist,cur.artUrl(),v -> showPlayer());
         LinearLayout row=new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER);
         row.addView(iconBtn("🔀",52,20,PlayService.shuffle,
@@ -976,6 +1311,7 @@ root.setBackgroundColor(Color.BLACK);
         if(!s.isPodcast())
             menuRow("⬇",songFile(s).exists()?"Já baixada ✓":"Baixar","Ouvir offline",v -> download(s));
         menuRow("☰","Fila","Ver o que vem depois",v -> showQueue());
+        if(!s.isPodcast()) menuRow("🎵","Letra","Letra da música",v -> showLyrics());
         menuRow("🔀","Aleatório: "+(PlayService.shuffle?"ligado":"desligado"),
             "Mistura a fila",v -> { toggleShuffle(); showPlayerMenu(); });
         menuRow("🔁","Repetir: "+repeatLabel(),

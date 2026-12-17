@@ -10,6 +10,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -51,6 +53,7 @@ public class PlayService extends Service {
     static final String ACT_REPEAT = "juplay.wear.REPEAT";
     static final String ACT_TIMER = "juplay.wear.TIMER";
     static final String ACT_JUMP = "juplay.wear.JUMP";
+    static final String ACT_SEEK = "juplay.wear.SEEK";
 
     interface Listener { void onState(String status); }
 
@@ -75,7 +78,13 @@ public class PlayService extends Service {
     private int hostIdx = 0;
     private boolean noisyRegistered = false;
     private int generation = 0;
+    private Bitmap largeArt; private String largeArtUrl="", largeArtTried="";
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable tickRunnable = new Runnable(){
+        @Override public void run(){
+            notifyUi();
+            handler.postDelayed(this,1000);
+        }};
     private final Runnable sleepRunnable = () -> {
         sleepEndsAt = 0;
         pause();
@@ -94,6 +103,14 @@ public class PlayService extends Service {
         }
     };
 
+    static long position(){
+        try{ return instance!=null&&instance.player!=null?Math.max(0,instance.player.getCurrentPosition()):0; }
+        catch(Exception e){ return 0; }
+    }
+    static long duration(){
+        try{ return instance!=null&&instance.player!=null?Math.max(0,instance.player.getDuration()):0; }
+        catch(Exception e){ return 0; }
+    }
     static boolean isPlaying() {
         return instance != null && instance.player != null && instance.player.isPlaying();
     }
@@ -124,8 +141,12 @@ public class PlayService extends Service {
             @Override public void onSkipToNext() { next(); }
             @Override public void onSkipToPrevious() { prev(); }
             @Override public void onStop() { stopAll(); }
+            @Override public void onSeekTo(long pos) {
+                if (player != null) { player.seekTo(Math.max(0,pos)); refresh(); }
+            }
         });
         session.setActive(true);
+        handler.postDelayed(tickRunnable,1000);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -135,12 +156,16 @@ public class PlayService extends Service {
             String[] titles = intent.getStringArrayExtra("titles");
             String[] artists = intent.getStringArrayExtra("artists");
             String[] urls = intent.getStringArrayExtra("urls");
+            String[] arts = intent.getStringArrayExtra("arts");
+            String[] albums = intent.getStringArrayExtra("albums");
             if (ids != null && titles != null) {
                 queue = new ArrayList<>();
                 for (int i = 0; i < ids.length; i++) {
                     queue.add(new MainActivity.Song(ids[i], titles[i],
                         artists != null && i < artists.length ? artists[i] : "",
-                        urls != null && i < urls.length ? urls[i] : ""));
+                        urls != null && i < urls.length ? urls[i] : "",
+                        arts != null && i < arts.length ? arts[i] : "",
+                        albums != null && i < albums.length ? albums[i] : ""));
                 }
                 idx = Math.max(0, Math.min(intent.getIntExtra("idx", 0), queue.size() - 1));
             }
@@ -194,6 +219,9 @@ public class PlayService extends Service {
             startForegroundNow();
             int pos = intent.getIntExtra("idx", -1);
             if (pos >= 0 && pos < queue.size()) { idx = pos; hostIdx = 0; startPlayback(); }
+        } else if (ACT_SEEK.equals(act)) {
+            startForegroundNow();
+            if(player!=null){ player.seekTo(Math.max(0,intent.getLongExtra("pos",0))); refresh(); }
         } else if (ACT_STOP.equals(act)) {
             stopAll();
             return START_NOT_STICKY;
@@ -227,7 +255,10 @@ public class PlayService extends Service {
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent openPi = PendingIntent.getActivity(this, 0, open,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        Notification.Builder b = new Notification.Builder(this, "juplay_wear")
+        Notification.Builder b = new Notification.Builder(this, "juplay_wear");
+        Bitmap artBmp=artBitmap(s);
+        if(artBmp!=null) b.setLargeIcon(artBmp);
+        b
             .setContentTitle(s != null ? s.title : "Ju Play")
             .setContentText(s != null && !s.artist.isEmpty() ? s.artist : "Ju Play by Jardel")
             .setSmallIcon(android.R.drawable.ic_media_play)
@@ -251,18 +282,50 @@ public class PlayService extends Service {
         return b.build();
     }
 
+    private Bitmap artBitmap(MainActivity.Song s){
+        if(s==null) return null;
+        String url=s.artUrl();
+        if(url==null||url.isEmpty()) return null;
+        if(url.equals(largeArtUrl)&&largeArt!=null) return largeArt;
+        File f=new File(new File(getCacheDir(),"encartes"),Math.abs(url.hashCode())+".jpg");
+        if(f.exists()&&f.length()>1000){
+            Bitmap bmp=BitmapFactory.decodeFile(f.getAbsolutePath());
+            if(bmp!=null){ largeArt=bmp; largeArtUrl=url; return bmp; }
+        }
+        if(url.equals(largeArtTried)) return null;
+        largeArtTried=url;
+        final String wanted=url;
+        new Thread(() -> {
+            try{
+                java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(wanted).openConnection();
+                c.setConnectTimeout(8000); c.setReadTimeout(12000);
+                try(java.io.InputStream in=c.getInputStream()){
+                    Bitmap bmp=BitmapFactory.decodeStream(in);
+                    if(bmp!=null) handler.post(() -> {
+                        MainActivity.Song cur=current();
+                        if(cur!=null&&wanted.equals(cur.artUrl())){
+                            largeArt=bmp; largeArtUrl=wanted; refresh();
+                        }});
+                }
+            }catch(Exception ignored){}
+        }).start();
+        return null;
+    }
     private void refresh() {
         MainActivity.Song s = current();
         if (session != null) {
             session.setMetadata(new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, s != null ? s.title : "Ju Play")
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, s != null ? s.artist : "")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, s != null ? s.album : "")
+                .putString(MediaMetadata.METADATA_KEY_ART_URI, s != null ? s.artUrl() : "")
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, duration())
                 .build());
             long pos = 0;
             try { if (player != null) pos = player.getCurrentPosition(); } catch (Exception ignored) {}
             session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
-                    | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
+                    | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SEEK_TO | PlaybackState.ACTION_SKIP_TO_NEXT
                     | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_STOP)
                 .setState(isPlaying() ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED,
                     pos, isPlaying() ? 1f : 0f)
@@ -495,6 +558,7 @@ public class PlayService extends Service {
     }
 
     @Override public void onDestroy() {
+handler.removeCallbacks(tickRunnable);
         if (noisyRegistered) { try { unregisterReceiver(noisy); } catch (Exception ignored) {} }
         if (player != null) { player.release(); player = null; }
         if (session != null) { session.setActive(false); session.release(); }
