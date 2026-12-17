@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+ <style name="WearTheme" parent="android:Theme.Material.NoActionBar">
+  <item name="android:windowBackground">#160a24</item>
+  <item name="android:colorAccent">#ff5e8a</item>
+ </style>
+</resources>
