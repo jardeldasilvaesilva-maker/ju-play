@@ -1,8 +1,8 @@
 {
-  "version": "juplay-54",
+  "version": "juplay-55",
   "date": "2026-12-17",
   "notes": [
-    "Agora o Ju Play é completo: aba Rádios com rádios por estado e cidade, e aba Podcasts para buscar e ouvir episódios.",
-    "Cada aba só carrega quando você abre, para a música continuar rápida."
+    "Rádio FC FM 96.5 de Codó/MA em destaque na aba Rádios.",
+    "Player de rádio mais firme para conectar e tocar."
   ]
 }

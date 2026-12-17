@@ -343,7 +343,7 @@ body.kb-open #toast{bottom:18px}
 .onlineDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
 #sheet.panelSheet{max-height:82vh;overflow:auto}
 
-/* juplay-54: radios + podcasts, lazy, mesma cara */
+/* juplay-55: radios + podcasts, lazy, mesma cara */
 nav button{font-size:11px}
 .rpChips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .rpChips button{flex:none;padding:9px 14px;border-radius:999px;background:#2a1447;color:#e9dcff;border:1px solid #4a2a75;font-weight:700}
@@ -361,7 +361,7 @@ nav button{font-size:11px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-54</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-55</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -419,7 +419,7 @@ nav button{font-size:11px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-54';
+const VERSION='juplay-55';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -966,7 +966,7 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
   db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
-const audio=$('audio');let extMode=null; /* juplay-54 radio/podcast no mesmo player */
+const audio=$('audio');let extMode=null; /* juplay-55 radio/podcast no mesmo player */
 const warmed=new Set();
 /* Buffer adiantado de verdade (pedido do Jardel): a música já vem carregada
    para a memória antes do toque, então ao abrir/tocar ela já está ~100%.
@@ -1255,7 +1255,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Agora o Ju Play é completo: aba Rádios com rádios por estado e cidade, e aba Podcasts para buscar e ouvir episódios.","Cada aba só carrega quando você abre, para a música continuar rápida."];
+const WHATS_NEW=["Rádio FC FM 96.5 de Codó/MA em destaque na aba Rádios.","Player de rádio mais firme para conectar e tocar."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -2320,7 +2320,7 @@ let headerPress=null;const hdr=$('appHeader');
 hdr.addEventListener('pointerdown',()=>{headerPress=setTimeout(openPanel,900)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>hdr.addEventListener(ev,()=>clearTimeout(headerPress)));
 
-/* ===== juplay-54: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
+/* ===== juplay-55: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
 function extPlay(o){extMode=o;clearTimeout(streamTimer);
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  audio.src=o.url;audio.playbackRate=o.rate||1;
@@ -2354,13 +2354,18 @@ let radiosInit=false,radioShown=[],radioCurrent=null,radioRetries=0;
 const RADIO_API='https://de1.api.radio-browser.info/json';
 const RADIO_GENRES=[['Sertanejo','sertanejo'],['Pagode','pagode'],['Forró','forro'],['Gospel','gospel'],['Pop','pop'],['Rock','rock'],['Notícias','news'],['MPB','mpb'],['Axé','axe'],['Samba','samba']];
 const RADIO_STATES=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
-const RADIO_FALLBACK=[{name:'Jovem Pan 100.9',url_resolved:'https://streaming.jovempanfm.com.br/jovempan',state:'São Paulo',tags:'noticias,pop'},{name:'Mix 106.3',url_resolved:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SPAAC.aac',state:'São Paulo',tags:'pop'}];
+const RADIO_FEATURED={name:'⭐ Rádio FC FM 96.5',url_resolved:'https://9956.brasilstream.com.br/stream',state:'Codó/MA',tags:'Codó,Maranhão,pop,notícias,variedades,destaque',codec:'AAC',bitrate:128,featured:true};
+const RADIO_FALLBACK=[RADIO_FEATURED,{name:'Jovem Pan 100.9',url_resolved:'https://streaming.jovempanfm.com.br/jovempan',state:'São Paulo',tags:'noticias,pop'},{name:'Mix 106.3',url_resolved:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SPAAC.aac',state:'São Paulo',tags:'pop'}];
 const NOT_CITY=new Set(['pop','rock','news','music','musica','radio','fm','am','brasil','brazil','sertanejo','pagode','forro','gospel','mpb','axe','samba','jazz','talk','esporte','noticias','hits','live','online','web','variedades','dance','country','classicos','oldies']);
 let radioFavs=rpLoad('juplay_radio_favs',[]),radioRecents=rpLoad('juplay_radio_recents',[]);
 const radioKey=s=>(s.url_resolved||s.url||'')+'|'+s.name;
 const radioIsFav=s=>radioFavs.some(f=>radioKey(f)===radioKey(s));
 async function fetchStations(path,max){const r=await fetch(RADIO_API+path);if(!r.ok)throw 0;
- const list=await r.json();return list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).slice(0,max||40)}
+ const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
+  return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
+ return list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a)).slice(0,max||40)}
+const withRadioFeatured=list=>[RADIO_FEATURED,...list.filter(s=>radioKey(s)!==radioKey(RADIO_FEATURED)&&!/9956\.brasilstream/.test(s.url_resolved||''))];
+const radioStreamUrl=u=>u&&u.startsWith('http://')?'https://'+u.slice(7):u; /* mixed content */
 function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'&&!audio.paused;
  return '<div class="rpRow"><div class="rpCover">'+(s.favicon?'<img loading="lazy" src="'+escHtml(s.favicon)+'" alt="" onerror="this.remove()">':rpIni(s.name))+'</div>'
  +'<div class="grow"><div class="t">'+escHtml(s.name)+'</div><div class="small">'+escHtml([s.state,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' • '))+'</div>'
@@ -2377,8 +2382,8 @@ function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;
   renderRadioList(title,list,empty,backLabel,backFn)})}
 function playRadio(s){radioCurrent=s;radioRetries=0;
  radioRecents=[s,...radioRecents.filter(r=>radioKey(r)!==radioKey(s))].slice(0,20);rpSave('juplay_radio_recents',radioRecents);
- extPlay({kind:'radio',title:s.name,artist:'📻 Rádio ao vivo'+(s.state?' • '+s.state:''),cover:s.favicon||'',url:s.url_resolved||s.url,
-  onError:()=>{if(radioRetries<2){radioRetries++;setTimeout(()=>{if(extMode&&extMode.kind==='radio'){audio.src=s.url_resolved||s.url;audio.play().catch(()=>{})}},1500)}
+ extPlay({kind:'radio',title:s.name,artist:'📻 Rádio ao vivo'+(s.state?' • '+s.state:''),cover:s.favicon||'',url:radioStreamUrl(s.url_resolved||s.url),
+  onError:()=>{if(radioRetries<2){radioRetries++;setTimeout(()=>{if(extMode&&extMode.kind==='radio'){audio.src=radioStreamUrl(s.url_resolved||s.url);audio.play().catch(()=>{})}},1500)}
    else{toast('Esta rádio não respondeu. Tente outra.');$('play').textContent='▶'}}});
  document.querySelectorAll('[data-rplay]').forEach(b=>b.textContent=b.dataset.rplay===radioKey(s)?'⏸':'▶')}
 function toggleRadio(s){if(radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'){extToggle();
@@ -2398,7 +2403,7 @@ function renderRadioStates(){$('radioMain').innerHTML='<h3>Estados</h3><p class=
  +RADIO_STATES.map(s=>'<button data-rstate="'+s[0]+'" data-rname="'+escHtml(s[1])+'">'+s[0]+'<small>'+escHtml(s[1])+'</small></button>').join('')+'</div>';
  document.querySelectorAll('[data-rstate]').forEach(b=>b.onclick=()=>openRadioState(b.dataset.rstate,b.dataset.rname))}
 async function openRadioState(uf,name){$('radioMain').innerHTML='<p class="small">Buscando rádios de '+escHtml(name)+'…</p>';
- try{const list=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(name)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);
+ try{let list=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(name)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);if(uf==='MA')list=withRadioFeatured(list);
   renderRadioCities(uf,name,list)}
  catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
 function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
@@ -2418,7 +2423,7 @@ function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
  $('cityGo').onclick=go;$('cityQ').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 async function radioTab(tab){
  try{
-  if(tab==='top')renderRadioList('Mais ouvidas do Brasil',await fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true'));
+  if(tab==='top')renderRadioList('⭐ Destaque de Codó + Mais ouvidas',withRadioFeatured(await fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true')));
   else if(tab==='genres'){$('radioMain').innerHTML='<h3>Gêneros</h3><div class="rpGrid">'
    +RADIO_GENRES.map(g=>'<button data-rgenre="'+g[1]+'" data-rlabel="'+g[0]+'">'+g[0]+'</button>').join('')+'</div>';
    document.querySelectorAll('[data-rgenre]').forEach(b=>b.onclick=async()=>{$('radioMain').innerHTML='<p class="small">Carregando…</p>';
@@ -2434,7 +2439,7 @@ async function radioSearch(){const q=$('radioQ').value.trim();if(!q)return;
  try{let list=await fetchStations('/stations/byname/'+encodeURIComponent(q)+'?limit=40&order=clickcount&reverse=true&hidebroken=true');
   if(list.length<5){const by=await fetchStations('/stations/search?state='+encodeURIComponent(q)+'&country=Brazil&limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>[]);
    const seen=new Set(list.map(radioKey));by.forEach(s=>{if(!seen.has(radioKey(s)))list.push(s)})}
-  renderRadioList('Resultados para “'+q+'”',list.slice(0,40))}
+  if(/fc|codo|codó/i.test(q))list=withRadioFeatured(list);renderRadioList('Resultados para “'+q+'”',list.slice(0,40))}
  catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
 function initRadiosTab(){if(radiosInit)return;radiosInit=true;
  const chips=[['top','Mais ouvidas'],['genres','Gêneros'],['states','📍 Estados'],['fav','♥ Favoritas'],['recent','Recentes']];
