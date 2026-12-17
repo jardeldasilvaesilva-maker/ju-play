@@ -6,13 +6,13 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.media.AudioAttributes;
-import android.media.MediaPlayer;
+import android.media.AudioManager;
 import android.os.Bundle;
-import android.os.PowerManager;
 import android.speech.RecognizerIntent;
 import android.view.Gravity;
+import android.text.TextUtils;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -50,27 +50,57 @@ public class MainActivity extends Activity {
     static class Song { String id, title, artist; Song(String i,String t,String a){id=i;title=t;artist=a;} }
 
     LinearLayout root;
-    TextView status, nowTitle;
+    TextView status, nowTitle, volumeLabel;
     Button playBtn;
-    MediaPlayer player;
+    AudioManager audio;
     List<Song> queue = new ArrayList<>();
-    int idx = -1, hostIdx = 0;
+    int idx = -1;
     SharedPreferences prefs;
+    Presenca presenca;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("juplay_wear", MODE_PRIVATE);
+        presenca = new Presenca(this);
+        audio = getSystemService(AudioManager.class);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        if (android.os.Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 9);
+        }
+        // Tela acompanha o servico (notificacao/fone podem pausar, trocar de faixa).
+        PlayService.listener = st -> runOnUiThread(() -> {
+            syncFromService();
+            if (status != null) status.setText(PlayService.status);
+            updatePlayBtn();
+            MainActivity.Song cur = PlayService.current();
+            if (nowTitle != null && cur != null) nowTitle.setText(cur.title);
+        });
         showHome();
     }
 
+    int dp(int v){ return Math.round(v * getResources().getDisplayMetrics().density); }
+    GradientDrawable grad(int[] colors, int radius){
+        GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors);
+        g.setCornerRadius(dp(radius)); return g;
+    }
+    GradientDrawable cardBg(){
+        GradientDrawable g=new GradientDrawable();
+        g.setColor(Color.parseColor("#241239")); g.setCornerRadius(dp(22));
+        g.setStroke(dp(1), Color.parseColor("#4a2a7a")); return g;
+    }
     LinearLayout screen() {
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
+        sv.setScrollbarFadingEnabled(true);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(48, 40, 48, 56);
-        root.setBackgroundColor(Color.parseColor("#160a24"));
+        root.setPadding(dp(34), dp(26), dp(34), dp(44));
+        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+            new int[]{Color.parseColor("#2a1052"), Color.parseColor("#160a24"), Color.parseColor("#0d0618")});
+        root.setBackground(bg);
         sv.addView(root);
         setContentView(sv);
         return root;
@@ -80,38 +110,135 @@ public class MainActivity extends Activity {
         t.setText(s); t.setTextSize(sp); t.setTextColor(Color.WHITE);
         t.setGravity(Gravity.CENTER);
         if (bold) t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(8, 10, 8, 10);
+        t.setPadding(dp(6), dp(5), dp(6), dp(5));
         root.addView(t);
         return t;
     }
+    TextView muted(String s,int sp){
+        TextView t=label(s,sp,false); t.setTextColor(Color.parseColor("#cbb8e8")); return t;
+    }
+    void logoHeader(){
+        TextView logo=new TextView(this);
+        logo.setText("JU"); logo.setTextSize(26); logo.setTextColor(Color.WHITE);
+        logo.setTypeface(Typeface.DEFAULT_BOLD); logo.setGravity(Gravity.CENTER);
+        GradientDrawable g=grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999);
+        g.setShape(GradientDrawable.OVAL); logo.setBackground(g);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(72),dp(72));
+        lp.setMargins(0,dp(4),0,dp(6)); logo.setLayoutParams(lp); root.addView(logo);
+        label("Ju Play",26,true);
+        TextView by=muted("by Jardel",13); by.setPadding(0,0,0,dp(10));
+    }
     Button btn(String s, View.OnClickListener l) {
         Button b = new Button(this);
-        b.setText(s); b.setTextSize(15); b.setTextColor(Color.WHITE);
-        b.setAllCaps(false);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-            new int[]{Color.parseColor("#7b2ff7"), Color.parseColor("#ff5e8a"), Color.parseColor("#ff9a3d")});
-        g.setCornerRadius(60);
-        b.setBackground(g);
+        b.setText(s); b.setTextSize(16); b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT_BOLD); b.setAllCaps(false);
+        b.setBackground(grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 7, 0, 7);
-        b.setLayoutParams(lp);
-        b.setOnClickListener(l);
-        root.addView(b);
-        return b;
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        lp.setMargins(0, dp(6), 0, dp(6));
+        b.setLayoutParams(lp); b.setOnClickListener(l); root.addView(b); return b;
+    }
+    Button btnDark(String s, View.OnClickListener l){
+        Button b=new Button(this); b.setText(s); b.setTextSize(15);
+        b.setTextColor(Color.WHITE); b.setAllCaps(false); b.setBackground(cardBg());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
+        lp.setMargins(0,dp(5),0,dp(5)); b.setLayoutParams(lp);
+        b.setOnClickListener(l); root.addView(b); return b;
+    }
+    // Linha de menu: icone circular + titulo + subtitulo, alvo grande de toque.
+    void menuRow(String icon,String title,String sub,View.OnClickListener l){
+        LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL); row.setBackground(cardBg());
+        row.setPadding(dp(12),dp(10),dp(12),dp(10));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
+        TextView ic=new TextView(this); ic.setText(icon); ic.setTextSize(20);
+        ic.setGravity(Gravity.CENTER);
+        GradientDrawable g=grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a")},999);
+        g.setShape(GradientDrawable.OVAL); ic.setBackground(g);
+        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48))); row.addView(ic);
+        LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(12),0,0,0);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        TextView t=new TextView(this); t.setText(title); t.setTextSize(16);
+        t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); texts.addView(t);
+        TextView st=new TextView(this); st.setText(sub); st.setTextSize(12);
+        st.setTextColor(Color.parseColor("#cbb8e8")); texts.addView(st);
+        row.addView(texts);
+        TextView chev=new TextView(this); chev.setText("›"); chev.setTextSize(24);
+        chev.setTextColor(Color.parseColor("#ff9a3d")); row.addView(chev);
+        row.setOnClickListener(l); root.addView(row);
+    }
+    String initials(String title){
+        if(title==null||title.trim().isEmpty()) return "♪";
+        String[] w=title.trim().split("\\s+");
+        String a=w[0].substring(0,1).toUpperCase();
+        return w.length>1 ? a+w[1].substring(0,1).toUpperCase() : a;
+    }
+    int[] coverColors(String seed){
+        int[][] palettes={
+            {Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a")},
+            {Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},
+            {Color.parseColor("#5b2ee5"),Color.parseColor("#00b4db")},
+            {Color.parseColor("#f857a6"),Color.parseColor("#ff5858")},
+            {Color.parseColor("#8e2de2"),Color.parseColor("#ff6a00")},
+            {Color.parseColor("#11998e"),Color.parseColor("#38ef7d")}};
+        int h=seed==null?0:Math.abs(seed.hashCode());
+        return palettes[h%palettes.length];
+    }
+    TextView cover(String title,int sizeDp){
+        TextView c=new TextView(this); c.setText(initials(title));
+        c.setTextSize(sizeDp>=90?30:16); c.setTextColor(Color.WHITE);
+        c.setTypeface(Typeface.DEFAULT_BOLD); c.setGravity(Gravity.CENTER);
+        GradientDrawable g=grad(coverColors(title),999); g.setShape(GradientDrawable.OVAL);
+        c.setBackground(g);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
+        lp.setMargins(0,dp(6),0,dp(6)); c.setLayoutParams(lp); return c;
+    }
+    // Cartao de musica: capa circular, titulo (2 linhas), artista, play.
+    void songRow(Song s, View.OnClickListener l){
+        LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL); row.setBackground(cardBg());
+        row.setPadding(dp(10),dp(9),dp(10),dp(9));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
+        row.addView(cover(s.title,52));
+        LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(dp(11),0,dp(6),0);
+        texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        TextView t=new TextView(this); t.setText(s.title); t.setTextSize(15);
+        t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); texts.addView(t);
+        String sub=(s.artist==null?"":s.artist)+(songFile(s).exists()?"  ✓ baixada":"");
+        if(!sub.trim().isEmpty()){
+            TextView st=new TextView(this); st.setText(sub); st.setTextSize(12);
+            st.setTextColor(Color.parseColor("#cbb8e8"));
+            st.setMaxLines(1); st.setEllipsize(TextUtils.TruncateAt.END); texts.addView(st);
+        }
+        row.addView(texts);
+        TextView play=new TextView(this); play.setText("▶"); play.setTextSize(18);
+        play.setTextColor(Color.WHITE); play.setGravity(Gravity.CENTER);
+        GradientDrawable g=grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999);
+        g.setShape(GradientDrawable.OVAL); play.setBackground(g);
+        play.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44))); row.addView(play);
+        row.setOnClickListener(l); root.addView(row);
     }
     void toast(String s){ Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
 
     void showHome() {
         screen();
-        label("🎧 Ju Play", 24, true);
-        label("by Jardel", 13, false);
-        btn("🔍 Buscar", v -> showSearch());
-        btn("🎤 Buscar por voz", v -> voiceSearch());
-        btn("🎵 Gêneros e artistas", v -> showPresets());
-        btn("⬇ Baixadas (offline)", v -> showSaved(false));
-        btn("❤️ Favoritas", v -> showSaved(true));
-        if (idx >= 0 && idx < queue.size()) btn("▶ Tocando agora", v -> showPlayer());
+        logoHeader();
+        syncFromService();
+        if (PlayService.current() != null)
+            menuRow("▶","Tocando agora",PlayService.current().title,v -> showPlayer());
+        btn("🔍  Buscar música", v -> showSearch());
+        menuRow("🎤","Buscar por voz","Fale o artista ou a música",v -> voiceSearch());
+        menuRow("🎵","Gêneros e artistas","Pagode, forró, sertanejo…",v -> showPresets());
+        menuRow("⬇","Baixadas","Toca sem internet",v -> showSaved(false));
+        menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
     }
 
     void showSearch() {
@@ -121,10 +248,14 @@ public class MainActivity extends Activity {
         e.setHint("Nome da música ou artista");
         e.setTextColor(Color.WHITE); e.setHintTextColor(Color.LTGRAY);
         e.setSingleLine(true);
+        e.setBackground(cardBg()); e.setPadding(dp(18),dp(14),dp(18),dp(14));
+        LinearLayout.LayoutParams elp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        elp.setMargins(0,dp(8),0,dp(8)); e.setLayoutParams(elp);
         root.addView(e);
         btn("Buscar", v -> { String q = e.getText().toString().trim(); if (!q.isEmpty()) search(q); });
-        btn("🎤 Por voz", v -> voiceSearch());
-        btn("← Voltar", v -> showHome());
+        menuRow("🎤","Buscar por voz","Fale o artista ou a música",v -> voiceSearch());
+        btnDark("← Voltar", v -> showHome());
     }
 
     void voiceSearch() {
@@ -147,8 +278,26 @@ public class MainActivity extends Activity {
     void showPresets() {
         screen();
         label("Gêneros e artistas", 20, true);
-        for (String[] p : PRESETS) btn(p[0], v -> search(p[1]));
-        btn("← Voltar", v -> showHome());
+        muted("Toque e ouça agora",13);
+        for (int i = 0; i < PRESETS.length; i += 2) {
+            LinearLayout row=new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            for (int j = i; j < Math.min(i+2, PRESETS.length); j++) {
+                final String[] p = PRESETS[j];
+                Button b=new Button(this); b.setText(p[0]); b.setTextSize(14);
+                b.setTextColor(Color.WHITE); b.setTypeface(Typeface.DEFAULT_BOLD);
+                b.setAllCaps(false); b.setMaxLines(2);
+                b.setBackground(grad(coverColors(p[0]),22));
+                LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(62),1f);
+                lp.setMargins(dp(4),dp(4),dp(4),dp(4)); b.setLayoutParams(lp);
+                b.setOnClickListener(v -> search(p[1]));
+                row.addView(b);
+            }
+            root.addView(row);
+        }
+        btnDark("← Voltar", v -> showHome());
     }
 
     String httpGet(String url) throws Exception {
@@ -191,9 +340,9 @@ public class MainActivity extends Activity {
         for (int i = 0; i < songs.size(); i++) {
             final int pos = i;
             Song s = songs.get(i);
-            btn("▶ " + s.title, v -> { queue = songs; idx = pos; playCurrent(); });
+            songRow(s, v -> { queue = songs; idx = pos; playCurrent(); });
         }
-        btn("← Voltar", v -> showHome());
+        btnDark("← Voltar", v -> showHome());
     }
 
     // ---------- saved: favorites + downloads ----------
@@ -229,71 +378,134 @@ public class MainActivity extends Activity {
         if (songs.isEmpty()) label(fav ? "Nenhuma favorita ainda" : "Nada baixado ainda", 15, false);
         for (int i = 0; i < songs.size(); i++) {
             final int pos = i;
-            btn("▶ " + songs.get(i).title, v -> { queue = songs; idx = pos; playCurrent(); });
+            songRow(songs.get(i), v -> { queue = songs; idx = pos; playCurrent(); });
         }
-        btn("← Voltar", v -> showHome());
+        btnDark("← Voltar", v -> showHome());
     }
 
-    // ---------- player ----------
+    // ---------- player (musica mora no PlayService: segundo plano de verdade) ----------
     String streamUrl(Song s, int host) {
         return HOSTS[host] + "/latest_version?id=" + s.id + "&itag=140&local=true";
     }
+    void syncFromService() {
+        if (!PlayService.queue.isEmpty()) { queue = PlayService.queue; idx = PlayService.idx; }
+    }
+    void sendService(String act) {
+        Intent i = new Intent(this, PlayService.class).setAction(act);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+        else startService(i);
+    }
     void playCurrent() {
         if (idx < 0 || idx >= queue.size()) return;
-        hostIdx = 0;
-        startPlayback();
+        int n = queue.size();
+        String[] ids = new String[n], titles = new String[n], artists = new String[n];
+        for (int i = 0; i < n; i++) {
+            ids[i] = queue.get(i).id; titles[i] = queue.get(i).title; artists[i] = queue.get(i).artist;
+        }
+        Intent i = new Intent(this, PlayService.class).setAction(PlayService.ACT_PLAY_QUEUE)
+            .putExtra("ids", ids).putExtra("titles", titles).putExtra("artists", artists)
+            .putExtra("idx", idx);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i);
+        else startService(i);
         showPlayer();
     }
-    void startPlayback() {
-        Song s = queue.get(idx);
-        try {
-            if (player != null) { player.release(); }
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-            player.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            File f = songFile(s);
-            if (f.exists() && f.length() > 10000) player.setDataSource(f.getAbsolutePath());
-            else player.setDataSource(streamUrl(s, hostIdx));
-            player.setOnPreparedListener(mp -> { mp.start(); updatePlayBtn(); setStatus("Tocando"); });
-            player.setOnCompletionListener(mp -> next());
-            player.setOnErrorListener((mp, what, extra) -> { tryNextHost(); return true; });
-            setStatus("Carregando…");
-            player.prepareAsync();
-            startService(new Intent(this, PlayService.class).putExtra("title", s.title));
-        } catch (Exception e) { tryNextHost(); }
-    }
-    void tryNextHost() {
-        Song s = (idx >= 0 && idx < queue.size()) ? queue.get(idx) : null;
-        if (s == null || songFile(s).exists()) { setStatus("Não deu pra tocar. Tente de novo."); return; }
-        if (hostIdx >= HOSTS.length - 1) { setStatus("Demorou. Baixe pra ouvir offline."); return; }
-        hostIdx++;
-        setStatus("Carregando… caminho mais rápido");
-        startPlayback();
-    }
     void setStatus(String s){ if (status != null) runOnUiThread(() -> status.setText(s)); }
-    void updatePlayBtn(){ if (playBtn != null && player != null) playBtn.setText(player.isPlaying() ? "⏸ Pausar" : "▶ Tocar"); }
-    void next(){ if (idx + 1 < queue.size()) { idx++; playCurrent(); } }
-    void prev(){ if (idx > 0) { idx--; playCurrent(); } }
+    void updatePlayBtn(){
+        if (playBtn != null) playBtn.setText(PlayService.isPlaying() ? "⏸" : "▶");
+    }
+    void next(){ sendService(PlayService.ACT_NEXT); }
+    void prev(){ sendService(PlayService.ACT_PREV); }
 
+    // Volume do sistema (STREAM_MUSIC): vale pro alto-falante e pro fone conectado.
+    int volumePercent() {
+        if (audio == null) return 0;
+        int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int cur = audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        return max <= 0 ? 0 : Math.round(cur * 100f / max);
+    }
+    void changeVolume(int direction) {
+        if (audio == null) return;
+        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, direction, 0);
+        updateVolumeLabel();
+    }
+    void updateVolumeLabel() {
+        if (volumeLabel != null) volumeLabel.setText("🔊 " + volumePercent() + "%");
+    }
+    Button volumeBtn(String text, int direction) {
+        Button b = new Button(this);
+        b.setText(text); b.setTextSize(22); b.setTextColor(Color.WHITE);
+        b.setAllCaps(false);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{Color.parseColor("#7b2ff7"), Color.parseColor("#ff5e8a")});
+        g.setCornerRadius(60);
+        b.setBackground(g);
+        int h = Math.round(56 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, h, 1f);
+        lp.setMargins(6, 7, 6, 7);
+        b.setLayoutParams(lp);
+        b.setOnClickListener(v -> changeVolume(direction));
+        return b;
+    }
+    void addVolumeRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        row.addView(volumeBtn("−", AudioManager.ADJUST_LOWER));
+        volumeLabel = new TextView(this);
+        volumeLabel.setTextSize(16); volumeLabel.setTextColor(Color.WHITE);
+        volumeLabel.setTypeface(Typeface.DEFAULT_BOLD);
+        volumeLabel.setGravity(Gravity.CENTER);
+        volumeLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
+            LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f));
+        row.addView(volumeLabel);
+        row.addView(volumeBtn("+", AudioManager.ADJUST_RAISE));
+        root.addView(row);
+        updateVolumeLabel();
+    }
+
+    Button circleBtn(String text,int sizeDp,boolean primary,View.OnClickListener l){
+        Button b=new Button(this); b.setText(text);
+        b.setTextSize(primary?26:20); b.setTextColor(Color.WHITE);
+        b.setTypeface(Typeface.DEFAULT_BOLD); b.setAllCaps(false);
+        GradientDrawable g=primary
+            ? grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999)
+            : cardBg();
+        g.setShape(GradientDrawable.OVAL); b.setBackground(g);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
+        lp.setMargins(dp(6),dp(6),dp(6),dp(6)); b.setLayoutParams(lp);
+        b.setOnClickListener(l); return b;
+    }
     void showPlayer() {
+        syncFromService();
         if (idx < 0 || idx >= queue.size()) { showHome(); return; }
         Song s = queue.get(idx);
         screen();
-        nowTitle = label(s.title, 17, true);
-        label(s.artist, 13, false);
-        status = label(player != null && player.isPlaying() ? "Tocando" : "Carregando…", 13, false);
-        btn("⏮ Anterior", v -> prev());
-        playBtn = btn(player != null && player.isPlaying() ? "⏸ Pausar" : "▶ Tocar", v -> {
-            if (player == null) { playCurrent(); return; }
-            if (player.isPlaying()) player.pause(); else player.start();
-            updatePlayBtn();
+        root.addView(cover(s.title,104));
+        nowTitle = label(s.title, 18, true);
+        nowTitle.setMaxLines(2); nowTitle.setEllipsize(TextUtils.TruncateAt.END);
+        if (s.artist != null && !s.artist.isEmpty()) muted(s.artist, 13);
+        status = muted(PlayService.status.isEmpty()
+            ? (PlayService.isPlaying() ? "▶ Tocando" : "Carregando…") : PlayService.status, 13);
+        LinearLayout controls=new LinearLayout(this);
+        controls.setOrientation(LinearLayout.HORIZONTAL);
+        controls.setGravity(Gravity.CENTER);
+        controls.addView(circleBtn("⏮",58,false,v -> prev()));
+        playBtn = circleBtn(PlayService.isPlaying() ? "⏸" : "▶",76,true,v -> {
+            if (PlayService.instance == null) playCurrent();
+            else sendService(PlayService.ACT_TOGGLE);
         });
-        btn("⏭ Próxima", v -> next());
-        btn("❤️ Favoritar", v -> { saveSong("favs", s); toast("Favoritada ❤️"); });
-        btn(songFile(s).exists() ? "✓ Baixada (offline)" : "⬇ Baixar no relógio", v -> download(s));
-        btn("⌂ Início", v -> showHome());
+        controls.addView(playBtn);
+        controls.addView(circleBtn("⏭",58,false,v -> next()));
+        root.addView(controls);
+        label("Volume", 13, true);
+        addVolumeRow();
+        LinearLayout actions=new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
+        actions.addView(circleBtn("❤️",56,false,v -> { saveSong("favs", s); toast("Favoritada ❤️"); }));
+        actions.addView(circleBtn(songFile(s).exists() ? "✓" : "⬇",56,false,v -> download(s)));
+        actions.addView(circleBtn("⌂",56,false,v -> showHome()));
+        root.addView(actions);
+        muted(songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline",12);
     }
 
     void download(Song s) {
@@ -325,8 +537,22 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        if (presenca != null) presenca.start();
+        updateVolumeLabel();
+        updatePlayBtn();
+    }
+
+    @Override protected void onPause() {
+        if (presenca != null) presenca.stop();
+        super.onPause();
+    }
+
     @Override protected void onDestroy() {
-        // Keep playing via foreground service notification; release only when service stopped by user.
+        // Fechar a tela NAO para a musica: quem toca e o PlayService.
+        // Para parar de verdade: botao Fechar na notificacao.
+        if (PlayService.listener != null) PlayService.listener = null;
         super.onDestroy();
     }
 }
