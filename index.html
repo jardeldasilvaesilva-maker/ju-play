@@ -277,7 +277,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
-/* juplay-52: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+/* juplay-53: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
 header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
 h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
 main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
@@ -299,13 +299,13 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
 .homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
 @media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
-/* juplay-52: selo claro de musica ja baixada, sem poluir */
+/* juplay-53: selo claro de musica ja baixada, sem poluir */
 .dlBadge{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 8px;border-radius:999px;background:#123d2b;color:#7dffb2;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
 .dlBadge.hidden{display:none!important}
 button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 .sgCover .dlBadge{position:absolute;left:5px;top:5px;margin:0;padding:2px 6px;font-size:10.5px;box-shadow:0 3px 10px #0008}
 .qrow .dlBadge{margin-left:6px}
-/* juplay-52: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
+/* juplay-53: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
 html{scroll-padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 main{padding-bottom:28px}
@@ -325,7 +325,7 @@ main{padding-bottom:28px}
  .homeBox{margin-top:8px}
 }
 
-/* juplay-52: busca visivel acima do teclado (video do Jardel) */
+/* juplay-53: busca visivel acima do teclado (video do Jardel) */
 nav,#player{transition:transform .18s ease,opacity .18s ease}
 body.kb-open nav,body.kb-open #player{transform:translateY(130%);opacity:0;pointer-events:none}
 body.kb-open{padding-bottom:24px}
@@ -335,7 +335,7 @@ body.kb-open #toast{bottom:18px}
 .searchRow #q{scroll-margin-top:96px}
 #msg,#readyPlaylists,#results{scroll-margin-top:92px}
 
-/* juplay-52: painelzinho do Jardel */
+/* juplay-53: painelzinho do Jardel */
 #panelLink{background:none;color:#b79ad6;font-size:13px;padding:8px 4px;text-decoration:underline}
 .panelStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .panelStats div{background:#180a2b;border:1px solid #3a205c;border-radius:16px;padding:10px;text-align:center}
@@ -345,7 +345,7 @@ body.kb-open #toast{bottom:18px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-52</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-53</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -395,7 +395,7 @@ body.kb-open #toast{bottom:18px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-52';
+const VERSION='juplay-53';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -474,7 +474,7 @@ async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
   if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 const deleteSong=id=>tx('readwrite',st=>st.delete(id));
-/* juplay-52: identificacao de ja baixada em todas as listas */
+/* juplay-53: identificacao de ja baixada em todas as listas */
 let downloadedIds=new Set();
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
@@ -770,7 +770,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q
   if(isLight())loadReady();
  }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;$('results').classList.remove('searching');pumpPhotos()}}}
-/* juplay-52: teclado nao cobre a busca */
+/* juplay-53: teclado nao cobre a busca */
 let kbBlurTimer=null,baseViewportH=window.innerHeight;
 function kbOpen(on){document.body.classList.toggle('kb-open',!!on)}
 function showSearchBar(){kbOpen(true);clearTimeout(kbBlurTimer);
@@ -1229,7 +1229,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Login mais seguro: se uma janela do Google falhar, o app volta sozinho ao jeito anterior que já funcionava.","Painel do Jardel com aviso claro e botão para tentar de novo, sem travar em tela branca.","Suas playlists salvas, busca rápida e selo verde de música já baixada continuam."];
+const WHATS_NEW=["Agora o Jardel consegue ver quantos aparelhos estão usando o Ju Play, mesmo sem login. Quem não entrou com Google aparece só como visitante anônimo, sem nome nem e-mail.","Suas playlists salvas, busca rápida e selo verde de música já baixada continuam."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1540,7 +1540,8 @@ function ytConnectedUI(){
   btn.textContent=isWebViewApp()?'Entrar com Google (aba segura)':'Entrar com Google';
   if(!GOOGLE_CLIENT_ID)ytStatus('Falta só ligar a chave do login (ID do cliente web do Google) para o botão entrar de verdade aqui.');
   else if(isWebViewApp())ytStatus('No APK o Google não deixa logar dentro do app. Toque no botão: abre a aba segura do Chrome aqui dentro, você entra e suas playlists aparecem. Voltar retorna ao Ju Play.');
-  else ytStatus('')}}
+  else ytStatus('')}
+ try{sendPresence(true)}catch(e){}}
 function loadGIS(){
  if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();
  if(ytGisLoading)return ytGisLoading;
@@ -1773,6 +1774,7 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyCVJaylMPxGxkjV_VJGd2DFYZG5tZ4FSbg", authDom
 const ACCESS_ADMINS=['jardelpraieiro@gmail.com','jardeldasilvaesilva@gmail.com'];
 let fbApp=null,fbAuth=null,fbDb=null,fbLoading=null,fbUser=null,fbDoc=null;
 let accessControlOn=false,accessUsers=[],accessUnsub=null,configUnsub=null,docUnsub=null;
+let presenceUsers=[],presenceUnsub=null,presenceError='';
 const isAdmin=()=>!!(fbUser&&fbUser.email&&ACCESS_ADMINS.includes(fbUser.email.toLowerCase()));
 const deviceId=(()=>{let d=localStorage.getItem('juplay_device_id');
  if(!d){d='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
@@ -1785,6 +1787,54 @@ let heartbeatTimer=null;
 function sendHeartbeat(){if(!fbUser||!fbDb||document.hidden)return;
  fbDb.collection('juplay_usuarios').doc(fbUser.uid).update({ultimoSinal:firebase.firestore.FieldValue.serverTimestamp(),ultimoAcesso:firebase.firestore.FieldValue.serverTimestamp(),online:true,aparelhoResumo:deviceSummary()}).catch(()=>{})}
 function startHeartbeat(){clearInterval(heartbeatTimer);sendHeartbeat();heartbeatTimer=setInterval(sendHeartbeat,90000)}
+// ===== Presenca anonima (juplay-53): contar aparelhos mesmo sem login =====
+// ID anonimo estavel por aparelho (localStorage). O sinal vai para
+// juplay_presenca/{uid do Firebase Auth}: anonimo quando nao ha login,
+// conta Google quando ha. Se o provedor anonimo estiver desativado no
+// Firebase, nada quebra e nenhum erro aparece: so nao registra ate ligar.
+const anonId=(()=>{try{let a=localStorage.getItem('juplay_anon_id');
+ if(!a){a='anon-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+  localStorage.setItem('juplay_anon_id',a)}return a}catch(e){return 'anon-'+deviceId}})();
+const loggedFbUser=()=>(fbUser&&!fbUser.isAnonymous)?fbUser:null;
+function presenceOrigin(){if(isWebViewApp())return 'apk-android';
+ const ua=navigator.userAgent||'';
+ if(/iPhone|iPad|iPod/i.test(ua))return 'web-ios-safari';
+ if(/Android/i.test(ua))return 'web-android';
+ return 'web-desktop'}
+const ORIGIN_LABELS={'web-ios-safari':'iPhone/Safari','web-android':'Android/Chrome (site)','apk-android':'Android APK','wear':'Relógio','web-desktop':'Computador'};
+function presenceIdentity(){const u=loggedFbUser();
+ if(u)return{logadoGoogle:true,nome:u.displayName||'',email:(u.email||'').toLowerCase(),foto:u.photoURL||''};
+ const nome=ytAccount.name||ytChannelName||'';
+ if(nome)return{logadoGoogle:true,nome:nome,email:'',foto:ytAccount.photo||''};
+ return{logadoGoogle:false,nome:'',email:'',foto:''}}
+let presenceTimer=null,presenceUid='',presenceDocReady=false,anonTryAt=0;
+async function sendPresence(online){
+ if(!fbUser||!fbDb)return;
+ if(online&&document.hidden)return;
+ try{
+  const ref=fbDb.collection('juplay_presenca').doc(fbUser.uid);
+  const now=firebase.firestore.FieldValue.serverTimestamp();
+  const data={anonId:anonId,ultimoSinal:now,ultimoAcesso:now,online:!!online,
+   aparelhoResumo:deviceSummary(),origem:presenceOrigin(),versao:VERSION,app:'ju-play'};
+  Object.assign(data,presenceIdentity());
+  if(!presenceDocReady||presenceUid!==fbUser.uid){
+   const snap=await ref.get().catch(()=>null);
+   if(snap&&!snap.exists)data.primeiroAcesso=now;
+   presenceDocReady=true;presenceUid=fbUser.uid}
+  await ref.set(data,{merge:true});
+ }catch(e){/* presenca nunca trava o app nem mostra erro */}
+}
+function startPresence(){clearInterval(presenceTimer);sendPresence(true);
+ presenceTimer=setInterval(()=>sendPresence(true),90000)}
+async function ensureAnonPresence(){
+ if(!fbAuth||fbUser)return;
+ if(Date.now()-anonTryAt<600000)return; // nao insistir se estiver desativado
+ anonTryAt=Date.now();
+ try{await fbAuth.signInAnonymously()}
+ catch(e){/* provedor anonimo desativado: segue normal, sem erro na tela */}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sendPresence(true)});
+window.addEventListener('pagehide',()=>{sendPresence(false)});
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');
  s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('não consegui carregar '+src));
  document.head.appendChild(s)})}
@@ -1831,11 +1881,13 @@ async function ensureUserDoc(user){
   await ref.update(base).catch(()=>{})}
  return ref}
 async function onFbUser(user){
- fbUser=user;fbDoc=null;
- if(user){const n=$('panelNote');if(n)n.classList.add('hidden')}
+ fbUser=user;fbDoc=null;presenceDocReady=false;
+ if(user&&!user.isAnonymous){const n=$('panelNote');if(n)n.classList.add('hidden')}
  if(docUnsub){docUnsub();docUnsub=null}
  if(accessUnsub){accessUnsub();accessUnsub=null}
- if(!user){renderAccess();evaluateGate();return}
+ if(presenceUnsub){presenceUnsub();presenceUnsub=null}
+ if(!user){renderAccess();evaluateGate();ensureAnonPresence();return}
+ if(user.isAnonymous){renderAccess();evaluateGate();startPresence();return}
  if(!ytChannelName&&user.displayName){ytChannelName=user.displayName;
   localStorage.setItem('juplay_yt_name',ytChannelName);ytConnectedUI()}
  try{
@@ -1843,7 +1895,7 @@ async function onFbUser(user){
   docUnsub=ref.onSnapshot(s=>{fbDoc=s.exists?s.data():null;renderAccess();evaluateGate()},
    ()=>{renderAccess();evaluateGate()});
   watchConfig();
-  startHeartbeat();if(isAdmin())watchUsers();
+  startHeartbeat();startPresence();if(isAdmin()){watchUsers();watchPresence()}
  }catch(e){renderAccess();evaluateGate()}
  renderAccess();evaluateGate()}
 function watchConfig(){
@@ -1859,11 +1911,17 @@ function watchUsers(){
   accessUsers.sort((a,b)=>(a.nome||a.email||'').localeCompare(b.nome||b.email||''));
   renderAccessList();
  },e=>{const el=$('accessCount');if(el)el.textContent='Não consegui listar usuários: '+e.message})}
+function watchPresence(){
+ if(presenceUnsub||!fbDb)return;
+ presenceUnsub=fbDb.collection('juplay_presenca').onSnapshot(s=>{
+  presenceUsers=s.docs.map(d=>({uid:d.id,...d.data()}));presenceError='';
+  renderPanelList();
+ },e=>{presenceError=(e&&e.code)||'sem leitura';renderPanelList()})}
 function evaluateGate(){
  const gate=$('gate');if(!gate)return;
  if(!accessControlOn||isAdmin()){gate.classList.add('hidden');return}
  let title='Ju Play by Jardel',text='';
- if(!fbUser){title='Entre para usar o Ju Play';
+ if(!loggedFbUser()){title='Entre para usar o Ju Play';
   text='O acesso agora é controlado. Entre com sua conta Google para continuar.'}
  else if(!fbDoc){title='Carregando sua conta...';text='Só um instante.'}
  else if(fbDoc.status==='bloqueado'){title='Acesso bloqueado';
@@ -1875,12 +1933,12 @@ function evaluateGate(){
    text='Seu acesso venceu em '+fmtDate(v)+'. Fale com o Jardel para renovar e voltar a ouvir.'}
   else{gate.classList.add('hidden');return}}
  $('gateTitle').textContent=title;$('gateText').textContent=text;
- $('gateLogin').classList.toggle('hidden',!!fbUser);
- $('gateLogout').classList.toggle('hidden',!fbUser);
+ $('gateLogin').classList.toggle('hidden',!!loggedFbUser());
+ $('gateLogout').classList.toggle('hidden',!loggedFbUser());
  gate.classList.remove('hidden')}
 function renderAccess(){
  const card=$('accessCard'),panel=$('accessPanel');if(!card)return;
- if(fbUser){card.classList.remove('hidden');
+ if(loggedFbUser()){card.classList.remove('hidden');
   const v=fbDoc?vencMs(fbDoc.vencimento):0,d=diasRestantes(v);
   $('accessInfo').innerHTML='';
   const span=document.createElement('span');
@@ -1986,7 +2044,9 @@ async function tryPanelLogin(){return;
      ||n.isDismissedMoment&&n.isDismissedMoment()))panelUnavailable()});
  }catch(e){panelUnavailable()}}
 async function disconnectAll(){
- panelTried=false;clearInterval(heartbeatTimer);
+ panelTried=false;clearInterval(heartbeatTimer);clearInterval(presenceTimer);
+ anonTryAt=0;presenceDocReady=false;
+ try{await sendPresence(false)}catch(e){}
  try{if(fbUser&&fbDb)await fbDb.collection('juplay_usuarios').doc(fbUser.uid).update({online:false,ultimoSinal:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}
  try{if(fbAuth)await fbAuth.signOut()}catch(e){}
  const pn=$('panelNote');if(pn)pn.classList.add('hidden');
@@ -1999,7 +2059,8 @@ async function disconnectAll(){
  if(token&&window.google&&google.accounts&&google.accounts.oauth2&&google.accounts.oauth2.revoke){
   try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}}
  
- ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')}
+ ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.');
+ ensureAnonPresence()}
 function fbLoginProblem(e){
  const c=(e&&e.code)||'';
  if(c==='auth/operation-not-allowed')return 'O provedor Google do painel está desativado no Firebase.';
@@ -2051,38 +2112,140 @@ async function startLogin(){
 function fmtWhen(ms){if(!ms)return '—';const d=new Date(ms),hoje=new Date();
  const sameDay=d.toDateString()===hoje.toDateString();
  return (sameDay?'hoje ':d.toLocaleDateString('pt-BR')+' ')+'às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function mergedPanelUsers(){
+ const byKey=new Map();
+ const norm=(u,fromPresence)=>({key:u.anonId||u.uid||u.email||'',
+  nome:u.nome||'',email:u.email||'',foto:u.foto||'',
+  logadoGoogle:fromPresence?!!u.logadoGoogle:true,
+  ultimoSinalMs:vencMs(u.ultimoSinal),ultimoAcessoMs:vencMs(u.ultimoAcesso),
+  primeiroMs:vencMs(u.primeiroAcesso||u.criadoEm),
+  aparelhoResumo:u.aparelhoResumo||'',origem:u.origem||'',
+  versao:u.versao||'',status:u.status||'',vencimento:u.vencimento||null,
+  aparelhos:(u.aparelhos||[]).length});
+ const add=(raw,fromPresence)=>{const u=norm(raw,fromPresence);if(!u.key)return;
+  const cur=byKey.get(u.key);
+  if(!cur){byKey.set(u.key,u);return}
+  const m={...cur,...u};
+  if(cur.logadoGoogle&&!u.logadoGoogle){m.nome=cur.nome;m.email=cur.email;m.foto=cur.foto;m.logadoGoogle=true}
+  if(!m.nome)m.nome=cur.nome;if(!m.email)m.email=cur.email;if(!m.foto)m.foto=cur.foto;
+  if(!m.status)m.status=cur.status;if(!m.vencimento)m.vencimento=cur.vencimento;
+  m.ultimoSinalMs=Math.max(cur.ultimoSinalMs,u.ultimoSinalMs);
+  m.ultimoAcessoMs=Math.max(cur.ultimoAcessoMs,u.ultimoAcessoMs);
+  const primeiros=[cur.primeiroMs,u.primeiroMs].filter(x=>x>0);
+  m.primeiroMs=primeiros.length?Math.min(...primeiros):0;
+  if(cur.ultimoSinalMs>u.ultimoSinalMs&&cur.origem){m.origem=cur.origem;m.aparelhoResumo=cur.aparelhoResumo;m.versao=cur.versao}
+  if(!m.origem)m.origem=cur.origem;if(!m.aparelhoResumo)m.aparelhoResumo=cur.aparelhoResumo;if(!m.versao)m.versao=cur.versao
+  m.aparelhos=Math.max(cur.aparelhos,u.aparelhos);
+  byKey.set(u.key,m)};
+ accessUsers.forEach(u=>add(u,false));
+ presenceUsers.forEach(u=>add(u,true));
+ return [...byKey.values()].sort((a,b)=>b.ultimoSinalMs-a.ultimoSinalMs)}
 function panelStats(users){const now=Date.now(),startDay=new Date();startDay.setHours(0,0,0,0);
- return{agora:users.filter(u=>now-vencMs(u.ultimoSinal)<3*60000).length,
-  hoje:users.filter(u=>vencMs(u.ultimoAcesso)>=startDay.getTime()).length,total:users.length}}
+ const porOrigem={};
+ users.forEach(u=>{const o=u.origem||'sem-origem';
+  if(!porOrigem[o])porOrigem[o]={total:0,hoje:0,agora:0};
+  porOrigem[o].total++;
+  if(u.ultimoAcessoMs>=startDay.getTime())porOrigem[o].hoje++;
+  if(now-u.ultimoSinalMs<3*60000)porOrigem[o].agora++});
+ return{agora:users.filter(u=>now-u.ultimoSinalMs<3*60000).length,
+  hoje:users.filter(u=>u.ultimoAcessoMs>=startDay.getTime()).length,
+  total:users.length,porOrigem:porOrigem}}
+// Alertas ao vivo (painel aberto): sem spam, agrupados, som opcional.
+let panelBaseline=null,panelEvents=[],panelAlertQueue=[],panelAlertTimer=null;
+try{panelEvents=JSON.parse(localStorage.getItem('juplay_painel_eventos')||'[]')||[]}catch(e){panelEvents=[]}
+function panelSoundOn(){try{return localStorage.getItem('juplay_painel_som')==='1'}catch(e){return false}}
+function panelBeep(){if(!panelSoundOn())return;
+ try{const ctx=new (window.AudioContext||window.webkitAudioContext)();
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.frequency.value=880;g.gain.value=0.06;o.connect(g);g.connect(ctx.destination);
+  o.start();o.stop(ctx.currentTime+0.18)}catch(e){}}
+function flushPanelAlerts(){
+ const box=$('panelAlerts');if(!box||!panelAlertQueue.length)return;
+ const msgs=panelAlertQueue.splice(0);
+ const text=msgs.length===1?msgs[0]:msgs.length+' novidades no Ju Play: '+msgs.join(' • ');
+ box.textContent='🔔 '+text;box.classList.remove('hidden');
+ toast('🔔 '+text);panelBeep();
+ clearTimeout(panelAlertTimer);
+ panelAlertTimer=setTimeout(()=>{const b=$('panelAlerts');if(b)b.classList.add('hidden')},12000)}
+function notePanelEvents(users){
+ const now=Date.now(),seen=new Map();
+ users.forEach(u=>seen.set(u.key,u));
+ if(!panelBaseline){panelBaseline=seen;return} // abertura nao vira enxurrada
+ let changed=false;
+ users.forEach(u=>{
+  const before=panelBaseline.get(u.key);
+  const who=u.nome||'Visitante anônimo';
+  const onde=ORIGIN_LABELS[u.origem]||'aparelho';
+  let ev=null;
+  if(!before){
+   ev=(u.primeiroMs&&now-u.primeiroMs<10*60000)
+    ?'Novo aparelho/instalação: '+who+' ('+onde+')'
+    :'Abriu agora: '+who+' ('+onde+')';
+  }else if(now-u.ultimoSinalMs<3*60000&&now-before.ultimoSinalMs>=30*60000){
+   ev='Voltou a usar: '+who+' ('+onde+')';
+  }
+  if(ev){panelEvents.unshift({quando:now,texto:ev});
+   panelAlertQueue.push(ev);changed=true}});
+ panelBaseline=seen;
+ if(changed){panelEvents=panelEvents.slice(0,30);
+  try{localStorage.setItem('juplay_painel_eventos',JSON.stringify(panelEvents))}catch(e){}
+  clearTimeout(panelAlertTimer);
+  panelAlertTimer=setTimeout(flushPanelAlerts,2500)} // agrupa chegadas juntas
+ const evBox=$('panelEvents');
+ if(evBox)evBox.innerHTML=panelEvents.length
+  ?'<b>Eventos recentes</b>'+panelEvents.slice(0,10).map(e=>'<div class="small">'+escHtml(fmtWhen(e.quando))+' — '+escHtml(e.texto)+'</div>').join('')
+  :'<div class="small">Eventos recentes: nenhum ainda nesta abertura do painel.</div>'}
 function renderPanelList(){
  const box=$('panelList');if(!box)return;
  const q=(($('panelSearch')||{}).value||'').toLowerCase().trim();
- const users=accessUsers.slice().sort((a,b)=>vencMs(b.ultimoSinal)-vencMs(a.ultimoSinal));
+ const users=mergedPanelUsers();
+ notePanelEvents(users);
  const st=panelStats(users);
- const stats=$('panelStats');if(stats)stats.innerHTML='<div><b>'+st.agora+'</b><span>usando agora</span></div><div><b>'+st.hoje+'</b><span>hoje</span></div><div><b>'+st.total+'</b><span>total entraram</span></div>';
- const list=users.filter(u=>!q||(u.nome||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q));
- box.innerHTML=list.length?'':'<p class="small">Ninguém encontrado ainda. Quem entrar com Google no Ju Play aparece aqui.</p>';
- list.forEach(u=>{const online=Date.now()-vencMs(u.ultimoSinal)<3*60000;
+ const stats=$('panelStats');
+ if(stats)stats.innerHTML='<div><b>'+st.agora+'</b><span>usando agora</span></div><div><b>'+st.hoje+'</b><span>hoje</span></div><div><b>'+st.total+'</b><span>total de aparelhos</span></div>';
+ const origins=$('panelOrigins');
+ if(origins){
+  const rows=Object.keys(st.porOrigem).sort().map(o=>{
+   const v=st.porOrigem[o];
+   return '<div class="small">'+escHtml(ORIGIN_LABELS[o]||o)+': <b>'+v.total+'</b> aparelho(s) • '+v.hoje+' hoje • '+v.agora+' agora</div>'}).join('');
+  origins.innerHTML=rows||'<div class="small">Por origem: aguardando ligação da presença.</div>'}
+ const list=users.filter(u=>!q||u.nome.toLowerCase().includes(q)
+  ||u.email.toLowerCase().includes(q)
+  ||(ORIGIN_LABELS[u.origem]||'').toLowerCase().includes(q)
+  ||u.aparelhoResumo.toLowerCase().includes(q));
+ if(!users.length){
+  box.innerHTML='<p class="small"><span class="badge warn">aguardando ligação</span></p>'
+   +'<p class="small">'+(presenceError
+     ?'A presença ainda não está ligada ('+escHtml(presenceError)+'). Falta ativar no Firebase: Authentication → Sign-in method → Anônimo (e Google) e publicar as regras de juplay_presenca. Sem inventar número.'
+     :'Nenhum aparelho registrado ainda. Quem abrir o Ju Play aparece aqui, mesmo sem login, depois que a presença estiver ligada no Firebase.')+'</p>';
+  return}
+ box.innerHTML=list.length?'':'<p class="small">Ninguém encontrado nessa busca.</p>';
+ list.forEach(u=>{const online=Date.now()-u.ultimoSinalMs<3*60000;
   const row=document.createElement('div');row.className='au-row';
   const head=document.createElement('div');head.className='au-head';
   const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=u.foto||'assets/icon-192.png';img.onerror=()=>{img.src='assets/icon-192.png'};
   const grow=document.createElement('div');grow.className='grow';
-  const t=document.createElement('div');t.className='title';t.textContent=u.nome||'Sem nome';
-  const s1=document.createElement('div');s1.className='small';s1.textContent=u.email||'';
+  const t=document.createElement('div');t.className='title';t.textContent=u.nome||'Visitante anônimo';
+  const s1=document.createElement('div');s1.className='small';s1.textContent=u.email||'sem login Google';
   const s2=document.createElement('div');s2.className='small';
-  s2.innerHTML=(online?'<span class="onlineDot"></span>usando agora':'último sinal '+escHtml(fmtWhen(vencMs(u.ultimoSinal))))
-   +' • primeiro acesso '+escHtml(fmtWhen(vencMs(u.criadoEm)))
-   +'<br>'+escHtml(u.aparelhoResumo||'aparelho não informado')+' • '+((u.aparelhos||[]).length)+' aparelho(s)';
+  s2.innerHTML=(online?'<span class="onlineDot"></span>usando agora':'último sinal '+escHtml(fmtWhen(u.ultimoSinalMs)))
+   +' • primeiro acesso '+escHtml(fmtWhen(u.primeiroMs))
+   +'<br>'+escHtml(ORIGIN_LABELS[u.origem]||'origem não informada')
+   +' • '+escHtml(u.aparelhoResumo||'aparelho não informado')
+   +(u.versao?' • '+escHtml(u.versao):'')
+   +(u.aparelhos?' • '+u.aparelhos+' aparelho(s) na conta':'');
   grow.append(t,s1,s2);head.append(img,grow);
-  const badge=document.createElement('span');badge.innerHTML=accessBadge(u);head.appendChild(badge);
-  row.appendChild(head);box.appendChild(row)})}
+  const badge=document.createElement('span');
+  badge.innerHTML=u.status?accessBadge({status:u.status,vencimento:u.vencimento})
+   :(u.logadoGoogle?'<span class="badge ok">logado</span>':'<span class="badge">anônimo</span>');
+  head.appendChild(badge);row.appendChild(head);box.appendChild(row)})}
 async function openPanel(){
  const sh=$('sheet');sh.className='panelSheet';
- sheet('<h3>👑 Painel do Jardel</h3><p class="small">Quem entrou com Google no Ju Play e quem está usando. Só as suas contas veem esta lista.</p><div id="panelBody"><p class="small">Conferindo sua conta…</p></div>');
+ sheet('<h3>👑 Painel do Jardel</h3><p class="small">Quem está usando o Ju Play, com login Google ou como visitante anônimo. Só as suas contas veem esta lista.</p><div id="panelBody"><p class="small">Conferindo sua conta…</p></div>');
  try{await loadFirebase()}catch(e){$('panelBody').innerHTML='<p class="small">Não consegui ligar o painel agora. Confira a internet e tente de novo.</p>';return}
  const draw=()=>{
   const body=$('panelBody');if(!body)return;
-  if(!fbUser){body.innerHTML='<p>Entre com uma das suas contas Google para ver a lista.</p>';
+  if(!loggedFbUser()){body.innerHTML='<p>Entre com uma das suas contas Google para ver a lista.</p>';
    const b=document.createElement('button');b.className='primary';b.textContent='Entrar como Jardel';
    b.onclick=async()=>{b.disabled=true;b.textContent='Abrindo o Google…';
     try{await firebaseGoogleLogin();draw()}
@@ -2096,14 +2259,20 @@ async function openPanel(){
    body.appendChild(b);return}
   if(!isAdmin()){body.innerHTML='<p>Esta área é só do Jardel. Nenhuma lista aparece para outras contas.</p>';return}
   body.innerHTML='<div class="panelStats" id="panelStats"></div>'
-   +'<input id="panelSearch" placeholder="Buscar por nome ou e-mail" autocomplete="off">'
+   +'<div id="panelOrigins"></div>'
+   +'<div id="panelAlerts" class="small hidden" style="background:#14532d;border-radius:14px;padding:10px;margin:8px 0"></div>'
+   +'<div id="panelEvents" style="margin:8px 0"></div>'
+   +'<label class="small"><input type="checkbox" id="panelSound"> Som dos alertas ao vivo (só com o painel aberto)</label>'
+   +'<input id="panelSearch" placeholder="Buscar por nome, e-mail ou origem" autocomplete="off">'
    +'<button class="primary" id="panelRefresh" style="margin:8px 0">Atualizar lista</button>'
-   +'<div id="panelList"><p class="small">Carregando quem entrou…</p></div>'
-   +'<p class="small">“Usando agora” é aproximado: sinal dos últimos 3 minutos com o app aberto. Visitante sem login não é identificado.</p>'
+   +'<div id="panelList"><p class="small">Carregando quem está usando…</p></div>'
+   +'<p class="small">“Usando agora” é aproximado: sinal dos últimos 3 minutos com o app aberto. “Total de aparelhos” conta quem já abriu/usou; baixar o APK e não abrir não é contável pelo app. Alertas ao vivo só com o painel aberto; push com painel fechado exige FCM + permissão, ainda não ligado.</p>'
    +'<p class="small"><a href="https://jardeldasilvaesilva-maker.github.io/jardel-play/painel.html" target="_blank" rel="noopener" style="color:#ff8ab5">Abrir painel central de todos os apps</a></p>';
+  const snd=$('panelSound');if(snd){snd.checked=panelSoundOn();
+   snd.onchange=()=>{try{localStorage.setItem('juplay_painel_som',snd.checked?'1':'0')}catch(e){}}};
   $('panelSearch').oninput=renderPanelList;
-  $('panelRefresh').onclick=()=>{watchUsers();renderPanelList();toast('Lista atualizada')};
-  watchUsers();renderPanelList()};
+  $('panelRefresh').onclick=()=>{watchUsers();watchPresence();renderPanelList();toast('Lista atualizada')};
+  watchUsers();watchPresence();renderPanelList()};
  draw();
  const iv=setInterval(()=>{if($('sheet').classList.contains('hidden')){clearInterval(iv);return}if(isAdmin())renderPanelList()},30000)}
 
