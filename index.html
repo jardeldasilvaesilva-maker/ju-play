@@ -362,7 +362,7 @@ nav button{font-size:11px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-57</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-58</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -421,7 +421,7 @@ nav button{font-size:11px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-57';
+const VERSION='juplay-58';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -1078,7 +1078,7 @@ function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
  streamHost=(streamHost+1)%STREAM_HOSTS.length;$('now2').textContent='Carregando… tentando caminho mais rápido';
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
  clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),3500)}
-audio.addEventListener('error',()=>{if(extMode){if(extMode.kind==='radio'){radioScheduleReconnect('error');return}extWantPlay=false;if(extMode.onError)extMode.onError();return}const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
+audio.addEventListener('error',()=>{if(extMode){if(extMode.kind==='radio'){radioScheduleReconnect('error',0);return}extWantPlay=false;if(extMode.onError)extMode.onError();return}const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
 audio.addEventListener('pause',()=>{saveLast();renderContinue()});
 function isFavId(id){return favorites.some(f=>f.id===id)}
 function paintHeart(b){const on=!!b.dataset.favId&&isFavId(b.dataset.favId);b.textContent=on?'♥':'♡';
@@ -1114,7 +1114,7 @@ $('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTim
 let repeatOne=false;
 function toggleRepeat(){repeatOne=!repeatOne;
  toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')}
-audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();$('play').textContent='▶';return}radioScheduleReconnect('ended');return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');$('play').textContent='▶';return}if(repeatOne){audio.currentTime=0;audio.play();return}
+audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();$('play').textContent='▶';return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');$('play').textContent='▶';return}if(repeatOne){audio.currentTime=0;audio.play();return}
  if(timer==='end'){timer=null;timerLabel='';return}$('next').click()};
 audio.onloadedmetadata=syncPosition;
 audio.addEventListener('playing',()=>{clearTimeout(streamTimer);
@@ -1132,7 +1132,7 @@ function notifyAndroid(){try{if(!(window.AndroidBridge&&AndroidBridge.updateMedi
 audio.onplay=()=>{syncPosition();notifyAndroid();if(extMode){syncExtUI();return}saveLast();renderContinue();const s=queue[idx];if(s){$('now2').textContent='';syncPlayerMeta()}};audio.onpause=()=>{syncPosition();notifyAndroid();
  /* pausa que nao foi da pessoa (ligacao, foco de audio, sistema): se ela
     quer a radio tocando, tenta voltar sozinho. Pausa dela desliga extWantPlay antes. */
- if(extMode&&extMode.kind==='radio'&&extWantPlay&&!radioReconnecting)radioScheduleReconnect('pause',2500)};
+ if(extMode&&extMode.kind==='radio'&&extWantPlay&&!radioReconnecting)radioScheduleReconnect('pause',400)};
 // Letra sincronizada: Jardel confirmou no aparelho que o destaque estava
 // ADIANTADO em relacao a musica. Atrasamos o destaque (offset) e escolhemos
 // a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
@@ -1141,7 +1141,7 @@ let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
 let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;
  if(extMode&&extMode.kind==='radio'){const ct=audio.currentTime||0;
   if(ct>radioLastTime+0.25){radioLastTime=ct;radioLastAdvance=Date.now();
-   if(radioPlayingSince&&Date.now()-radioPlayingSince>20000){radioAttempt=0;radioPlayingSince=Date.now()}}
+   if(radioPlayingSince&&Date.now()-radioPlayingSince>8000){radioAttempt=0;radioPlayingSince=Date.now()}}
   $('tcur').textContent=fmt(ct);$('tdur').textContent='AO VIVO';$('prog').value=100;return}if(nowMs-lastSave>5000){lastSave=nowMs;saveLast()}if(audio.duration){const pct=audio.currentTime<0.25&&resumeAt<=5?0:audio.currentTime/audio.duration*100;$('prog').value=Math.max(0,Math.min(100,pct));$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
  if(!lyrics.length)return;
  const eff=audio.currentTime-LYRICS_OFFSET;let cur=-1;
@@ -1285,7 +1285,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Rádio não para sozinha: se o sinal cair, ela reconecta sozinha e tenta outro caminho.","Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.","Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."];
+const WHATS_NEW=["Rádio mais firme: buffer maior, volta em segundos se o sinal engasgar e tenta outro caminho da mesma rádio.","Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.","Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -2357,7 +2357,9 @@ hdr.addEventListener('pointerdown',()=>{headerPress=setTimeout(openPanel,900)});
    (extWantPlay), queda de sinal/buffer/erro/fim do stream reconecta
    sozinho com espera crescente e troca para o stream reserva da mesma
    radio. So para quando a pessoa pausa/para/troca de musica. */
-const RADIO_BACKOFF=[1000,2000,4000,8000,15000,30000];
+const RADIO_BACKOFF=[0,400,900,1800,3500,6000,10000]; /* juplay-58: volta rapido, teto 10s */
+function radioBufferedAhead(){try{const b=audio.buffered;if(!b||!b.length)return 0;
+ return Math.max(0,b.end(b.length-1)-(audio.currentTime||0))}catch(e){return 0}}
 function extClearTimers(){clearTimeout(radioReconnectTimer);radioReconnectTimer=null;
  clearInterval(radioWatch);radioWatch=null;radioReconnecting=false;radioPlayingSince=0}
 function syncExtUI(){if(!extMode)return;
@@ -2371,7 +2373,8 @@ function syncExtUI(){if(!extMode)return;
 function extPlay(o){extMode=o;extGen++;const gen=extGen;extWantPlay=true;
  clearTimeout(streamTimer);extClearTimers();radioAttempt=0;radioCandidateIdx=0;
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
- audio.src=(o.urls&&o.urls[0])||o.url;audio.playbackRate=o.rate||1;
+ audio.preload='auto';audio.src=(o.urls&&o.urls[0])||o.url;audio.playbackRate=o.rate||1;
+ if(o.kind==='radio'){try{audio.load()}catch(e){}} /* buffer maior: ja enche antes de tocar */
  $('now').textContent=o.title;$('now2').textContent=o.artist||'';
  /* tempo nao herda da musica anterior */
  $('prog').value=0;$('tcur').textContent='0:00';
@@ -2415,14 +2418,16 @@ function extToggle(forcePlay){if(!extMode)return;
  if(extMode.onToggle)extMode.onToggle(want)}
 function radioStartWatch(){clearInterval(radioWatch);
  radioWatch=setInterval(()=>{if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
-  if(audio.ended){radioScheduleReconnect('ended-watch');return}
-  if(audio.paused){if(!radioReconnecting)radioScheduleReconnect('paused-watch',800);return}
-  /* tocando mas o tempo nao avanca = buffer travado: reconecta */
-  if(Date.now()-radioLastAdvance>15000)radioReconnectNow('stall-watch')},4000)}
+  if(audio.ended){radioScheduleReconnect('ended-watch',0);return}
+  if(audio.paused){if(!radioReconnecting)radioScheduleReconnect('paused-watch',400);return}
+  /* tempo parado E buffer acabando = travou: reconecta. Com buffer a
+     frente, espera ele tocar: reconectar jogaria o buffer fora. */
+  if(Date.now()-radioLastAdvance>6000&&radioBufferedAhead()<2.5)radioReconnectNow('stall-watch')},1500)}
 function radioStallCheck(){if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
+ if(radioBufferedAhead()>=4)return; /* buffer cobre o engasgo */
  const seen=radioLastAdvance;
- setTimeout(()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&radioLastAdvance===seen&&!audio.paused)
-  radioReconnectNow('stall')},9000)}
+ setTimeout(()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&radioLastAdvance===seen&&!audio.paused&&radioBufferedAhead()<2)
+  radioReconnectNow('stall')},3000)}
 function radioScheduleReconnect(reason,delay){
  if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
  if(radioReconnectTimer)return;
@@ -2437,7 +2442,7 @@ function radioReconnectNow(reason){
  radioAttempt++;
  if(radioAttempt>1)radioCandidateIdx=(radioCandidateIdx+1)%urls.length; /* troca p/ reserva */
  let url=urls[radioCandidateIdx%urls.length];
- if(radioAttempt>urls.length*2)url+=(url.includes('?')?'&':'?')+'_ju='+Date.now(); /* fura cache preso */
+ if(radioAttempt>urls.length)url+=(url.includes('?')?'&':'?')+'_ju='+Date.now(); /* fura cache preso */
  const gen=extGen;
  radioLastTime=0;radioLastAdvance=Date.now();
  try{audio.src=url;audio.load()}catch(e){}
@@ -2449,7 +2454,7 @@ function radioReconnectNow(reason){
   radioScheduleReconnect('play-rejected')});
  syncExtUI();
  /* depois de algumas quedas, busca o endereco fresco da radio no diretorio */
- if(extMode.stationUuid&&(radioAttempt===3||radioAttempt%6===0))radioRefreshUrl(gen)}
+ if(extMode.stationUuid&&(radioAttempt===2||radioAttempt%4===0))radioRefreshUrl(gen)}
 async function radioRefreshUrl(gen){
  try{const r=await fetch(RADIO_API+'/stations/byuuid/'+encodeURIComponent(extMode.stationUuid));
   if(!r.ok)return;const j=await r.json();const st=j&&j[0];if(!st)return;
@@ -2457,8 +2462,8 @@ async function radioRefreshUrl(gen){
   const fresh=radioCandidates(st).filter(u=>!(extMode.urls||[]).includes(u));
   if(fresh.length)extMode.urls=[...fresh,...(extMode.urls||[])];
  }catch(e){/* sem internet agora: segue tentando os enderecos conhecidos */}}
-window.addEventListener('online',()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>8000))radioReconnectNow('online')});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>15000))radioReconnectNow('visible')});
+window.addEventListener('online',()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>3000))radioReconnectNow('online')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>6000))radioReconnectNow('visible')});
 const rpLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const rpSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const rpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
@@ -2492,31 +2497,42 @@ const radioDedupe=list=>{const seen=new Set();return (list||[]).map(normalizeRad
 let radioFavs=radioDedupe(rpLoad('juplay_radio_favs',[])),radioRecents=radioDedupe(rpLoad('juplay_radio_recents',[]));
 rpSave('juplay_radio_favs',radioFavs);rpSave('juplay_radio_recents',radioRecents); /* limpa duplicada ja salva */
 const radioIsFav=s=>radioFavs.some(f=>radioKey(f)===radioKey(s));
-async function fetchStations(path,max){const r=await fetch(RADIO_API+path);if(!r.ok)throw 0;
- const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
-  return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
- return radioDedupe(list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a))).slice(0,max||40)}
+const radioWarm=new Set();
+function radioPreconnect(u){try{const o=new URL(u).origin;if(radioWarm.has(o))return;radioWarm.add(o);
+ const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}}
+async function fetchStations(path,max){ /* juplay-58 velocidade: cache abre na hora, rede atualiza atras */
+ const ck='juplay_st_'+path;let cached=null;try{cached=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
+ const net=(async()=>{const r=await fetch(RADIO_API+path);if(!r.ok)throw 0;
+  const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
+   return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
+  const out=radioDedupe(list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a))).slice(0,max||40);
+  try{localStorage.setItem(ck,JSON.stringify(out))}catch(e){}
+  return out})();
+ if(cached&&cached.length){net.catch(()=>{});return cached}
+ return net}
 const withRadioFcFm=list=>radioDedupe([RADIO_FCFM,...(list||[]).filter(s=>!isFcFm(s))]);
 let radioPlace=rpLoad('juplay_radio_place',null); /* {city,uf,state} escolhido pela pessoa, sem GPS */
 /* enderecos da mesma radio: principal + reserva (url original do
    diretorio e variantes ; do Icecast), para trocar quando um cair */
 function radioCandidates(s){const out=[];const push=u=>{u=radioStreamUrl(String(u||'').trim());
    if(u&&!out.includes(u))out.push(u)};
- [s&&s.url_resolved,s&&s.url].forEach(raw=>{if(!raw)return;push(raw);
-  push(String(raw).replace(/;$/,''));push(String(raw).replace(/\/;$/,'/'));
-  if(!/[;?]/.test(String(raw)))push(String(raw)+';')});
- return out.slice(0,6)}
+ const raws=[s&&s.url_resolved,s&&s.url].filter(Boolean).map(String);
+ raws.forEach(push);
+ raws.forEach(raw=>{push(raw.replace(/;$/,''));push(raw.replace(/\/;$/,'/'));
+  if(!/[;?]/.test(raw)){push(raw+';');push(raw.replace(/\/?$/,'/;'))}
+  push(raw.split('?')[0])});
+ return out.slice(0,8)}
 function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'&&extWantPlay;
  return '<div class="rpRow"><div class="rpCover">'+(s.favicon?'<img loading="lazy" src="'+escHtml(s.favicon)+'" alt="" onerror="this.remove()">':rpIni(s.name))+'</div>'
  +'<div class="grow"><div class="t">'+escHtml(s.name)+'</div><div class="small">'+escHtml([s.state,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' • '))+'</div>'
  +'<div class="small">'+escHtml((s.tags||'').split(',').slice(0,3).join(', '))+'</div></div>'
  +'<button class="rpHeart" data-rfav="'+escHtml(radioKey(s))+'" aria-label="Favoritar">'+(fav?'♥':'♡')+'</button>'
  +'<button class="rpPlay" data-rplay="'+escHtml(radioKey(s))+'" aria-label="Tocar rádio">'+(cur?'⏸':'▶')+'</button></div>'}
-function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;
+function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;(list||[]).slice(0,6).forEach(s=>radioPreconnect(s.url_resolved||s.url));
  $('radioMain').innerHTML=(backFn?'<button class="rpBack" id="radioBack">‹ '+escHtml(backLabel||'Voltar')+'</button>':'')
  +'<h3>'+escHtml(title)+'</h3>'+(list.length?list.map(radioCard).join(''):'<p class="small">'+escHtml(empty||'Nenhuma rádio encontrada.')+'</p>');
  if(backFn)$('radioBack').onclick=backFn;
- document.querySelectorAll('[data-rplay]').forEach(b=>b.onclick=()=>{const s=radioShown.find(x=>radioKey(x)===b.dataset.rplay);if(s)toggleRadio(s)});
+ document.querySelectorAll('[data-rplay]').forEach(b=>{b.onpointerdown=()=>{const s=radioShown.find(x=>radioKey(x)===b.dataset.rplay);if(s)radioPreconnect(s.url_resolved||s.url)};b.onclick=()=>{const s=radioShown.find(x=>radioKey(x)===b.dataset.rplay);if(s)toggleRadio(s)}});
  document.querySelectorAll('[data-rfav]').forEach(b=>b.onclick=()=>{const s=radioShown.find(x=>radioKey(x)===b.dataset.rfav);if(!s)return;
   radioFavs=radioIsFav(s)?radioFavs.filter(f=>radioKey(f)!==radioKey(s)):[s,...radioFavs];rpSave('juplay_radio_favs',radioFavs);
   renderRadioList(title,list,empty,backLabel,backFn)})}
@@ -2564,11 +2580,14 @@ function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
 async function radioTab(tab){
  try{
   if(tab==='top'){const mine=radioDedupe([...radioFavs,...radioRecents]);let near=[],title;
-   if(radioPlace&&radioPlace.state){try{let st=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(radioPlace.state)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);
-    if(radioPlace.uf==='MA')st=withRadioFcFm(st);
-    near=radioPlace.city?st.filter(x=>inCity(x,radioPlace.city)):st.slice(0,40);
-    if(radioPlace.city&&!near.length)near=st.slice(0,40)}catch(e){}}
-   const top=await fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>RADIO_FALLBACK);
+   const [nearList,top]=await Promise.all([
+    (async()=>{if(!radioPlace||!radioPlace.state)return[];
+     try{let st=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(radioPlace.state)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);
+      if(radioPlace.uf==='MA')st=withRadioFcFm(st);
+      let n=radioPlace.city?st.filter(x=>inCity(x,radioPlace.city)):st.slice(0,40);
+      if(radioPlace.city&&!n.length)n=st.slice(0,40);return n}catch(e){return[]}})(),
+    fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>RADIO_FALLBACK)]);
+   near=nearList;
    title=radioPlace?('📍 Perto de você • '+[radioPlace.city,radioPlace.uf].filter(Boolean).join('/')):(mine.length?'♥ Suas favoritas e recentes':'🇧🇷 Mais ouvidas do Brasil');
    renderRadioList(title,radioDedupe([...mine,...near,...top]).slice(0,60));
    $('radioMain').insertAdjacentHTML('afterbegin','<button class="rpBack" id="radioPlaceBtn">📍 '+(radioPlace?'Trocar minha cidade/estado':'Escolher minha cidade/estado')+'</button>');
