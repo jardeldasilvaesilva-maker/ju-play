@@ -56,7 +56,7 @@ public class MainActivity extends Activity {
         boolean isPodcast(){ return url!=null && !url.isEmpty(); } }
 
     LinearLayout root;
-    TextView status, nowTitle, volumeLabel;
+    TextView status, nowTitle, nowMeta, volumeLabel, coverView, clockView;
     Button playBtn;
     AudioManager audio;
     List<Song> queue = new ArrayList<>();
@@ -79,10 +79,21 @@ public class MainActivity extends Activity {
         // Tela acompanha o servico (notificacao/fone podem pausar, trocar de faixa).
         PlayService.listener = st -> runOnUiThread(() -> {
             syncFromService();
+            if (clockView != null) clockView.setText(clockNow());
             if (status != null) status.setText(PlayService.status);
             updatePlayBtn();
             MainActivity.Song cur = PlayService.current();
-            if (nowTitle != null && cur != null) nowTitle.setText(cur.title);
+            if (cur != null) {
+                if (nowTitle != null) nowTitle.setText(cur.title);
+                if (nowMeta != null) nowMeta.setText(
+                    (cur.artist == null || cur.artist.isEmpty() ? "" : cur.artist + "  •  ")
+                    + PlayService.status);
+                if (coverView != null) {
+                    coverView.setText(initials(cur.title));
+                    GradientDrawable g = grad(coverColors(cur.title), 14);
+                    g.setShape(GradientDrawable.OVAL); coverView.setBackground(g);
+                }
+            }
         });
         showHome();
         ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relógio");
@@ -95,8 +106,8 @@ public class MainActivity extends Activity {
     }
     GradientDrawable cardBg(){
         GradientDrawable g=new GradientDrawable();
-        g.setColor(Color.parseColor("#241239")); g.setCornerRadius(dp(22));
-        g.setStroke(dp(1), Color.parseColor("#4a2a7a")); return g;
+        g.setColor(Color.parseColor("#232323")); g.setCornerRadius(dp(999));
+        g.setStroke(dp(1), Color.parseColor("#2e2e2e")); return g;
     }
     LinearLayout screen() {
         emHome = false;
@@ -107,9 +118,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(16), dp(22), dp(16), dp(44));
-        GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[]{Color.parseColor("#2a1052"), Color.parseColor("#160a24"), Color.parseColor("#0d0618")});
-        root.setBackground(bg);
+root.setBackgroundColor(Color.BLACK);
         sv.addView(root);
         setContentView(sv);
         return root;
@@ -124,7 +133,7 @@ public class MainActivity extends Activity {
         return t;
     }
     TextView muted(String s,int sp){
-        TextView t=label(s,sp,false); t.setTextColor(Color.parseColor("#cbb8e8")); return t;
+        TextView t=label(s,sp,false); t.setTextColor(Color.parseColor("#a7a7a7")); return t;
     }
     void logoHeader(){
         TextView logo=new TextView(this);
@@ -158,26 +167,26 @@ public class MainActivity extends Activity {
     // Linha de menu: icone circular + titulo + subtitulo, alvo grande de toque.
     void menuRow(String icon,String title,String sub,View.OnClickListener l){
         LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL); row.setBackground(cardBg());
-        row.setPadding(dp(9),dp(9),dp(9),dp(9));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(6),dp(8),dp(6),dp(8));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
         TextView ic=new TextView(this); ic.setText(icon); ic.setTextSize(20);
         ic.setGravity(Gravity.CENTER);
-        GradientDrawable g=grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a")},999);
+        GradientDrawable g=new GradientDrawable(); g.setColor(Color.parseColor("#232323"));
         g.setShape(GradientDrawable.OVAL); ic.setBackground(g);
-        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40))); row.addView(ic);
+        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48))); row.addView(ic);
         LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(9),0,dp(2),0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
         TextView t=new TextView(this); t.setText(title); t.setTextSize(14); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); texts.addView(t);
         TextView st=new TextView(this); st.setText(sub); st.setTextSize(11); st.setMaxLines(2); st.setEllipsize(TextUtils.TruncateAt.END);
-        st.setTextColor(Color.parseColor("#cbb8e8")); texts.addView(st);
+        st.setTextColor(Color.parseColor("#a7a7a7")); texts.addView(st);
         row.addView(texts);
         TextView chev=new TextView(this); chev.setText("›"); chev.setTextSize(18);
-        chev.setTextColor(Color.parseColor("#ff9a3d")); row.addView(chev);
+        chev.setTextColor(Color.parseColor("#a7a7a7")); row.addView(chev);
         row.setOnClickListener(l); root.addView(row);
     }
     String initials(String title){
@@ -209,12 +218,12 @@ public class MainActivity extends Activity {
     // Cartao de musica: capa circular, titulo (2 linhas), artista, play.
     void songRow(Song s, View.OnClickListener l){
         LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL); row.setBackground(cardBg());
-        row.setPadding(dp(10),dp(9),dp(10),dp(9));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(6),dp(7),dp(6),dp(7));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
-        row.addView(cover(s.title,44));
+        row.addView(cover(s.title,52));
         LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(11),0,dp(6),0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
@@ -224,15 +233,10 @@ public class MainActivity extends Activity {
         String sub=(s.artist==null?"":s.artist)+(songFile(s).exists()?"  ✓ baixada":"");
         if(!sub.trim().isEmpty()){
             TextView st=new TextView(this); st.setText(sub); st.setTextSize(11); st.setMaxLines(2); st.setEllipsize(TextUtils.TruncateAt.END);
-            st.setTextColor(Color.parseColor("#cbb8e8"));
+            st.setTextColor(Color.parseColor("#a7a7a7"));
             st.setMaxLines(1); st.setEllipsize(TextUtils.TruncateAt.END); texts.addView(st);
         }
         row.addView(texts);
-        TextView play=new TextView(this); play.setText("▶"); play.setTextSize(18);
-        play.setTextColor(Color.WHITE); play.setGravity(Gravity.CENTER);
-        GradientDrawable g=grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999);
-        g.setShape(GradientDrawable.OVAL); play.setBackground(g);
-        play.setLayoutParams(new LinearLayout.LayoutParams(dp(38),dp(38))); row.addView(play);
         row.setOnClickListener(l); root.addView(row);
     }
     void toast(String s){ Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
@@ -253,19 +257,140 @@ public class MainActivity extends Activity {
         row.addView(b); root.addView(row);
     }
 
+    // Home simples padrao dos grandes apps de relogio (sem copiar marca):
+    // cabecalho pequeno, busca em pilula, biblioteca em blocos 2x2.
+    void tileRow(String[][] tiles, View.OnClickListener[] actions) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        for (int i = 0; i < tiles.length; i++) {
+            final View.OnClickListener act = actions[i];
+            LinearLayout tile = new LinearLayout(this);
+            tile.setOrientation(LinearLayout.VERTICAL);
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(4), dp(10), dp(4), dp(10));
+            GradientDrawable g = grad(new int[]{
+                Color.parseColor(tiles[i][2]), Color.parseColor(tiles[i][3])}, 18);
+            tile.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(76), 1f);
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            tile.setLayoutParams(lp);
+            TextView ic = new TextView(this);
+            ic.setText(tiles[i][0]); ic.setTextSize(20); ic.setGravity(Gravity.CENTER);
+            tile.addView(ic);
+            TextView t = new TextView(this);
+            t.setText(tiles[i][1]); t.setTextSize(13); t.setTextColor(Color.WHITE);
+            t.setTypeface(Typeface.DEFAULT_BOLD); t.setGravity(Gravity.CENTER);
+            t.setMaxLines(1); t.setEllipsize(TextUtils.TruncateAt.END);
+            tile.addView(t);
+            tile.setOnClickListener(act);
+            row.addView(tile);
+        }
+        root.addView(row);
+    }
+
+    String clockNow(){
+        return new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault())
+            .format(new java.util.Date());
+    }
+    // Pilula Buscar/Biblioteca (padrao das fotos, identidade Ju Play).
+    Button pillBtn(String text, View.OnClickListener l){
+        Button b=new Button(this); b.setText(text); b.setTextSize(20);
+        b.setTextColor(Color.WHITE); b.setAllCaps(false);
+        GradientDrawable g=new GradientDrawable();
+        g.setColor(Color.parseColor("#232323")); g.setCornerRadius(dp(999));
+        b.setBackground(g);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,dp(52),1f);
+        lp.setMargins(dp(4),dp(4),dp(4),dp(2)); b.setLayoutParams(lp);
+        b.setOnClickListener(l); return b;
+    }
+    void pillLabel(String text){
+        TextView t=new TextView(this); t.setText(text); t.setTextSize(13);
+        t.setTextColor(Color.WHITE); t.setGravity(Gravity.CENTER);
+        t.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        root.addView(t);
+    }
+    boolean isSaved(String key,Song s){
+        JSONArray a=savedArray(key);
+        for(int i=0;i<a.length();i++){
+            JSONObject o=a.optJSONObject(i);
+            if(o!=null && s.id.equals(o.optString("id"))) return true;
+        }
+        return false;
+    }
+    void removeSong(String key,Song s){
+        JSONArray a=savedArray(key), out=new JSONArray();
+        for(int i=0;i<a.length();i++){
+            JSONObject o=a.optJSONObject(i);
+            if(o!=null && !s.id.equals(o.optString("id"))) out.put(o);
+        }
+        prefs.edit().putString(key,out.toString()).apply();
+    }
+    void toggleFavorite(Song s){
+        String key=s.isPodcast()?"podFavs":"favs";
+        if(isSaved(key,s)){ removeSong(key,s); toast("Removido das favoritas"); }
+        else { saveSong(key,s); toast("Adicionado ❤️"); }
+    }
+    void addToMyPlaylist(Song s){
+        if(isSaved("minhaPlaylist",s)) toast("Já está na sua playlist");
+        else { saveSong("minhaPlaylist",s); toast("Adicionado à playlist ✓"); }
+    }
+    void showLibrary(){
+        screen(); backTop(this::showHome);
+        label("Biblioteca",20,true);
+        menuRow("⬇","Downloads","Baixadas, toca offline",v -> showSaved(false));
+        menuRow("📃","Playlists","Prontas e a sua",v -> showPlaylists());
+        menuRow("🎙️","Podcasts","Episódios",v -> showPodcasts());
+        menuRow("🎤","Artistas","Gêneros e artistas",v -> showPresets());
+        menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
+    }
+    void showSavedKey(String key,String title){
+        screen(); backTop(this::showPlaylists); label(title,20,true);
+        List<Song> songs=savedSongs(key);
+        if(songs.isEmpty()) label("Nada aqui ainda",15,false);
+        else menuRow("▶","Tocar tudo",songs.size()+" músicas na fila",
+            v -> { queue=songs; idx=0; playCurrent(); });
+        for(int i=0;i<songs.size();i++){
+            final int pos=i;
+            songRow(songs.get(i),v -> { queue=songs; idx=pos; playCurrent(); });
+        }
+    }
     void showHome() {
         screen(); emHome = true;
-        logoHeader();
+        root.setPadding(dp(12), dp(10), dp(12), dp(40));
+        // Casa pequena no topo, como nas fotos.
+        TextView casa = new TextView(this);
+        casa.setText("⌂"); casa.setTextSize(20); casa.setTextColor(Color.WHITE);
+        casa.setGravity(Gravity.CENTER); root.addView(casa);
+        // Buscar / Biblioteca em pilulas lado a lado.
+        LinearLayout pills = new LinearLayout(this);
+        pills.setOrientation(LinearLayout.HORIZONTAL);
+        pills.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(pills);
+        LinearLayout rootSave = root;
+        pills.addView(pillBtn("🔍", v -> showSearch()));
+        pills.addView(pillBtn("▦", v -> showLibrary()));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.HORIZONTAL);
+        labels.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        root.addView(labels);
+        root = labels; pillLabel("Buscar"); pillLabel("Biblioteca"); root = rootSave;
         syncFromService();
         if (PlayService.current() != null)
-            menuRow("▶","Tocando agora",PlayService.current().title,v -> showPlayer());
-        btn("🔍  Buscar música", v -> showSearch());
-        menuRow("🎤","Buscar por voz","Fale o artista ou a música",v -> voiceSearch());
-        menuRow("🎵","Gêneros e artistas","Pagode, forró, sertanejo…",v -> showPresets());
-        menuRow("📃","Playlists","Prontas, baixadas e favoritas",v -> showPlaylists());
-        menuRow("⬇","Baixadas","Toca sem internet",v -> showSaved(false));
-        menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
-        menuRow("🎙️","Podcasts","Buscar e ouvir episódios",v -> showPodcasts());
+            menuRow("▶", "Tocando agora", PlayService.current().title, v -> showPlayer());
+        label("Seus artistas favoritos", 15, true);
+        for (int i = 1; i <= 4 && i < PRESETS.length; i++) {
+            final String[] pr = PRESETS[i];
+            menuRow("🎤", pr[0], "Toque e ouça", v -> search(pr[1]));
+        }
+        label("Playlists pra você", 15, true);
+        menuRow("📃", "Playlists prontas", "Pagode, forró, sertanejo…", v -> showPlaylists());
+        menuRow("⬇", "Baixadas", "Toca sem internet", v -> showSaved(false));
+        menuRow("🎤", "Buscar por voz", "Fale o artista ou a música", v -> voiceSearch());
+        menuRow("🎙️", "Podcasts", "Buscar e ouvir episódios", v -> showPodcasts());
     }
 
     void showSearch() {
@@ -501,6 +626,7 @@ public class MainActivity extends Activity {
         label("📃 Playlists", 20, true);
         menuRow("⬇","Minhas baixadas","Toca sem internet",v -> showSaved(false));
         menuRow("❤️","Minhas favoritas","Suas músicas do coração",v -> showSaved(true));
+        menuRow("➕","Minha playlist","Músicas que você adicionou",v -> showSavedKey("minhaPlaylist","Minha playlist"));
         label("Playlists prontas", 16, true);
         muted("Toque, abre e toca a fila inteira",13);
         for (String[] preset : PRESETS) {
@@ -650,15 +776,15 @@ public class MainActivity extends Activity {
     }
     Button volumeBtn(String text, int direction) {
         Button b = new Button(this);
-        b.setText(text); b.setTextSize(22); b.setTextColor(Color.WHITE);
+        b.setText(text); b.setTextSize(18); b.setTextColor(Color.WHITE);
         b.setAllCaps(false);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
             new int[]{Color.parseColor("#7b2ff7"), Color.parseColor("#ff5e8a")});
         g.setCornerRadius(60);
         b.setBackground(g);
-        int h = Math.round(56 * getResources().getDisplayMetrics().density);
+        int h = Math.round(36 * getResources().getDisplayMetrics().density);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, h, 1f);
-        lp.setMargins(6, 7, 6, 7);
+        lp.setMargins(dp(4), dp(2), dp(4), dp(2));
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> changeVolume(direction));
         return b;
@@ -669,7 +795,7 @@ public class MainActivity extends Activity {
         row.setGravity(Gravity.CENTER);
         row.addView(volumeBtn("−", AudioManager.ADJUST_LOWER));
         volumeLabel = new TextView(this);
-        volumeLabel.setTextSize(16); volumeLabel.setTextColor(Color.WHITE);
+        volumeLabel.setTextSize(14); volumeLabel.setTextColor(Color.WHITE);
         volumeLabel.setTypeface(Typeface.DEFAULT_BOLD);
         volumeLabel.setGravity(Gravity.CENTER);
         volumeLabel.setLayoutParams(new LinearLayout.LayoutParams(0,
@@ -692,74 +818,170 @@ public class MainActivity extends Activity {
         lp.setMargins(dp(4),dp(4),dp(4),dp(4)); b.setLayoutParams(lp);
         b.setOnClickListener(l); return b;
     }
+    Button iconBtn(String text,int sizeDp,int sp,boolean active,View.OnClickListener l){
+        Button b=new Button(this); b.setText(text); b.setTextSize(sp);
+        b.setTextColor(active?Color.parseColor("#ff5e8a"):Color.WHITE);
+        b.setAllCaps(false); b.setBackgroundColor(Color.TRANSPARENT);
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
+        lp.setMargins(dp(2),dp(2),dp(2),dp(2)); b.setLayoutParams(lp);
+        b.setOnClickListener(l); return b;
+    }
+    String repeatLabel(){
+        return PlayService.repeatMode==2?"uma":PlayService.repeatMode==1?"tudo":"desligado";
+    }
     void showPlayer() {
         syncFromService();
         if (idx < 0 || idx >= queue.size()) { showHome(); return; }
         Song s = queue.get(idx);
         screen();
-        // Player compacto p/ relogio redondo (~216dp de altura):
-        // capa pequena + titulo/artista/status + controles cabem sem rolar.
-        // Volume e acoes ficam abaixo, na rolagem.
-        root.setPadding(dp(14), dp(8), dp(14), dp(36));
-        LinearLayout topo=new LinearLayout(this);
+        // Player das fotos: hora no topo, titulo, anterior/play/proxima
+        // grandes, aparelho/fila/adicionar abaixo. Fundo preto.
+        root.setPadding(dp(10), dp(4), dp(10), dp(36));
+        LinearLayout topo = new LinearLayout(this);
         topo.setOrientation(LinearLayout.HORIZONTAL);
         topo.setGravity(Gravity.CENTER_VERTICAL);
-        Button voltar=new Button(this); voltar.setText("‹");
-        voltar.setTextSize(20); voltar.setTextColor(Color.WHITE);
-        voltar.setAllCaps(false); voltar.setTypeface(Typeface.DEFAULT_BOLD);
-        voltar.setBackground(cardBg());
-        voltar.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));
-        voltar.setOnClickListener(v -> showHome());
-        topo.addView(voltar);
-        TextView capa = cover(s.title,48);
-        LinearLayout.LayoutParams capaLp =
-            (LinearLayout.LayoutParams) capa.getLayoutParams();
-        capaLp.setMargins(dp(10), 0, dp(10), dp(2));
-        topo.addView(capa);
-        android.view.View espaco=new android.view.View(this);
-        espaco.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));
-        topo.addView(espaco);
+        topo.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        topo.addView(iconBtn("‹",36,22,false,v -> showHome()));
+        clockView = new TextView(this);
+        clockView.setText(clockNow()); clockView.setTextSize(13);
+        clockView.setTextColor(Color.WHITE); clockView.setGravity(Gravity.CENTER);
+        clockView.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
+        topo.addView(clockView);
+        topo.addView(iconBtn("⋮",36,20,false,v -> showPlayerMenu()));
         root.addView(topo);
+        coverView = null; // player das fotos: sem capa, titulo direto
         nowTitle = label(s.title, 15, true);
         nowTitle.setMaxLines(2); nowTitle.setEllipsize(TextUtils.TruncateAt.END);
-        nowTitle.setPadding(dp(4), dp(1), dp(4), dp(1));
-        if (s.artist != null && !s.artist.isEmpty()) {
-            TextView artista = muted(s.artist, 11);
-            artista.setMaxLines(1); artista.setEllipsize(TextUtils.TruncateAt.END);
-            artista.setPadding(dp(4), 0, dp(4), 0);
-        }
-        status = muted(PlayService.status.isEmpty()
-            ? (PlayService.isPlaying() ? "▶ Tocando" : "Carregando…") : PlayService.status, 11);
-        status.setMaxLines(1); status.setEllipsize(TextUtils.TruncateAt.END);
-        status.setPadding(dp(4), 0, dp(4), dp(2));
-        LinearLayout controls=new LinearLayout(this);
+        nowTitle.setPadding(dp(4), dp(1), dp(4), 0);
+        String st = PlayService.status.isEmpty()
+            ? (PlayService.isPlaying() ? "Tocando" : "Carregando…") : PlayService.status;
+        nowMeta = muted((s.artist == null || s.artist.isEmpty() ? "" : s.artist + "  •  ") + st, 11);
+        nowMeta.setMaxLines(1); nowMeta.setEllipsize(TextUtils.TruncateAt.END);
+        nowMeta.setPadding(dp(4), 0, dp(4), dp(2));
+        status = nowMeta;
+        LinearLayout controls = new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(circleBtn("⏮",48,false,v -> prev()));
-        playBtn = circleBtn(PlayService.wantPlay ? "⏸" : "▶",62,true,v -> {
+        controls.addView(iconBtn("⏮",52,24,false,v -> prev()));
+        playBtn = circleBtn(PlayService.wantPlay ? "⏸" : "▶", 64, true, v -> {
             if (PlayService.instance == null) playCurrent();
             else sendService(PlayService.ACT_TOGGLE);
         });
         controls.addView(playBtn);
-        controls.addView(circleBtn("⏭",48,false,v -> next()));
+        controls.addView(iconBtn("⏭",52,24,false,v -> next()));
         root.addView(controls);
-        label("Volume", 13, true);
+        // Aparelho / fila / adicionar, como nas fotos.
+        LinearLayout abaixo = new LinearLayout(this);
+        abaixo.setOrientation(LinearLayout.HORIZONTAL);
+        abaixo.setGravity(Gravity.CENTER);
+        abaixo.addView(iconBtn("⌚",48,20,false,v -> showDevice()));
+        abaixo.addView(iconBtn("☰",48,20,false,v -> showQueue()));
+        boolean fav = isSaved(s.isPodcast()?"podFavs":"favs", s);
+        abaixo.addView(iconBtn(fav?"✓":"⊕",48,22,fav,v -> { toggleFavorite(s); showPlayer(); }));
+        root.addView(abaixo);
+        // Volume e acoes extras na rolagem, sem apertar o player.
         addVolumeRow();
-        LinearLayout actions=new LinearLayout(this);
+        LinearLayout actions = new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
-        actions.addView(circleBtn("❤️",54,false,v -> {
-            saveSong(s.isPodcast() ? "podFavs" : "favs", s); toast("Favoritado ❤️");
-        }));
         if (s.isPodcast()) {
-            actions.addView(circleBtn("⏪",54,false,v -> sendService(PlayService.ACT_BACK15)));
-            actions.addView(circleBtn("⏩",54,false,v -> sendService(PlayService.ACT_FWD30)));
+            actions.addView(circleBtn("⏪", 50, false, v -> sendService(PlayService.ACT_BACK15)));
+            actions.addView(circleBtn("⏩", 50, false, v -> sendService(PlayService.ACT_FWD30)));
         } else {
-            actions.addView(circleBtn(songFile(s).exists() ? "✓" : "⬇",54,false,v -> download(s)));
+            actions.addView(circleBtn(songFile(s).exists() ? "✓" : "⬇", 50, false, v -> download(s)));
         }
-        actions.addView(circleBtn("⌂",54,false,v -> showHome()));
+        actions.addView(circleBtn("⌂", 50, false, v -> showHome()));
         root.addView(actions);
         muted(s.isPodcast() ? "⏪ volta 15s • ⏩ avança 30s"
-            : (songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline"),12);
+            : (songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline"), 12);
+    }
+    void toggleShuffle(){
+        PlayService.shuffle=!PlayService.shuffle;
+        Intent it=new Intent(this,PlayService.class).setAction(PlayService.ACT_SHUFFLE)
+            .putExtra("value",PlayService.shuffle);
+        if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(it); else startService(it);
+    }
+    void cycleRepeat(){
+        PlayService.repeatMode=(PlayService.repeatMode+1)%3;
+        Intent it=new Intent(this,PlayService.class).setAction(PlayService.ACT_REPEAT)
+            .putExtra("mode",PlayService.repeatMode);
+        if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(it); else startService(it);
+    }
+    void showDevice(){
+        screen(); backTop(this::showPlayer);
+        label("⌚ Este relógio",18,true);
+        muted("Tocando neste aparelho",12);
+        label("Volume",15,true);
+        addVolumeRow();
+        muted("O volume vale pro alto-falante e pro fone conectado.",12);
+    }
+    void showQueue(){
+        syncFromService();
+        screen(); backTop(this::showPlayer);
+        label("Fila",18,true);
+        Song cur=PlayService.current();
+        if(cur!=null) muted("Tocando "+cur.title,12);
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL); row.setGravity(Gravity.CENTER);
+        row.addView(iconBtn("🔀",52,20,PlayService.shuffle,
+            v -> { toggleShuffle(); showQueue(); }));
+        row.addView(iconBtn("🔁",52,20,PlayService.repeatMode!=0,
+            v -> { cycleRepeat(); showQueue(); }));
+        row.addView(iconBtn("⏱",52,20,PlayService.sleepEndsAt>System.currentTimeMillis(),
+            v -> showTimer()));
+        root.addView(row);
+        muted("Aleatório "+(PlayService.shuffle?"ligado":"desligado")
+            +"  •  Repetir "+repeatLabel(),12);
+        if(queue.isEmpty()) label("Fila vazia",15,false);
+        for(int i=0;i<queue.size();i++){
+            final int pos=i;
+            Song q=queue.get(i);
+            songRow(q,v -> {
+                Intent it=new Intent(this,PlayService.class)
+                    .setAction(PlayService.ACT_JUMP).putExtra("idx",pos);
+                if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(it);
+                else startService(it);
+                idx=pos; showPlayer();
+            });
+        }
+    }
+    void showTimer(){
+        screen(); backTop(this::showQueue);
+        label("⏱ Timer de sono",18,true);
+        muted("Pausa a música sozinho",12);
+        int[] mins={0,5,10,15,30,45,60};
+        for(int m: mins){
+            final int mm=m;
+            btnDark(mm==0?"Desligado":mm+" minutos",v -> {
+                Intent it=new Intent(this,PlayService.class)
+                    .setAction(PlayService.ACT_TIMER).putExtra("minutes",mm);
+                if(android.os.Build.VERSION.SDK_INT>=26) startForegroundService(it);
+                else startService(it);
+                PlayService.sleepEndsAt=mm==0?0:System.currentTimeMillis()+mm*60000L;
+                toast(mm==0?"Timer desligado":"Timer: "+mm+" min ⏱");
+                showQueue();
+            });
+        }
+    }
+    void showPlayerMenu(){
+        syncFromService();
+        if(idx<0||idx>=queue.size()){ showHome(); return; }
+        Song s=queue.get(idx);
+        screen(); backTop(this::showPlayer);
+        label("⋮ Opções",18,true);
+        muted(s.title,12);
+        menuRow("❤️",isSaved(s.isPodcast()?"podFavs":"favs",s)?"Remover das favoritas":"Adicionar às favoritas",
+            "Coração",v -> { toggleFavorite(s); showPlayer(); });
+        menuRow("➕","Adicionar à playlist","Minha playlist",v -> { addToMyPlaylist(s); showPlayer(); });
+        if(!s.isPodcast())
+            menuRow("⬇",songFile(s).exists()?"Já baixada ✓":"Baixar","Ouvir offline",v -> download(s));
+        menuRow("☰","Fila","Ver o que vem depois",v -> showQueue());
+        menuRow("🔀","Aleatório: "+(PlayService.shuffle?"ligado":"desligado"),
+            "Mistura a fila",v -> { toggleShuffle(); showPlayerMenu(); });
+        menuRow("🔁","Repetir: "+repeatLabel(),
+            "Desligado → tudo → uma",v -> { cycleRepeat(); showPlayerMenu(); });
+        menuRow("⏱","Timer de sono","Pausa sozinho",v -> showTimer());
+        menuRow("⌚","Aparelho e volume","Este relógio",v -> showDevice());
     }
 
     boolean isMp4(File f) {
