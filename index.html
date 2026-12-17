@@ -277,7 +277,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
-/* juplay-50: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+/* juplay-51: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
 header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
 h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
 main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
@@ -299,13 +299,13 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
 .homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
 @media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
-/* juplay-50: selo claro de musica ja baixada, sem poluir */
+/* juplay-51: selo claro de musica ja baixada, sem poluir */
 .dlBadge{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 8px;border-radius:999px;background:#123d2b;color:#7dffb2;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
 .dlBadge.hidden{display:none!important}
 button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 .sgCover .dlBadge{position:absolute;left:5px;top:5px;margin:0;padding:2px 6px;font-size:10.5px;box-shadow:0 3px 10px #0008}
 .qrow .dlBadge{margin-left:6px}
-/* juplay-50: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
+/* juplay-51: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
 html{scroll-padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 main{padding-bottom:28px}
@@ -325,7 +325,7 @@ main{padding-bottom:28px}
  .homeBox{margin-top:8px}
 }
 
-/* juplay-50: busca visivel acima do teclado (video do Jardel) */
+/* juplay-51: busca visivel acima do teclado (video do Jardel) */
 nav,#player{transition:transform .18s ease,opacity .18s ease}
 body.kb-open nav,body.kb-open #player{transform:translateY(130%);opacity:0;pointer-events:none}
 body.kb-open{padding-bottom:24px}
@@ -334,10 +334,18 @@ body.kb-open main{padding-top:84px}
 body.kb-open #toast{bottom:18px}
 .searchRow #q{scroll-margin-top:96px}
 #msg,#readyPlaylists,#results{scroll-margin-top:92px}
+
+/* juplay-51: painelzinho do Jardel */
+#panelLink{background:none;color:#b79ad6;font-size:13px;padding:8px 4px;text-decoration:underline}
+.panelStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.panelStats div{background:#180a2b;border:1px solid #3a205c;border-radius:16px;padding:10px;text-align:center}
+.panelStats b{display:block;font-size:24px}.panelStats span{font-size:12px;color:#cdb8e8}
+.onlineDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
+#sheet.panelSheet{max-height:82vh;overflow:auto}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
-<header><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-50</span></div></div></header>
+<header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-51</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -360,7 +368,7 @@ body.kb-open #toast{bottom:18px}
 <p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa. É o login oficial do Google, <b>somente leitura</b> — o app só vê suas playlists, não muda nada lá, e sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
 <button class="primary" id="googleLogin">Entrar com Google</button>
 <button id="googleLogout" class="hidden">Desconectar</button>
-<p id="ytStatus"></p>
+<p id="ytStatus"></p><button id="panelLink" type="button">Painel do Jardel</button>
 <div id="ytPlaylists"></div></div>
 
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
@@ -387,7 +395,7 @@ body.kb-open #toast{bottom:18px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-50';
+const VERSION='juplay-51';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -466,7 +474,7 @@ async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
   if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 const deleteSong=id=>tx('readwrite',st=>st.delete(id));
-/* juplay-50: identificacao de ja baixada em todas as listas */
+/* juplay-51: identificacao de ja baixada em todas as listas */
 let downloadedIds=new Set();
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
@@ -762,7 +770,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q
   if(isLight())loadReady();
  }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;$('results').classList.remove('searching');pumpPhotos()}}}
-/* juplay-50: teclado nao cobre a busca */
+/* juplay-51: teclado nao cobre a busca */
 let kbBlurTimer=null,baseViewportH=window.innerHeight;
 function kbOpen(on){document.body.classList.toggle('kb-open',!!on)}
 function showSearchBar(){kbOpen(true);clearTimeout(kbBlurTimer);
@@ -1221,7 +1229,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Tela inicial mais limpa e rápida: saiu a seção Lançamentos da semana, que mostrava pouca coisa e gastava tempo na abertura.", "Busca ao digitar continua visível acima do teclado, com a tecla Ir buscando na hora.", "Suas playlists do YouTube continuam salvas no aparelho e abrem depois de fechar e abrir o app.", "Selo verde de música já baixada continua aparecendo nas listas."];
+const WHATS_NEW=["Painelzinho do Jardel: acesso discreto para ver quem entrou com Google e quem está usando agora.","Login Google e playlists continuam do mesmo jeito, rápidos.","Busca visível ao digitar e selo verde de música já baixada continuam."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1769,6 +1777,14 @@ const isAdmin=()=>!!(fbUser&&fbUser.email&&ACCESS_ADMINS.includes(fbUser.email.t
 const deviceId=(()=>{let d=localStorage.getItem('juplay_device_id');
  if(!d){d='dev-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
   localStorage.setItem('juplay_device_id',d)}return d})();
+function deviceSummary(){const ua=navigator.userAgent||'';
+ const os=/iPhone|iPad/i.test(ua)?'iPhone/iPad':/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'Mac':'Aparelho';
+ const br=/Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'navegador';
+ return os+' • '+br}
+let heartbeatTimer=null;
+function sendHeartbeat(){if(!fbUser||!fbDb||document.hidden)return;
+ fbDb.collection('juplay_usuarios').doc(fbUser.uid).update({ultimoSinal:firebase.firestore.FieldValue.serverTimestamp(),ultimoAcesso:firebase.firestore.FieldValue.serverTimestamp(),online:true,aparelhoResumo:deviceSummary()}).catch(()=>{})}
+function startHeartbeat(){clearInterval(heartbeatTimer);sendHeartbeat();heartbeatTimer=setInterval(sendHeartbeat,90000)}
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');
  s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('não consegui carregar '+src));
  document.head.appendChild(s)})}
@@ -1803,7 +1819,7 @@ async function ensureUserDoc(user){
  const ref=fbDb.collection('juplay_usuarios').doc(user.uid);
  const snap=await ref.get();
  const base={nome:user.displayName||'',email:(user.email||'').toLowerCase(),
-  foto:user.photoURL||'',ultimoAcesso:firebase.firestore.FieldValue.serverTimestamp(),
+  foto:user.photoURL||'',ultimoAcesso:firebase.firestore.FieldValue.serverTimestamp(),ultimoSinal:firebase.firestore.FieldValue.serverTimestamp(),online:true,app:'ju-play',aparelhoResumo:deviceSummary(),
   aparelhos:firebase.firestore.FieldValue.arrayUnion(deviceId)};
  if(!snap.exists){
   const admin=ACCESS_ADMINS.includes((user.email||'').toLowerCase());
@@ -1827,7 +1843,7 @@ async function onFbUser(user){
   docUnsub=ref.onSnapshot(s=>{fbDoc=s.exists?s.data():null;renderAccess();evaluateGate()},
    ()=>{renderAccess();evaluateGate()});
   watchConfig();
-  if(isAdmin())watchUsers();
+  startHeartbeat();if(isAdmin())watchUsers();
  }catch(e){renderAccess();evaluateGate()}
  renderAccess();evaluateGate()}
 function watchConfig(){
@@ -1970,7 +1986,9 @@ async function tryPanelLogin(){return;
      ||n.isDismissedMoment&&n.isDismissedMoment()))panelUnavailable()});
  }catch(e){panelUnavailable()}}
 async function disconnectAll(){
- panelTried=false;
+ panelTried=false;clearInterval(heartbeatTimer);
+ try{if(fbUser&&fbDb)await fbDb.collection('juplay_usuarios').doc(fbUser.uid).update({online:false,ultimoSinal:firebase.firestore.FieldValue.serverTimestamp()})}catch(e){}
+ try{if(fbAuth)await fbAuth.signOut()}catch(e){}
  const pn=$('panelNote');if(pn)pn.classList.add('hidden');
  try{if(window.google&&google.accounts&&google.accounts.id)google.accounts.id.disableAutoSelect()}catch(e){}
  const token=ytToken;
@@ -1982,12 +2000,78 @@ async function disconnectAll(){
   try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}}
  
  ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')}
+async function firebaseGoogleLogin(){
+ await loadFirebase();
+ const provider=new firebase.auth.GoogleAuthProvider();
+ provider.addScope(YT_SCOPE);
+ const result=await fbAuth.signInWithPopup(provider);
+ const cred=result&&result.credential;
+ const token=cred&&cred.accessToken;
+ if(token){ytToken=token;ytTokenExp=Date.now()+55*60000;scheduleYtRenew();ytConnectedUI();loadYtPlaylists()}
+ return result}
 async function startLogin(){
- // Playlists primeiro: GIS token client igual a juplay-17, que funcionou.
- // O painel e tentado depois, em segundo plano (tryPanelLogin), e nunca
- // segura nem bloqueia as playlists.
- if(ytValid()){loadYtPlaylists();/* painel removido da tela */;return}
- requestYtToken()}
+ if(ytValid()){loadYtPlaylists();return}
+ if(isWebViewApp()){requestYtToken();return}
+ ytStatus('Abrindo o login oficial do Google...');
+ try{await firebaseGoogleLogin()}
+ catch(e){
+  // Se o Firebase barrar (popup/dominio), volta ao login GIS que ja
+  // funcionava para playlists. Presenca/painel so registra com Firebase.
+  if(e&&e.code==='auth/popup-closed-by-user'){ytStatus('Login fechado antes de terminar. Toque em Entrar com Google para tentar de novo.');return}
+  requestYtToken()}}
+
+// ===== Painelzinho do Jardel (so contas admin veem a lista) =====
+function fmtWhen(ms){if(!ms)return '—';const d=new Date(ms),hoje=new Date();
+ const sameDay=d.toDateString()===hoje.toDateString();
+ return (sameDay?'hoje ':d.toLocaleDateString('pt-BR')+' ')+'às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function panelStats(users){const now=Date.now(),startDay=new Date();startDay.setHours(0,0,0,0);
+ return{agora:users.filter(u=>now-vencMs(u.ultimoSinal)<3*60000).length,
+  hoje:users.filter(u=>vencMs(u.ultimoAcesso)>=startDay.getTime()).length,total:users.length}}
+function renderPanelList(){
+ const box=$('panelList');if(!box)return;
+ const q=(($('panelSearch')||{}).value||'').toLowerCase().trim();
+ const users=accessUsers.slice().sort((a,b)=>vencMs(b.ultimoSinal)-vencMs(a.ultimoSinal));
+ const st=panelStats(users);
+ const stats=$('panelStats');if(stats)stats.innerHTML='<div><b>'+st.agora+'</b><span>usando agora</span></div><div><b>'+st.hoje+'</b><span>hoje</span></div><div><b>'+st.total+'</b><span>total entraram</span></div>';
+ const list=users.filter(u=>!q||(u.nome||'').toLowerCase().includes(q)||(u.email||'').toLowerCase().includes(q));
+ box.innerHTML=list.length?'':'<p class="small">Ninguém encontrado ainda. Quem entrar com Google no Ju Play aparece aqui.</p>';
+ list.forEach(u=>{const online=Date.now()-vencMs(u.ultimoSinal)<3*60000;
+  const row=document.createElement('div');row.className='au-row';
+  const head=document.createElement('div');head.className='au-head';
+  const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=u.foto||'assets/icon-192.png';img.onerror=()=>{img.src='assets/icon-192.png'};
+  const grow=document.createElement('div');grow.className='grow';
+  const t=document.createElement('div');t.className='title';t.textContent=u.nome||'Sem nome';
+  const s1=document.createElement('div');s1.className='small';s1.textContent=u.email||'';
+  const s2=document.createElement('div');s2.className='small';
+  s2.innerHTML=(online?'<span class="onlineDot"></span>usando agora':'último sinal '+escHtml(fmtWhen(vencMs(u.ultimoSinal))))
+   +' • primeiro acesso '+escHtml(fmtWhen(vencMs(u.criadoEm)))
+   +'<br>'+escHtml(u.aparelhoResumo||'aparelho não informado')+' • '+((u.aparelhos||[]).length)+' aparelho(s)';
+  grow.append(t,s1,s2);head.append(img,grow);
+  const badge=document.createElement('span');badge.innerHTML=accessBadge(u);head.appendChild(badge);
+  row.appendChild(head);box.appendChild(row)})}
+async function openPanel(){
+ const sh=$('sheet');sh.className='panelSheet';
+ sheet('<h3>👑 Painel do Jardel</h3><p class="small">Quem entrou com Google no Ju Play e quem está usando. Só as suas contas veem esta lista.</p><div id="panelBody"><p class="small">Conferindo sua conta…</p></div>');
+ try{await loadFirebase()}catch(e){$('panelBody').innerHTML='<p class="small">Não consegui ligar o painel agora. Confira a internet e tente de novo.</p>';return}
+ const draw=()=>{
+  const body=$('panelBody');if(!body)return;
+  if(!fbUser){body.innerHTML='<p>Entre com uma das suas contas Google para ver a lista.</p>';
+   const b=document.createElement('button');b.className='primary';b.textContent='Entrar como Jardel';
+   b.onclick=async()=>{b.disabled=true;try{await firebaseGoogleLogin()}catch(e){body.insertAdjacentHTML('beforeend','<p class="small">Não consegui entrar: '+escHtml(e.message||e.code||'tente de novo')+'</p>')}draw()};
+   body.appendChild(b);return}
+  if(!isAdmin()){body.innerHTML='<p>Esta área é só do Jardel. Nenhuma lista aparece para outras contas.</p>';return}
+  body.innerHTML='<div class="panelStats" id="panelStats"></div>'
+   +'<input id="panelSearch" placeholder="Buscar por nome ou e-mail" autocomplete="off">'
+   +'<button class="primary" id="panelRefresh" style="margin:8px 0">Atualizar lista</button>'
+   +'<div id="panelList"><p class="small">Carregando quem entrou…</p></div>'
+   +'<p class="small">“Usando agora” é aproximado: sinal dos últimos 3 minutos com o app aberto. Visitante sem login não é identificado.</p>'
+   +'<p class="small"><a href="https://jardeldasilvaesilva-maker.github.io/jardel-play/painel.html" target="_blank" rel="noopener" style="color:#ff8ab5">Abrir painel central de todos os apps</a></p>';
+  $('panelSearch').oninput=renderPanelList;
+  $('panelRefresh').onclick=()=>{watchUsers();renderPanelList();toast('Lista atualizada')};
+  watchUsers();renderPanelList()};
+ draw();
+ const iv=setInterval(()=>{if($('sheet').classList.contains('hidden')){clearInterval(iv);return}if(isAdmin())renderPanelList()},30000)}
+
 function initAccess(){
  // Carrega depois da abertura para nao pesar busca/toque. Se falhar
  // (sem internet, dominio nao autorizado), o app segue como hoje.
@@ -2001,6 +2085,10 @@ renderCachedYtPlaylists();ytConnectedUI();setTimeout(()=>maybeSilentRenew('open'
 if(['#link','#colar-link','#colar'].includes(location.hash)){document.querySelector('[data-tab=inicio]').click();history.replaceState(null,'',location.pathname+location.search)}
 else if(location.hash==='#playlists'){document.querySelector('[data-tab=playlists]').click();
  setTimeout(()=>{const b=$('googleLogin');if(b)b.scrollIntoView({block:'center',behavior:'smooth'})},350)}
-/* painel removido da tela */
+$('panelLink').onclick=openPanel;
+let headerPress=null;const hdr=$('appHeader');
+hdr.addEventListener('pointerdown',()=>{headerPress=setTimeout(openPanel,900)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>hdr.addEventListener(ev,()=>clearTimeout(headerPress)));
+initAccess();
 checkUpdate();maybeWhatsNew();
 </script></body></html>
