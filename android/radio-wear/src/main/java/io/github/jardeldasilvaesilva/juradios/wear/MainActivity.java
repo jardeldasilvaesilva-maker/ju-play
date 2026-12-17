@@ -53,13 +53,13 @@ public class MainActivity extends Activity {
     static final String API = "https://de1.api.radio-browser.info/json";
     // Lista inicial: streams publicos conferidos no diretorio na mesma data.
     // Se um stream cair, a busca pelo diretorio traz o endereco atual.
-    // Destaque pedido pelo Jardel: FC FM de Codó/MA. Stream publico conferido
-    // ao vivo em 17/12/2026 (Tudo Radio/OnlineRadioBox/Radio Online Brasil,
-    // HTTPS AAC 128 kbps, icy-name "Radio FC FM"). Nao esta no Radio Browser.
-    static final String[] DESTAQUE = {"⭐ Rádio FC FM 96.5", "Codó/MA • destaque",
+    // FC FM de Codó/MA: stream publico conferido ao vivo em 17/12/2026
+    // (Tudo Radio/OnlineRadioBox/Radio Online Brasil, HTTPS AAC 128 kbps).
+    // Nao esta no Radio Browser: entra em MA/Codó e na busca, sem destaque
+    // fixo (destaque e conforme quem usa: perto de voce/favoritas/recentes).
+    static final String[] FCFM = {"Rádio FC FM 96.5", "Codó/MA",
         "https://9956.brasilstream.com.br/stream"};
     static final String[][] INICIAIS = {
-        DESTAQUE,
         {"Rádio Jovem Pan 100.9 FM", "São Paulo/SP • notícias e esporte", "https://stream.zeno.fm/c45wbq2us3buv"},
         {"Rádio Mix 106.3 FM", "São Paulo/SP • pop", "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac"},
     };
@@ -242,8 +242,12 @@ public class MainActivity extends Activity {
         if (!RadioService.stationName.isEmpty()) {
             menuCard("▶", "Tocando agora", RadioService.stationName, v -> playerScreen(atual));
         }
-        menuCard("⭐", "Rádio FC FM 96.5", "Codó/MA • destaque", v ->
-            playStation(new Station(DESTAQUE[0], DESTAQUE[1], DESTAQUE[2])));
+        String placeCity = prefs().getString("place_city", "");
+        String placeUf = prefs().getString("place_uf", "");
+        String pertoSub = !placeCity.isEmpty() || !placeUf.isEmpty()
+            ? (placeCity.isEmpty() ? placeUf : placeCity + "/" + placeUf)
+            : "favoritas, recentes e sua cidade";
+        menuCard("📍", "Perto de você", pertoSub, v -> pertoScreen());
         root.addView(bigButton("🔎 Buscar rádio", v -> searchScreen()));
         menuCard("🎤", "Buscar por voz", "fala o nome ou a cidade", v -> voiceSearch());
         menuCard("❤️", "Favoritas", "suas rádios salvas", v -> listScreen("Favoritas", loadList("favoritas")));
@@ -254,6 +258,41 @@ public class MainActivity extends Activity {
         menuCard("🎵", "Gêneros", "sertanejo, pagode, forró…", v -> genresScreen());
         menuCard("📍", "Por estado", "estado, cidade e rádio", v -> statesScreen());
         menuCard("🏙️", "Por cidade", "digita a cidade", v -> cityScreen());
+    }
+
+    void savePlace(String city, String uf, String state) {
+        prefs().edit().putString("place_city", city).putString("place_uf", uf)
+            .putString("place_state", state).apply();
+    }
+
+    void pertoScreen() {
+        // Destaque conforme quem usa, sem GPS: favoritas + recentes do
+        // aparelho e, se a pessoa escolheu cidade/estado, radios de la.
+        screen();
+        root.addView(label("Perto de você", 20, true));
+        List<Station> mine = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (Station st : loadList("favoritas")) if (seen.add(st.url)) mine.add(st);
+        for (Station st : loadList("recentes")) if (seen.add(st.url)) mine.add(st);
+        String city = prefs().getString("place_city", "");
+        String uf = prefs().getString("place_uf", "");
+        String state = prefs().getString("place_state", "");
+        if (!mine.isEmpty()) {
+            root.addView(muted("Suas favoritas e recentes", 12));
+            addStationCards(mine);
+        }
+        if (!state.isEmpty()) {
+            String label = city.isEmpty() ? state : city + "/" + uf;
+            menuCard("📍", "Rádios de " + label, "perto de você", v -> fetchState(uf, state));
+            menuCard("🔄", "Trocar cidade/estado", "escolher outro lugar", v -> statesScreen());
+        } else {
+            root.addView(muted("Escolha sua cidade/estado pra ver rádios perto de você.", 12));
+            menuCard("📍", "Escolher cidade/estado", "sem GPS, você escolhe", v -> statesScreen());
+            menuCard("🇧🇷", "Mais ouvidas", "rádios do Brasil", v -> fetchStations(
+                "/stations/bycountry/Brazil?limit=30&order=clickcount&reverse=true&hidebroken=true",
+                "Mais ouvidas"));
+        }
+        backButton();
     }
 
     void statesScreen() {
@@ -351,7 +390,7 @@ public class MainActivity extends Activity {
                     backButton("Estados", this::statesScreen);
                 } else {
                     if ("MA".equals(uf)) {
-                        Station fc = new Station(DESTAQUE[0], DESTAQUE[1], DESTAQUE[2]);
+                        Station fc = new Station(FCFM[0], FCFM[1], FCFM[2]);
                         fc.tags = "Codó,pop,noticias";
                         out.add(0, fc);
                     }
@@ -384,13 +423,14 @@ public class MainActivity extends Activity {
         root.addView(label(name + " (" + uf + ")", 20, true));
         root.addView(muted(stations.size() + " rádios no estado", 12));
         menuCard("🇧🇷", "Todas de " + uf, stations.size() + " rádios",
-            v -> listScreen("Todas de " + uf,
+            v -> { savePlace("", uf, name); listScreen("Todas de " + uf,
                 stations.subList(0, Math.min(60, stations.size())),
-                "Cidades de " + uf, () -> stateCitiesScreen(uf, name, stations)));
+                "Cidades de " + uf, () -> stateCitiesScreen(uf, name, stations)); });
         for (String k : keys) {
             String city = cityName.get(k);
             int count = cityCount.get(k);
             menuCard("📍", city, count + (count == 1 ? " rádio" : " rádios"), v -> {
+                savePlace(city, uf, name);
                 List<Station> found = new ArrayList<>();
                 for (Station s : stations) if (inCity(s, city)) found.add(s);
                 listScreen(city + " • " + uf, found,
@@ -542,6 +582,11 @@ public class MainActivity extends Activity {
                     root.addView(muted("Nenhuma rádio encontrada. Tenta outro nome.", 14));
                     backButton();
                 } else {
+                    if (norm(title).contains("fc fm") || norm(title).contains("codo")) {
+                        Station fc = new Station(FCFM[0], FCFM[1], FCFM[2]);
+                        out.removeIf(x -> x.url.equals(fc.url));
+                        out.add(0, fc);
+                    }
                     listScreen(title, out);
                 }
             });
