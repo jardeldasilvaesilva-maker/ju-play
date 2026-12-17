@@ -277,7 +277,7 @@ body.weak .readyCover{width:52px;height:52px;font-size:18px}
 #player.mini #play{width:44px;height:44px}
 #player.mini #playerHeart{width:34px;height:34px;min-width:34px;font-size:19px}
 #updBtn[disabled]{opacity:.75}
-/* juplay-51: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
+/* juplay-52: tela inicial compacta, botoes sem dominar a tela (print do Jardel) */
 header{padding:14px 16px 2px;gap:11px}header img{width:54px;height:54px;border-radius:16px}
 h1{font-size:25px}.sub{font-size:13.5px;line-height:1.3}
 main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
@@ -299,13 +299,13 @@ main{padding:8px 12px}.card{padding:14px;margin:8px 0;border-radius:18px}
 .mixHint{text-align:center;margin:6px 4px 0;font-size:13px;line-height:1.35}
 .homeInfo{margin:7px 2px 0;font-size:13px;line-height:1.4}
 @media(max-width:380px){.searchRow #search{flex-basis:92px;width:92px}.homeActions #mixBtn{font-size:15px;padding:0 8px}.homeActions #castBtn{font-size:12.5px;padding:6px 7px}}
-/* juplay-51: selo claro de musica ja baixada, sem poluir */
+/* juplay-52: selo claro de musica ja baixada, sem poluir */
 .dlBadge{display:inline-flex;align-items:center;gap:3px;margin-top:3px;padding:2px 8px;border-radius:999px;background:#123d2b;color:#7dffb2;font-size:11.5px;font-weight:800;line-height:1.25;white-space:nowrap}
 .dlBadge.hidden{display:none!important}
 button.dlBtn.done{background:#123d2b;color:#7dffb2;font-weight:800}
 .sgCover .dlBadge{position:absolute;left:5px;top:5px;margin:0;padding:2px 6px;font-size:10.5px;box-shadow:0 3px 10px #0008}
 .qrow .dlBadge{margin-left:6px}
-/* juplay-51: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
+/* juplay-52: player nao cobre Buscar/Mix nem botoes; busca sobe na tela inicial */
 html{scroll-padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 body{padding-bottom:calc(292px + env(safe-area-inset-bottom))}
 main{padding-bottom:28px}
@@ -325,7 +325,7 @@ main{padding-bottom:28px}
  .homeBox{margin-top:8px}
 }
 
-/* juplay-51: busca visivel acima do teclado (video do Jardel) */
+/* juplay-52: busca visivel acima do teclado (video do Jardel) */
 nav,#player{transition:transform .18s ease,opacity .18s ease}
 body.kb-open nav,body.kb-open #player{transform:translateY(130%);opacity:0;pointer-events:none}
 body.kb-open{padding-bottom:24px}
@@ -335,7 +335,7 @@ body.kb-open #toast{bottom:18px}
 .searchRow #q{scroll-margin-top:96px}
 #msg,#readyPlaylists,#results{scroll-margin-top:92px}
 
-/* juplay-51: painelzinho do Jardel */
+/* juplay-52: painelzinho do Jardel */
 #panelLink{background:none;color:#b79ad6;font-size:13px;padding:8px 4px;text-decoration:underline}
 .panelStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
 .panelStats div{background:#180a2b;border:1px solid #3a205c;border-radius:16px;padding:10px;text-align:center}
@@ -345,7 +345,7 @@ body.kb-open #toast{bottom:18px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-51</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-52</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -395,7 +395,7 @@ body.kb-open #toast{bottom:18px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-51';
+const VERSION='juplay-52';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -474,7 +474,7 @@ async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
   if(a===2)throw e;await sleep(250*(a+1))}}}
 const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
 const deleteSong=id=>tx('readwrite',st=>st.delete(id));
-/* juplay-51: identificacao de ja baixada em todas as listas */
+/* juplay-52: identificacao de ja baixada em todas as listas */
 let downloadedIds=new Set();
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
@@ -770,7 +770,7 @@ async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q
   if(isLight())loadReady();
  }catch(e){if(seq===searchSeq&&e.name!=='AbortError'&&!cached)msg('A busca falhou agora. Confira a internet e tente de novo em instantes.')}
  finally{if(seq===searchSeq){busySearch=false;$('results').classList.remove('searching');pumpPhotos()}}}
-/* juplay-51: teclado nao cobre a busca */
+/* juplay-52: teclado nao cobre a busca */
 let kbBlurTimer=null,baseViewportH=window.innerHeight;
 function kbOpen(on){document.body.classList.toggle('kb-open',!!on)}
 function showSearchBar(){kbOpen(true);clearTimeout(kbBlurTimer);
@@ -1229,7 +1229,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Painelzinho do Jardel: acesso discreto para ver quem entrou com Google e quem está usando agora.","Login Google e playlists continuam do mesmo jeito, rápidos.","Busca visível ao digitar e selo verde de música já baixada continuam."];
+const WHATS_NEW=["Login mais seguro: se uma janela do Google falhar, o app volta sozinho ao jeito anterior que já funcionava.","Painel do Jardel com aviso claro e botão para tentar de novo, sem travar em tela branca.","Suas playlists salvas, busca rápida e selo verde de música já baixada continuam."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -2000,25 +2000,52 @@ async function disconnectAll(){
   try{google.accounts.oauth2.revoke(token,()=>{})}catch(e){}}
  
  ytStatus('Desconectado. Suas playlists do YouTube não aparecem mais aqui até entrar de novo.')}
+function fbLoginProblem(e){
+ const c=(e&&e.code)||'';
+ if(c==='auth/operation-not-allowed')return 'O provedor Google do painel está desativado no Firebase.';
+ if(c==='auth/unauthorized-domain')return 'Este endereço ainda não está autorizado no Firebase.';
+ if(c==='auth/popup-blocked')return 'O navegador bloqueou a janela do Google.';
+ if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return 'A janela do Google fechou antes de terminar.';
+ if(c==='auth/network-request-failed')return 'A internet falhou durante o login.';
+ if(c==='juplay/login-timeout')return 'A janela do Google ficou em branco e não respondeu.';
+ return 'O login pelo painel não concluiu agora.'}
 async function firebaseGoogleLogin(){
  await loadFirebase();
  const provider=new firebase.auth.GoogleAuthProvider();
  provider.addScope(YT_SCOPE);
- const result=await fbAuth.signInWithPopup(provider);
+ const result=await Promise.race([
+  fbAuth.signInWithPopup(provider),
+  new Promise((_,rej)=>setTimeout(()=>{const e=new Error('tempo esgotado');e.code='juplay/login-timeout';rej(e)},15000))]);
+ try{localStorage.removeItem('juplay_fb_login_broken')}catch(e){}
  const cred=result&&result.credential;
  const token=cred&&cred.accessToken;
  if(token){ytToken=token;ytTokenExp=Date.now()+55*60000;scheduleYtRenew();ytConnectedUI();loadYtPlaylists()}
  return result}
+function gisFallbackLogin(problem){
+ // Botao com toque da pessoa: garante que o navegador nao bloqueie
+ // a segunda janela do Google depois da falha do Firebase.
+ sheet('<h3>Entrar com Google</h3><p>'+escHtml(problem||'O primeiro jeito de entrar não concluiu.')+'</p>'
+  +'<p>Sem problema: suas playlists salvas continuam aqui. Toque abaixo para entrar do jeito anterior, que já funcionava.</p>'
+  +'<button class="primary" id="gisFallbackBtn" style="width:100%">Entrar do jeito anterior</button>'
+  +'<p class="small">Ouvir, baixar, favoritar e montar playlists continua funcionando sem login.</p>');
+ const b=$('gisFallbackBtn');
+ if(b)b.onclick=()=>{closeSheet();ytStatus('Abrindo o login oficial do Google...');requestYtToken()}}
 async function startLogin(){
  if(ytValid()){loadYtPlaylists();return}
  if(isWebViewApp()){requestYtToken();return}
+ // Se o Firebase ja falhou neste aparelho nas ultimas 24h (ex.: provedor
+ // desativado), vai direto ao GIS que funcionava, sem popup branco.
+ let brokenAt=0;try{brokenAt=+localStorage.getItem('juplay_fb_login_broken')||0}catch(e){}
+ if(Date.now()-brokenAt<86400000){ytStatus('Abrindo o login oficial do Google...');requestYtToken();return}
  ytStatus('Abrindo o login oficial do Google...');
  try{await firebaseGoogleLogin()}
  catch(e){
-  // Se o Firebase barrar (popup/dominio), volta ao login GIS que ja
-  // funcionava para playlists. Presenca/painel so registra com Firebase.
-  if(e&&e.code==='auth/popup-closed-by-user'){ytStatus('Login fechado antes de terminar. Toque em Entrar com Google para tentar de novo.');return}
-  requestYtToken()}}
+  // Qualquer falha do Firebase (popup branco/fechado/bloqueado, provedor
+  // desativado, dominio, rede, tempo esgotado) cai para o GIS anterior.
+  // Presenca/painel so registra quando o Firebase volta a funcionar.
+  try{localStorage.setItem('juplay_fb_login_broken',String(Date.now()))}catch(_){}
+  ytStatus('Mostrando suas playlists salvas. Toque em Entrar do jeito anterior para atualizar.');
+  gisFallbackLogin(fbLoginProblem(e))}}
 
 // ===== Painelzinho do Jardel (so contas admin veem a lista) =====
 function fmtWhen(ms){if(!ms)return '—';const d=new Date(ms),hoje=new Date();
@@ -2057,7 +2084,15 @@ async function openPanel(){
   const body=$('panelBody');if(!body)return;
   if(!fbUser){body.innerHTML='<p>Entre com uma das suas contas Google para ver a lista.</p>';
    const b=document.createElement('button');b.className='primary';b.textContent='Entrar como Jardel';
-   b.onclick=async()=>{b.disabled=true;try{await firebaseGoogleLogin()}catch(e){body.insertAdjacentHTML('beforeend','<p class="small">Não consegui entrar: '+escHtml(e.message||e.code||'tente de novo')+'</p>')}draw()};
+   b.onclick=async()=>{b.disabled=true;b.textContent='Abrindo o Google…';
+    try{await firebaseGoogleLogin();draw()}
+    catch(e){b.disabled=false;b.textContent='Tentar entrar de novo';
+     body.querySelectorAll('.panelErr').forEach(n=>n.remove());
+     const p=document.createElement('p');p.className='small panelErr';
+     p.textContent='Não consegui entrar no painel: '+fbLoginProblem(e)+' Suas playlists e o app seguem normais; tente de novo quando o provedor Google do Firebase estiver ligado.';
+     body.appendChild(p);
+     const f=document.createElement('button');f.className='primary';f.style.marginTop='8px';f.textContent='Entrar nas playlists do jeito anterior';
+     f.onclick=()=>{closeSheet();requestYtToken()};body.appendChild(f)}};
    body.appendChild(b);return}
   if(!isAdmin()){body.innerHTML='<p>Esta área é só do Jardel. Nenhuma lista aparece para outras contas.</p>';return}
   body.innerHTML='<div class="panelStats" id="panelStats"></div>'

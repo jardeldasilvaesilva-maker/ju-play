@@ -1,9 +1,9 @@
 {
-  "version": "juplay-51",
+  "version": "juplay-52",
   "date": "2026-12-16",
   "notes": [
-    "Painelzinho do Jardel: acesso discreto para ver quem entrou com Google e quem está usando agora.",
-    "Login Google e playlists continuam do mesmo jeito, rápidos.",
-    "Busca visível ao digitar e selo verde de música já baixada continuam."
+    "Login mais seguro: se uma janela do Google falhar, o app volta sozinho ao jeito anterior que já funcionava.",
+    "Painel do Jardel com aviso claro e botão para tentar de novo, sem travar em tela branca.",
+    "Suas playlists salvas, busca rápida e selo verde de música já baixada continuam."
   ]
 }
