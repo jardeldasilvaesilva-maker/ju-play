@@ -1255,7 +1255,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Rádio FC FM 96.5 de Codó/MA em destaque na aba Rádios.","Player de rádio mais firme para conectar e tocar."];
+const WHATS_NEW=["Rádios em destaque conforme você: perto de você, suas favoritas e recentes.","Player de rádio mais firme para conectar e tocar."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -2354,8 +2354,8 @@ let radiosInit=false,radioShown=[],radioCurrent=null,radioRetries=0;
 const RADIO_API='https://de1.api.radio-browser.info/json';
 const RADIO_GENRES=[['Sertanejo','sertanejo'],['Pagode','pagode'],['Forró','forro'],['Gospel','gospel'],['Pop','pop'],['Rock','rock'],['Notícias','news'],['MPB','mpb'],['Axé','axe'],['Samba','samba']];
 const RADIO_STATES=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
-const RADIO_FEATURED={name:'⭐ Rádio FC FM 96.5',url_resolved:'https://9956.brasilstream.com.br/stream',state:'Codó/MA',tags:'Codó,Maranhão,pop,notícias,variedades,destaque',codec:'AAC',bitrate:128,featured:true};
-const RADIO_FALLBACK=[RADIO_FEATURED,{name:'Jovem Pan 100.9',url_resolved:'https://streaming.jovempanfm.com.br/jovempan',state:'São Paulo',tags:'noticias,pop'},{name:'Mix 106.3',url_resolved:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SPAAC.aac',state:'São Paulo',tags:'pop'}];
+const RADIO_FCFM={name:'Rádio FC FM 96.5',url_resolved:'https://9956.brasilstream.com.br/stream',state:'Maranhão',tags:'Codó,Maranhão,pop,notícias,variedades',codec:'AAC',bitrate:128}; /* fora do Radio Browser: entra em MA/Codó e na busca, sem destaque fixo */
+const RADIO_FALLBACK=[{name:'Jovem Pan 100.9',url_resolved:'https://streaming.jovempanfm.com.br/jovempan',state:'São Paulo',tags:'noticias,pop'},{name:'Mix 106.3',url_resolved:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SPAAC.aac',state:'São Paulo',tags:'pop'}];
 const NOT_CITY=new Set(['pop','rock','news','music','musica','radio','fm','am','brasil','brazil','sertanejo','pagode','forro','gospel','mpb','axe','samba','jazz','talk','esporte','noticias','hits','live','online','web','variedades','dance','country','classicos','oldies']);
 let radioFavs=rpLoad('juplay_radio_favs',[]),radioRecents=rpLoad('juplay_radio_recents',[]);
 const radioKey=s=>(s.url_resolved||s.url||'')+'|'+s.name;
@@ -2364,7 +2364,9 @@ async function fetchStations(path,max){const r=await fetch(RADIO_API+path);if(!r
  const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
   return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
  return list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a)).slice(0,max||40)}
-const withRadioFeatured=list=>[RADIO_FEATURED,...list.filter(s=>radioKey(s)!==radioKey(RADIO_FEATURED)&&!/9956\.brasilstream/.test(s.url_resolved||''))];
+const withRadioFcFm=list=>[RADIO_FCFM,...list.filter(s=>radioKey(s)!==radioKey(RADIO_FCFM)&&!/9956\.brasilstream/.test(s.url_resolved||''))];
+let radioPlace=rpLoad('juplay_radio_place',null); /* {city,uf,state} escolhido pela pessoa, sem GPS */
+const radioDedupe=list=>{const seen=new Set();return list.filter(s=>{const k=radioKey(s);if(seen.has(k))return false;seen.add(k);return true})};
 const radioStreamUrl=u=>u&&u.startsWith('http://')?'https://'+u.slice(7):u; /* mixed content */
 function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'&&!audio.paused;
  return '<div class="rpRow"><div class="rpCover">'+(s.favicon?'<img loading="lazy" src="'+escHtml(s.favicon)+'" alt="" onerror="this.remove()">':rpIni(s.name))+'</div>'
@@ -2403,7 +2405,7 @@ function renderRadioStates(){$('radioMain').innerHTML='<h3>Estados</h3><p class=
  +RADIO_STATES.map(s=>'<button data-rstate="'+s[0]+'" data-rname="'+escHtml(s[1])+'">'+s[0]+'<small>'+escHtml(s[1])+'</small></button>').join('')+'</div>';
  document.querySelectorAll('[data-rstate]').forEach(b=>b.onclick=()=>openRadioState(b.dataset.rstate,b.dataset.rname))}
 async function openRadioState(uf,name){$('radioMain').innerHTML='<p class="small">Buscando rádios de '+escHtml(name)+'…</p>';
- try{let list=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(name)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);if(uf==='MA')list=withRadioFeatured(list);
+ try{let list=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(name)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);if(uf==='MA')list=withRadioFcFm(list);
   renderRadioCities(uf,name,list)}
  catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
 function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
@@ -2414,7 +2416,7 @@ function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
  +cities.map(c=>'<button data-rcity="'+escHtml(c.name)+'">📍 '+escHtml(c.name)+'<small>'+c.count+' rádios</small></button>').join('')+'</div>'
  +(cities.length?'':'<p class="small">O diretório não marcou as cidades deste estado. Use a busca acima ou veja todas.</p>');
  $('radioBack').onclick=renderRadioStates;
- const show=(city,found)=>renderRadioList(city+' • '+uf,found,'Nenhuma rádio nessa cidade. Veja todas do estado.','Cidades de '+uf,()=>renderRadioCities(uf,name,list));
+ const show=(city,found)=>{radioPlace={city:city.startsWith('Todas de ')?'':city,uf,state:name};rpSave('juplay_radio_place',radioPlace);renderRadioList(city+' • '+uf,found,'Nenhuma rádio nessa cidade. Veja todas do estado.','Cidades de '+uf,()=>renderRadioCities(uf,name,list))};
  $('allState').onclick=()=>show('Todas de '+name,list.slice(0,80));
  document.querySelectorAll('[data-rcity]').forEach(b=>b.onclick=()=>show(b.dataset.rcity,list.filter(s=>inCity(s,b.dataset.rcity))));
  const go=async()=>{const q=$('cityQ').value.trim();if(!q)return;let found=list.filter(s=>inCity(s,q));
@@ -2423,7 +2425,16 @@ function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
  $('cityGo').onclick=go;$('cityQ').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 async function radioTab(tab){
  try{
-  if(tab==='top')renderRadioList('⭐ Destaque de Codó + Mais ouvidas',withRadioFeatured(await fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true')));
+  if(tab==='top'){const mine=radioDedupe([...radioFavs,...radioRecents]);let near=[],title;
+   if(radioPlace&&radioPlace.state){try{let st=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(radioPlace.state)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);
+    if(radioPlace.uf==='MA')st=withRadioFcFm(st);
+    near=radioPlace.city?st.filter(x=>inCity(x,radioPlace.city)):st.slice(0,40);
+    if(radioPlace.city&&!near.length)near=st.slice(0,40)}catch(e){}}
+   const top=await fetchStations('/stations/bycountry/Brazil?limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>RADIO_FALLBACK);
+   title=radioPlace?('📍 Perto de você • '+[radioPlace.city,radioPlace.uf].filter(Boolean).join('/')):(mine.length?'♥ Suas favoritas e recentes':'🇧🇷 Mais ouvidas do Brasil');
+   renderRadioList(title,radioDedupe([...mine,...near,...top]).slice(0,60));
+   $('radioMain').insertAdjacentHTML('afterbegin','<button class="rpBack" id="radioPlaceBtn">📍 '+(radioPlace?'Trocar minha cidade/estado':'Escolher minha cidade/estado')+'</button>');
+   $('radioPlaceBtn').onclick=renderRadioStates}
   else if(tab==='genres'){$('radioMain').innerHTML='<h3>Gêneros</h3><div class="rpGrid">'
    +RADIO_GENRES.map(g=>'<button data-rgenre="'+g[1]+'" data-rlabel="'+g[0]+'">'+g[0]+'</button>').join('')+'</div>';
    document.querySelectorAll('[data-rgenre]').forEach(b=>b.onclick=async()=>{$('radioMain').innerHTML='<p class="small">Carregando…</p>';
@@ -2439,10 +2450,10 @@ async function radioSearch(){const q=$('radioQ').value.trim();if(!q)return;
  try{let list=await fetchStations('/stations/byname/'+encodeURIComponent(q)+'?limit=40&order=clickcount&reverse=true&hidebroken=true');
   if(list.length<5){const by=await fetchStations('/stations/search?state='+encodeURIComponent(q)+'&country=Brazil&limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>[]);
    const seen=new Set(list.map(radioKey));by.forEach(s=>{if(!seen.has(radioKey(s)))list.push(s)})}
-  if(/fc|codo|codó/i.test(q))list=withRadioFeatured(list);renderRadioList('Resultados para “'+q+'”',list.slice(0,40))}
+  if(/fc|codo|codó/i.test(q))list=withRadioFcFm(list);renderRadioList('Resultados para “'+q+'”',list.slice(0,40))}
  catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
 function initRadiosTab(){if(radiosInit)return;radiosInit=true;
- const chips=[['top','Mais ouvidas'],['genres','Gêneros'],['states','📍 Estados'],['fav','♥ Favoritas'],['recent','Recentes']];
+ const chips=[['top','📍 Perto de você'],['genres','Gêneros'],['states','📍 Estados'],['fav','♥ Favoritas'],['recent','Recentes']];
  $('radioChips').innerHTML=chips.map((c,i)=>'<button data-rtab="'+c[0]+'" class="'+(i===0?'on':'')+'">'+c[1]+'</button>').join('');
  document.querySelectorAll('[data-rtab]').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('[data-rtab]').forEach(x=>x.classList.toggle('on',x===b));radioTab(b.dataset.rtab)});
