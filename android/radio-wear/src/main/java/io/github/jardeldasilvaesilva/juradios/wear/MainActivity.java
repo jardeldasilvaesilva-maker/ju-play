@@ -46,7 +46,30 @@ import java.util.Set;
 public class MainActivity extends Activity {
     static class Station {
         String name, meta, url, tags = "";
+        // Streams reserva da mesma radio, pro servico rodar se um cair.
+        List<String> alts = new ArrayList<>();
         Station(String n, String m, String u) { name = n; meta = m; url = u; }
+    }
+
+    void addAlt(Station st, String u) {
+        if (u != null && !u.isEmpty() && !u.equals(st.url)
+                && !st.alts.contains(u) && st.alts.size() < 4) {
+            st.alts.add(u);
+        }
+    }
+
+    // Mesma radio repetida no diretorio vira um card so, e os outros
+    // enderecos dela viram stream reserva em vez de duplicar a lista.
+    void addStationMerged(List<Station> out, Station st) {
+        for (Station e : out) {
+            if (norm(e.name).equals(norm(st.name))
+                    && norm(e.meta).equals(norm(st.meta))) {
+                addAlt(e, st.url);
+                for (String u : st.alts) addAlt(e, u);
+                return;
+            }
+        }
+        out.add(st);
     }
 
     // Diretorio publico verificado em 16/12/2026.
@@ -354,7 +377,7 @@ public class MainActivity extends Activity {
                 String path = "/stations/search?countrycode=BR&state=" + enc(name)
                     + "&limit=300&order=clickcount&reverse=true&hidebroken=true";
                 HttpURLConnection c = (HttpURLConnection) new URL(API + path).openConnection();
-                c.setRequestProperty("User-Agent", "JuRadiosWear/1.0");
+                c.setRequestProperty("User-Agent", "JuRadiosWear/1.4");
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(15000);
                 StringBuilder sb = new StringBuilder();
@@ -376,7 +399,8 @@ public class MainActivity extends Activity {
                     if (meta.length() > 40) meta = meta.substring(0, 40);
                     Station st = new Station(stName, meta, url);
                     st.tags = tags;
-                    out.add(st);
+                    addAlt(st, o.optString("url", ""));
+                    addStationMerged(out, st);
                 }
             } catch (Exception e) {
                 erro = true;
@@ -538,7 +562,7 @@ public class MainActivity extends Activity {
             String erro = null;
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(API + path).openConnection();
-                c.setRequestProperty("User-Agent", "JuRadiosWear/1.0");
+                c.setRequestProperty("User-Agent", "JuRadiosWear/1.4");
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(15000);
                 StringBuilder sb = new StringBuilder();
@@ -560,7 +584,8 @@ public class MainActivity extends Activity {
                     if (meta.length() > 40) meta = meta.substring(0, 40);
                     Station st = new Station(name, meta, url);
                     st.tags = tags;
-                    out.add(st);
+                    addAlt(st, o.optString("url", ""));
+                    addStationMerged(out, st);
                 }
             } catch (Exception e) {
                 erro = "Sem internet ou diretório fora do ar. Tente de novo.";
@@ -628,6 +653,10 @@ public class MainActivity extends Activity {
         i.putExtra("name", s.name);
         i.putExtra("meta", s.meta);
         i.putExtra("url", s.url);
+        ArrayList<String> urls = new ArrayList<>();
+        urls.add(s.url);
+        urls.addAll(s.alts);
+        i.putStringArrayListExtra("urls", urls);
         startForegroundService(i);
         playerScreen(s);
     }
@@ -635,6 +664,7 @@ public class MainActivity extends Activity {
     void playerScreen(Station s) {
         if (s == null && !RadioService.stationName.isEmpty()) {
             s = new Station(RadioService.stationName, RadioService.stationMeta, RadioService.stationUrl);
+            for (String u : RadioService.stationUrls) addAlt(s, u);
             atual = s;
         }
         if (s == null) { home(); return; }
@@ -654,7 +684,7 @@ public class MainActivity extends Activity {
         statusLabel = muted(RadioService.status.isEmpty() ? "Ao vivo" : RadioService.status, 13);
         root.addView(statusLabel);
 
-        playBtn = label(RadioService.isPlaying() ? "⏸" : "▶", 34, true);
+        playBtn = label(RadioService.isWantPlay() ? "⏸" : "▶", 34, true);
         GradientDrawable pg = grad(new int[]{Color.parseColor("#ff5e8a"),
             Color.parseColor("#ff9a3d")}, 999);
         pg.setShape(GradientDrawable.OVAL);
@@ -725,7 +755,7 @@ public class MainActivity extends Activity {
     }
 
     void refreshPlayer() {
-        if (playBtn != null) playBtn.setText(RadioService.isPlaying() ? "⏸" : "▶");
+        if (playBtn != null) playBtn.setText(RadioService.isWantPlay() ? "⏸" : "▶");
         if (statusLabel != null && !RadioService.status.isEmpty()) {
             statusLabel.setText(RadioService.status);
         }
@@ -740,7 +770,12 @@ public class MainActivity extends Activity {
             JSONArray arr = new JSONArray(prefs().getString(key, "[]"));
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
-                out.add(new Station(o.optString("name"), o.optString("meta"), o.optString("url")));
+                Station st = new Station(o.optString("name"), o.optString("meta"), o.optString("url"));
+                JSONArray alts = o.optJSONArray("alts");
+                if (alts != null) {
+                    for (int j = 0; j < alts.length(); j++) addAlt(st, alts.optString(j, ""));
+                }
+                out.add(st);
             }
         } catch (Exception ignored) {}
         return out;
@@ -751,6 +786,9 @@ public class MainActivity extends Activity {
             for (Station s : list) {
                 JSONObject o = new JSONObject();
                 o.put("name", s.name); o.put("meta", s.meta); o.put("url", s.url);
+                JSONArray alts = new JSONArray();
+                for (String u : s.alts) alts.put(u);
+                o.put("alts", alts);
                 arr.put(o);
             }
             prefs().edit().putString(key, arr.toString()).apply();
