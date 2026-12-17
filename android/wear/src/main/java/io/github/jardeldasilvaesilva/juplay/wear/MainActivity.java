@@ -84,6 +84,7 @@ public class MainActivity extends Activity {
             if (nowTitle != null && cur != null) nowTitle.setText(cur.title);
         });
         showHome();
+        ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relogio");
     }
 
     int dp(int v){ return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -103,7 +104,7 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(34), dp(26), dp(34), dp(44));
+        root.setPadding(dp(16), dp(22), dp(16), dp(44));
         GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{Color.parseColor("#2a1052"), Color.parseColor("#160a24"), Color.parseColor("#0d0618")});
         root.setBackground(bg);
@@ -156,7 +157,7 @@ public class MainActivity extends Activity {
     void menuRow(String icon,String title,String sub,View.OnClickListener l){
         LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL); row.setBackground(cardBg());
-        row.setPadding(dp(12),dp(10),dp(12),dp(10));
+        row.setPadding(dp(9),dp(9),dp(9),dp(9));
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
@@ -164,16 +165,16 @@ public class MainActivity extends Activity {
         ic.setGravity(Gravity.CENTER);
         GradientDrawable g=grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a")},999);
         g.setShape(GradientDrawable.OVAL); ic.setBackground(g);
-        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(48),dp(48))); row.addView(ic);
+        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40))); row.addView(ic);
         LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12),0,0,0);
+        texts.setPadding(dp(9),0,dp(2),0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
-        TextView t=new TextView(this); t.setText(title); t.setTextSize(16);
+        TextView t=new TextView(this); t.setText(title); t.setTextSize(14); t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END);
         t.setTextColor(Color.WHITE); t.setTypeface(Typeface.DEFAULT_BOLD); texts.addView(t);
-        TextView st=new TextView(this); st.setText(sub); st.setTextSize(12);
+        TextView st=new TextView(this); st.setText(sub); st.setTextSize(11); st.setMaxLines(2); st.setEllipsize(TextUtils.TruncateAt.END);
         st.setTextColor(Color.parseColor("#cbb8e8")); texts.addView(st);
         row.addView(texts);
-        TextView chev=new TextView(this); chev.setText("›"); chev.setTextSize(24);
+        TextView chev=new TextView(this); chev.setText("›"); chev.setTextSize(18);
         chev.setTextColor(Color.parseColor("#ff9a3d")); row.addView(chev);
         row.setOnClickListener(l); root.addView(row);
     }
@@ -211,7 +212,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0,dp(5),0,dp(5)); row.setLayoutParams(lp);
-        row.addView(cover(s.title,52));
+        row.addView(cover(s.title,44));
         LinearLayout texts=new LinearLayout(this); texts.setOrientation(LinearLayout.VERTICAL);
         texts.setPadding(dp(11),0,dp(6),0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f));
@@ -220,7 +221,7 @@ public class MainActivity extends Activity {
         t.setMaxLines(2); t.setEllipsize(TextUtils.TruncateAt.END); texts.addView(t);
         String sub=(s.artist==null?"":s.artist)+(songFile(s).exists()?"  ✓ baixada":"");
         if(!sub.trim().isEmpty()){
-            TextView st=new TextView(this); st.setText(sub); st.setTextSize(12);
+            TextView st=new TextView(this); st.setText(sub); st.setTextSize(11); st.setMaxLines(2); st.setEllipsize(TextUtils.TruncateAt.END);
             st.setTextColor(Color.parseColor("#cbb8e8"));
             st.setMaxLines(1); st.setEllipsize(TextUtils.TruncateAt.END); texts.addView(st);
         }
@@ -229,7 +230,7 @@ public class MainActivity extends Activity {
         play.setTextColor(Color.WHITE); play.setGravity(Gravity.CENTER);
         GradientDrawable g=grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999);
         g.setShape(GradientDrawable.OVAL); play.setBackground(g);
-        play.setLayoutParams(new LinearLayout.LayoutParams(dp(44),dp(44))); row.addView(play);
+        play.setLayoutParams(new LinearLayout.LayoutParams(dp(38),dp(38))); row.addView(play);
         row.setOnClickListener(l); root.addView(row);
     }
     void toast(String s){ Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
