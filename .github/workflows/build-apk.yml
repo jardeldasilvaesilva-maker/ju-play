@@ -40,11 +40,28 @@ jobs:
           fi
       - name: Auto version (cada build instala como atualização)
         run: |
-          CODE=$((100 + ${{ github.run_number }}))
+          CODE=$(python3 - <<'PY'
+          import json,urllib.request
+          fields=['apkVersionCode', 'wearApkVersionCode', 'radioWearApkVersionCode']
+          def codes(j): return [int(j.get(f) or 0) for f in fields]
+          local=0
+          try: local=max(codes(json.load(open('version.json'))))
+          except Exception: pass
+          live=0
+          try:
+              req=urllib.request.Request('https://jardeldasilvaesilva-maker.github.io/ju-play/version.json?t=1',headers={'Cache-Control':'no-cache'})
+              live=max(codes(json.load(urllib.request.urlopen(req,timeout=10))))
+          except Exception: pass
+          print(max(100+${{ github.run_number }},local+1 if local else 0,live+1 if live else 0))
+          PY
+          )
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.0.${{ github.run_number }}"/' android/app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/wear/build.gradle
-          sed -i 's/versionName "[^"]*"/versionName "1.0.${{ github.run_number }}"/' android/wear/build.gradle
+          sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/radio-wear/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/wear/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/radio-wear/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle android/wear/build.gradle android/radio-wear/build.gradle
       - name: Build release APK
         env:
@@ -67,14 +84,25 @@ jobs:
             Ju-Play.apk
             Ju-Play-Wear.apk
             Ju-Radios-Wear.apk
-      - name: Publish APKs to repo and release (download direto)
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          TAG="v1.0.${{ github.run_number }}"
-          gh release create "$TAG" Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk --title "Ju Play $TAG" --notes "APK celular (Ju-Play.apk), relógio (Ju-Play-Wear.apk) e rádios relógio (Ju-Radios-Wear.apk) $TAG" || gh release upload "$TAG" Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk --clobber
+          gh release delete apk-v1.0.0 --yes --cleanup-tag || true
+          gh release create apk-v1.0.0 Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk --title "Ju Play APK v1.0.0" --notes "APKs instaláveis do Ju Play by Jardel (celular e relógio Wear OS)."
+      - name: Grava codigo do APK no version.json
+        run: |
+          python3 - <<'PY'
+          import json
+          j=json.load(open('version.json'))
+          j['apkVersionCode']=max(int(j.get('apkVersionCode') or 0),int(__import__('os').environ.get('CODE') or 0))
+          j['wearApkVersionCode']=max(int(j.get('wearApkVersionCode') or 0),int(__import__('os').environ.get('CODE') or 0))
+          j['radioWearApkVersionCode']=max(int(j.get('radioWearApkVersionCode') or 0),int(__import__('os').environ.get('CODE') or 0))
+          json.dump(j,open('version.json','w'),ensure_ascii=False,indent=2)
+          PY
+      - name: Commit APK to repo root for Pages direct link
+        run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk
-          git diff --cached --quiet || git commit -m "APKs $TAG [skip ci]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -f Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk version.json
+          git commit -m "Publica Ju-Play.apk e Ju-Play-Wear.apk [skip ci]" || echo "APK unchanged"
           git push
