@@ -1,8 +1,8 @@
 {
-  "version": "juplay-53",
-  "date": "2026-12-16",
+  "version": "juplay-54",
+  "date": "2026-12-17",
   "notes": [
-    "Agora o Jardel consegue ver quantos aparelhos estão usando o Ju Play, mesmo sem login. Quem não entrou com Google aparece só como visitante anônimo, sem nome nem e-mail.",
-    "Suas playlists salvas, busca rápida e selo verde de música já baixada continuam."
+    "Agora o Ju Play é completo: aba Rádios com rádios por estado e cidade, e aba Podcasts para buscar e ouvir episódios.",
+    "Cada aba só carrega quando você abre, para a música continuar rápida."
   ]
 }
