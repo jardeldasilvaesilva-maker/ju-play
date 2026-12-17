@@ -14,12 +14,16 @@ import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
-import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
-import android.os.PowerManager;
+import android.net.Uri;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -27,7 +31,7 @@ import java.util.List;
 
 /**
  * Reproducao de verdade em segundo plano no relogio.
- * O MediaPlayer mora AQUI (servico em primeiro plano), nao na tela:
+ * O ExoPlayer mora AQUI (servico em primeiro plano), nao na tela:
  * apagar a tela, minimizar ou fechar a tela do app nao para a musica.
  * Notificacao fixa com anterior / pausar-tocar / proxima / fechar,
  * MediaSession para controles do sistema/fone e wake lock parcial
@@ -51,7 +55,8 @@ public class PlayService extends Service {
     static String status = "";
     static Listener listener;
 
-    private MediaPlayer player;
+    private ExoPlayer player;
+    private boolean usingLocal = false;
     private MediaSession session;
     private AudioManager audio;
     private AudioFocusRequest focusReq;
@@ -232,28 +237,56 @@ public class PlayService extends Service {
         if (s == null) return;
         try {
             if (player != null) { player.release(); player = null; }
-            player = new MediaPlayer();
-            player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-            // Tela apagada nao corta o streaming.
-            player.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
+            // Media3/ExoPlayer (mesmo motor do Ju Radios Wear): abre o
+            // MP4 fragmentado (DASH, ftypdash) que o download salva.
+            // O MediaPlayer antigo nao abria esse arquivo local, por
+            // isso musica baixada nao tocava no relogio.
+            player = new ExoPlayer.Builder(this).build();
+            player.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                .setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false);
+            // Tela apagada/minimizado nao corta: servico em primeiro
+            // plano + wake lock de rede/local enquanto toca.
+            player.setWakeMode(C.WAKE_MODE_NETWORK);
             File f = songFile(s);
-            if (s.isPodcast()) player.setDataSource(s.url);
-            else if (f.exists() && f.length() > 10000) player.setDataSource(f.getAbsolutePath());
-            else player.setDataSource(streamUrl(s, hostIdx));
-            player.setOnPreparedListener(mp -> {
-                requestFocus();
-                mp.start();
-                registerNoisy();
-                setStatus("Tocando");
-                refresh();
+            usingLocal = !s.isPodcast() && f.exists() && f.length() > 10000;
+            String uri = s.isPodcast() ? s.url
+                : usingLocal ? Uri.fromFile(f).toString()
+                : streamUrl(s, hostIdx);
+            player.setMediaItem(MediaItem.fromUri(uri));
+            player.addListener(new Player.Listener() {
+                @Override public void onPlaybackStateChanged(int state) {
+                    if (state == Player.STATE_READY) {
+                        requestFocus(); registerNoisy();
+                        if (player != null && player.isPlaying()) setStatus("Tocando");
+                        refresh();
+                    } else if (state == Player.STATE_ENDED) {
+                        next();
+                    }
+                }
+                @Override public void onIsPlayingChanged(boolean playing) {
+                    if (playing) setStatus("Tocando");
+                    refresh();
+                }
+                @Override public void onPlayerError(PlaybackException e) {
+                    if (usingLocal) {
+                        // Arquivo baixado corrompido/incompleto: apaga
+                        // (senao fica "baixada" pra sempre sem tocar) e
+                        // toca online na hora, sem travar.
+                        usingLocal = false;
+                        try { songFile(current()).delete(); } catch (Exception ignored) {}
+                        hostIdx = 0;
+                        setStatus("Baixada com erro. Tocando online…");
+                        startPlayback();
+                    } else {
+                        tryNextHost();
+                    }
+                }
             });
-            player.setOnCompletionListener(mp -> next());
-            player.setOnErrorListener((mp, what, extra) -> { tryNextHost(); return true; });
             setStatus("Carregando…");
             refresh();
-            player.prepareAsync();
+            player.prepare();
+            player.play();
         } catch (Exception e) {
             tryNextHost();
         }
@@ -261,7 +294,7 @@ public class PlayService extends Service {
 
     private void tryNextHost() {
         MainActivity.Song s = current();
-        if (s == null || s.isPodcast() || songFile(s).exists()) {
+        if (s == null || s.isPodcast()) {
             setStatus("Não deu pra tocar. Tente de novo."); refresh(); return;
         }
         if (hostIdx >= MainActivity.HOSTS.length - 1) {
@@ -283,7 +316,7 @@ public class PlayService extends Service {
     void resume() {
         if (player == null) { if (current() != null) { hostIdx = 0; startPlayback(); } return; }
         requestFocus();
-        player.start();
+        player.play();
         registerNoisy();
         setStatus("Tocando");
         refresh();
@@ -304,8 +337,8 @@ public class PlayService extends Service {
     void seekBy(int ms) {
         if (player == null) return;
         try {
-            int pos = Math.max(0, player.getCurrentPosition() + ms);
-            int dur = player.getDuration();
+            long pos = Math.max(0, player.getCurrentPosition() + ms);
+            long dur = player.getDuration();
             if (dur > 0) pos = Math.min(pos, dur - 1000);
             player.seekTo(pos); refresh();
         } catch (Exception ignored) {}

@@ -244,6 +244,7 @@ public class MainActivity extends Activity {
         btn("🔍  Buscar música", v -> showSearch());
         menuRow("🎤","Buscar por voz","Fale o artista ou a música",v -> voiceSearch());
         menuRow("🎵","Gêneros e artistas","Pagode, forró, sertanejo…",v -> showPresets());
+        menuRow("📃","Playlists","Prontas, baixadas e favoritas",v -> showPlaylists());
         menuRow("⬇","Baixadas","Toca sem internet",v -> showSaved(false));
         menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
         menuRow("🎙️","Podcasts","Buscar e ouvir episódios",v -> showPodcasts());
@@ -482,6 +483,71 @@ public class MainActivity extends Activity {
         btnDark("← Voltar", v -> showHome());
     }
 
+    // ---------- playlists (sem login: prontas + baixadas/favoritas) ----------
+    void showPlaylists() {
+        screen();
+        label("📃 Playlists", 20, true);
+        menuRow("⬇","Minhas baixadas","Toca sem internet",v -> showSaved(false));
+        menuRow("❤️","Minhas favoritas","Suas músicas do coração",v -> showSaved(true));
+        label("Playlists prontas", 16, true);
+        muted("Toque, abre e toca a fila inteira",13);
+        for (String[] preset : PRESETS) {
+            final String[] pr = preset;
+            menuRow("▶","Playlist de " + pr[0],"Pronta pra ouvir",v -> searchPlaylists(pr[1], pr[0]));
+        }
+        btnDark("← Voltar", v -> showHome());
+    }
+    void searchPlaylists(String q, String labelText) {
+        screen(); label("Buscando playlists…", 18, true); label(labelText, 14, false);
+        new Thread(() -> {
+            try {
+                String url = INV + "/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8") + "&type=playlist";
+                JSONArray arr = new JSONArray(httpGet(url));
+                List<String[]> pls = new ArrayList<>();
+                for (int i = 0; i < arr.length() && pls.size() < 15; i++) {
+                    JSONObject o = arr.getJSONObject(i);
+                    String pid = o.optString("playlistId");
+                    if (pid.isEmpty()) continue;
+                    pls.add(new String[]{pid, o.optString("title","Playlist"),
+                        o.optString("author",""), String.valueOf(o.optInt("videoCount",0))});
+                }
+                runOnUiThread(() -> {
+                    screen(); label("Playlists de " + labelText, 18, true);
+                    if (pls.isEmpty()) label("Nenhuma playlist encontrada", 15, false);
+                    for (String[] pl : pls) {
+                        final String[] item = pl;
+                        String sub = (item[2].isEmpty() ? "" : item[2] + " • ")
+                            + ("0".equals(item[3]) ? "toque pra abrir" : item[3] + " músicas");
+                        menuRow("▶", item[1], sub, v -> openPlaylist(item[0], item[1]));
+                    }
+                    btnDark("← Voltar", v -> showPlaylists());
+                });
+            } catch (Exception ex) {
+                runOnUiThread(() -> { toast("Sem internet ou servidor lento. Tente de novo."); showPlaylists(); });
+            }
+        }).start();
+    }
+    void openPlaylist(String pid, String title) {
+        screen(); label("Abrindo playlist…", 18, true); label(title, 14, false);
+        new Thread(() -> {
+            try {
+                JSONObject o = new JSONObject(httpGet(INV + "/api/v1/playlists/" + pid));
+                JSONArray vids = o.optJSONArray("videos");
+                List<Song> songs = new ArrayList<>();
+                if (vids != null) for (int i = 0; i < vids.length() && songs.size() < 50; i++) {
+                    JSONObject v = vids.optJSONObject(i);
+                    if (v == null) continue;
+                    String id = v.optString("videoId");
+                    if (id.isEmpty() || v.optBoolean("liveNow", false)) continue;
+                    songs.add(new Song(id, v.optString("title","Sem título"), v.optString("author","")));
+                }
+                runOnUiThread(() -> showResults(title, songs));
+            } catch (Exception ex) {
+                runOnUiThread(() -> { toast("Playlist não abriu. Tente outra."); showPlaylists(); });
+            }
+        }).start();
+    }
+
     // ---------- saved: favorites + downloads ----------
     JSONArray savedArray(String key) {
         try { return new JSONArray(prefs.getString(key, "[]")); } catch (Exception e) { return new JSONArray(); }
@@ -655,6 +721,13 @@ public class MainActivity extends Activity {
             : (songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline"),12);
     }
 
+    boolean isMp4(File f) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            byte[] head = new byte[8];
+            return in.read(head) == 8 && head[4] == 'f' && head[5] == 't'
+                && head[6] == 'y' && head[7] == 'p';
+        } catch (Exception e) { return false; }
+    }
     void download(Song s) {
         if (songFile(s).exists()) { toast("Já está baixada"); return; }
         toast("Baixando…");
@@ -667,12 +740,23 @@ public class MainActivity extends Activity {
                     c.setConnectTimeout(15000); c.setReadTimeout(60000);
                     c.setRequestProperty("User-Agent", "JuPlayWear/1.0");
                     if (c.getResponseCode() / 100 != 2) continue;
-                    File tmp = new File(getFilesDir(), s.id + ".tmp");
+                    String type = c.getContentType();
+                    if (type == null || !type.startsWith("audio/")) continue;
+                    long expected = c.getContentLengthLong();
+                    File tmp = new File(getFilesDir(),
+                        s.id.replaceAll("[^A-Za-z0-9_-]", "_") + ".tmp");
+                    long got = 0;
                     try (InputStream in = c.getInputStream(); FileOutputStream out = new FileOutputStream(tmp)) {
                         byte[] buf = new byte[65536]; int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                        while ((n = in.read(buf)) > 0) { out.write(buf, 0, n); got += n; }
+                        out.getFD().sync();
                     }
-                    if (tmp.length() > 10000 && tmp.renameTo(songFile(s))) ok = true;
+                    // So vira "baixada" se veio inteira e e audio MP4
+                    // (ftyp). Antes, download cortado >10KB era salvo e
+                    // ficava baixada pra sempre sem tocar.
+                    boolean complete = got > 100000 && (expected <= 0 || got == expected)
+                        && isMp4(tmp);
+                    if (complete && tmp.renameTo(songFile(s))) ok = true;
                     else tmp.delete();
                 } catch (Exception ignored) {}
             }
