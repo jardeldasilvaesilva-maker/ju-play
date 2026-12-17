@@ -42,10 +42,10 @@ jobs:
         run: |
           CODE=$((100 + ${{ github.run_number }}))
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/versionName \"[^"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/wear/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/wear/build.gradle
-          grep -E "versionCode|versionName" android/app/build.gradle android/wear/build.gradle
+          sed -i "s/versionName \"[^"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/wear/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle android/wear/build.gradle android/radio-wear/build.gradle
       - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android/signing/release.keystore
@@ -55,25 +55,26 @@ jobs:
         run: |
           export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-juplay2026}"
           export KEY_PASSWORD="$KEYSTORE_PASSWORD"
-          gradle :app:assembleRelease :wear:assembleRelease --no-daemon
+          gradle :app:assembleRelease :wear:assembleRelease :radio-wear:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ../Ju-Play.apk
           cp wear/build/outputs/apk/release/wear-release.apk ../Ju-Play-Wear.apk
-          ls -lh ../Ju-Play.apk ../Ju-Play-Wear.apk
+          cp radio-wear/build/outputs/apk/release/radio-wear-release.apk ../Ju-Radios-Wear.apk
+          ls -lh ../Ju-Play.apk ../Ju-Play-Wear.apk ../Ju-Radios-Wear.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Ju-Play-APKs
           path: |
             Ju-Play.apk
             Ju-Play-Wear.apk
-      - name: Publish release
-        env: { GH_TOKEN: "${{ github.token }}" }
+            Ju-Radios-Wear.apk
+      - name: Publish APKs to repo and release (download direto)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete apk-v1.0.0 --yes --cleanup-tag || true
-          gh release create apk-v1.0.0 Ju-Play.apk Ju-Play-Wear.apk --title "Ju Play APK v1.0.0" --notes "APKs instaláveis do Ju Play by Jardel (celular e relógio Wear OS)."
-      - name: Commit APK to repo root for Pages direct link
-        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk --title "Ju Play $TAG" --notes "APK celular (Ju-Play.apk), relógio (Ju-Play-Wear.apk) e rádios relógio (Ju-Radios-Wear.apk) $TAG" || gh release upload "$TAG" Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk --clobber
           git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -f Ju-Play.apk Ju-Play-Wear.apk
-          git commit -m "Publica Ju-Play.apk e Ju-Play-Wear.apk [skip ci]" || echo "APK unchanged"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f Ju-Play.apk Ju-Play-Wear.apk Ju-Radios-Wear.apk
+          git diff --cached --quiet || git commit -m "APKs $TAG [skip ci]"
           git push
