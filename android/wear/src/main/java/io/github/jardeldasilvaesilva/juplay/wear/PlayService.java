@@ -17,7 +17,9 @@ import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.net.Uri;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -54,6 +56,9 @@ public class PlayService extends Service {
     static int idx = -1;
     static String status = "";
     static Listener listener;
+    // Intencao da pessoa: true = quer ouvir. Sistema/foco nao muda isso
+    // sozinho; so pausar no botao, fone desconectado ou erro final.
+    static boolean wantPlay = false;
 
     private ExoPlayer player;
     private boolean usingLocal = false;
@@ -62,10 +67,17 @@ public class PlayService extends Service {
     private AudioFocusRequest focusReq;
     private int hostIdx = 0;
     private boolean noisyRegistered = false;
+    private int generation = 0;
+    private final Handler handler = new Handler(Looper.getMainLooper());
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) pause();
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(i.getAction())) {
+                wantPlay = false;
+                if (player != null) player.pause();
+                setStatus("Fone desconectou. Toque ▶");
+                refresh();
+            }
         }
     };
 
@@ -121,8 +133,10 @@ public class PlayService extends Service {
             startPlayback();
         } else if (ACT_TOGGLE.equals(act)) {
             startForegroundNow();
-            if (player == null) { if (current() != null) { hostIdx = 0; startPlayback(); } }
-            else if (player.isPlaying()) pause(); else resume();
+            if (player == null || player.getPlaybackState() == Player.STATE_IDLE
+                    || player.getPlaybackState() == Player.STATE_ENDED) {
+                if (current() != null) { hostIdx = 0; startPlayback(); }
+            } else if (wantPlay) pause(); else resume();
         } else if (ACT_NEXT.equals(act)) {
             startForegroundNow(); next();
         } else if (ACT_PREV.equals(act)) {
@@ -218,8 +232,16 @@ public class PlayService extends Service {
         focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attrs)
             .setOnAudioFocusChangeListener(change -> {
-                if (change == AudioManager.AUDIOFOCUS_LOSS
-                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) pause();
+                if (change == AudioManager.AUDIOFOCUS_GAIN) {
+                    if (wantPlay && player != null) { player.play(); setStatus("Tocando"); refresh(); }
+                } else if (change == AudioManager.AUDIOFOCUS_LOSS
+                        || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    // Outro app pegou o som: pausa, mas volta sozinho
+                    // quando o foco voltar (wantPlay continua true).
+                    if (player != null) player.pause();
+                    if (wantPlay) setStatus("Outro app pegou o som…");
+                    refresh();
+                }
             })
             .build();
         return audio.requestAudioFocus(focusReq) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
@@ -232,9 +254,19 @@ public class PlayService extends Service {
         return MainActivity.HOSTS[host] + "/latest_version?id=" + s.id + "&itag=140&local=true";
     }
 
+    private String errorReason(PlaybackException e) {
+        String code = e != null ? e.getErrorCodeName() : "";
+        if (code.contains("NETWORK") || code.contains("IO_")) return "sem internet/servidor";
+        if (code.contains("DECODER") || code.contains("PARSING")) return "formato nao abriu";
+        if (code.contains("SOURCE")) return "servidor recusou";
+        return code.isEmpty() ? "erro desconhecido" : code;
+    }
     private void startPlayback() {
         MainActivity.Song s = current();
         if (s == null) return;
+        wantPlay = true;
+        final int gen = ++generation;
+        final boolean localAtStart;
         try {
             if (player != null) { player.release(); player = null; }
             // Media3/ExoPlayer (mesmo motor do Ju Radios Wear): abre o
@@ -250,55 +282,99 @@ public class PlayService extends Service {
             player.setWakeMode(C.WAKE_MODE_NETWORK);
             File f = songFile(s);
             usingLocal = !s.isPodcast() && f.exists() && f.length() > 10000;
+            localAtStart = usingLocal;
             String uri = s.isPodcast() ? s.url
                 : usingLocal ? Uri.fromFile(f).toString()
                 : streamUrl(s, hostIdx);
             player.setMediaItem(MediaItem.fromUri(uri));
-            player.addListener(new Player.Listener() {
+            final ExoPlayer mine = player;
+            mine.addListener(new Player.Listener() {
                 @Override public void onPlaybackStateChanged(int state) {
+                    if (gen != generation) return;
                     if (state == Player.STATE_READY) {
-                        requestFocus(); registerNoisy();
-                        if (player != null && player.isPlaying()) setStatus("Tocando");
+                        registerNoisy();
+                        if (wantPlay) mine.play();
+                        if (mine.isPlaying()) setStatus("Tocando");
                         refresh();
                     } else if (state == Player.STATE_ENDED) {
                         next();
                     }
                 }
                 @Override public void onIsPlayingChanged(boolean playing) {
+                    if (gen != generation) return;
                     if (playing) setStatus("Tocando");
+                    else if (wantPlay && mine.getPlaybackState() == Player.STATE_READY) {
+                        // Pausou sem a pessoa pedir: retoma na hora.
+                        setStatus("Retomando…");
+                        handler.postDelayed(() -> {
+                            if (gen == generation && wantPlay && player == mine
+                                    && !mine.isPlaying()) mine.play();
+                        }, 600);
+                    }
                     refresh();
                 }
                 @Override public void onPlayerError(PlaybackException e) {
-                    if (usingLocal) {
-                        // Arquivo baixado corrompido/incompleto: apaga
-                        // (senao fica "baixada" pra sempre sem tocar) e
-                        // toca online na hora, sem travar.
+                    if (gen != generation) return;
+                    String motivo = errorReason(e);
+                    if (localAtStart) {
                         usingLocal = false;
-                        try { songFile(current()).delete(); } catch (Exception ignored) {}
+                        try { songFile(s).delete(); } catch (Exception ignored) {}
                         hostIdx = 0;
-                        setStatus("Baixada com erro. Tocando online…");
+                        setStatus("Baixada com erro (" + motivo + "). Tocando online…");
                         startPlayback();
+                    } else if (s.isPodcast()) {
+                        wantPlay = false;
+                        setStatus("Não tocou: " + motivo + ". Toque ▶ de novo");
+                        refresh();
                     } else {
+                        setStatus("Falhou (" + motivo + "). Tentando outro caminho…");
                         tryNextHost();
                     }
                 }
             });
-            setStatus("Carregando…");
+            setStatus(localAtStart ? "Tocando baixada…" : "Carregando…");
             refresh();
+            requestFocus();
+            player.setPlayWhenReady(true);
             player.prepare();
             player.play();
+            // Vigia: se em 12s nao tocou (buffer eterno/sem erro),
+            // troca de caminho sozinho em vez de ficar parado.
+            handler.postDelayed(() -> {
+                if (gen != generation || !wantPlay || player == null) return;
+                if (player.isPlaying()) return;
+                if (localAtStart) {
+                    usingLocal = false;
+                    try { songFile(s).delete(); } catch (Exception ignored) {}
+                    hostIdx = 0;
+                    setStatus("Baixada nao abriu. Tocando online…");
+                    startPlayback();
+                } else if (!s.isPodcast()) {
+                    setStatus("Demorando… tentando outro caminho");
+                    tryNextHost();
+                } else {
+                    wantPlay = false;
+                    setStatus("Não tocou: demorou demais. Toque ▶ de novo");
+                    refresh();
+                }
+            }, 12000);
         } catch (Exception e) {
-            tryNextHost();
+            if (s.isPodcast()) {
+                wantPlay = false;
+                setStatus("Não tocou. Toque ▶ de novo"); refresh();
+            } else tryNextHost();
         }
     }
 
     private void tryNextHost() {
         MainActivity.Song s = current();
         if (s == null || s.isPodcast()) {
-            setStatus("Não deu pra tocar. Tente de novo."); refresh(); return;
+            wantPlay = false;
+            setStatus("Não deu pra tocar. Toque ▶ de novo"); refresh(); return;
         }
         if (hostIdx >= MainActivity.HOSTS.length - 1) {
-            setStatus("Demorou. Baixe pra ouvir offline."); refresh(); return;
+            wantPlay = false;
+            setStatus("Nenhum caminho tocou. Toque ▶ pra tentar de novo"); refresh(); return;
         }
         hostIdx++;
         setStatus("Carregando… caminho mais rápido");
@@ -314,15 +390,22 @@ public class PlayService extends Service {
     }
 
     void resume() {
-        if (player == null) { if (current() != null) { hostIdx = 0; startPlayback(); } return; }
+        wantPlay = true;
+        if (player == null || player.getPlaybackState() == Player.STATE_IDLE
+                || player.getPlaybackState() == Player.STATE_ENDED) {
+            if (current() != null) { hostIdx = 0; startPlayback(); }
+            return;
+        }
         requestFocus();
+        player.setPlayWhenReady(true);
         player.play();
         registerNoisy();
-        setStatus("Tocando");
+        setStatus(player.isPlaying() ? "Tocando" : "Carregando…");
         refresh();
     }
     void pause() {
-        if (player != null && player.isPlaying()) player.pause();
+        wantPlay = false;
+        if (player != null) player.pause();
         setStatus("Pausado");
         refresh();
     }
@@ -344,6 +427,8 @@ public class PlayService extends Service {
         } catch (Exception ignored) {}
     }
     void stopAll() {
+        wantPlay = false;
+        generation++;
         if (player != null) { try { player.stop(); } catch (Exception ignored) {} player.release(); player = null; }
         if (audio != null && focusReq != null) audio.abandonAudioFocusRequest(focusReq);
         setStatus("");

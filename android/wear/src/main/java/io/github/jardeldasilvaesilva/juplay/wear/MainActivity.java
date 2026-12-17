@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     int idx = -1;
     SharedPreferences prefs;
     Presenca presenca;
+    boolean emHome = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -98,6 +99,7 @@ public class MainActivity extends Activity {
         g.setStroke(dp(1), Color.parseColor("#4a2a7a")); return g;
     }
     LinearLayout screen() {
+        emHome = false;
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
         sv.setScrollbarFadingEnabled(true);
@@ -234,9 +236,25 @@ public class MainActivity extends Activity {
         row.setOnClickListener(l); root.addView(row);
     }
     void toast(String s){ Toast.makeText(this, s, Toast.LENGTH_SHORT).show(); }
+    // Voltar visivel no topo de toda tela interna. So navega:
+    // a musica continua em segundo plano no PlayService.
+    void backTop(Runnable destino){
+        LinearLayout row=new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);
+        row.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        Button b=new Button(this); b.setText("‹ Voltar"); b.setTextSize(13);
+        b.setTextColor(Color.WHITE); b.setAllCaps(false);
+        b.setTypeface(Typeface.DEFAULT_BOLD); b.setBackground(cardBg());
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(92),dp(38));
+        lp.setMargins(0,0,0,dp(4)); b.setLayoutParams(lp);
+        b.setOnClickListener(v -> destino.run());
+        row.addView(b); root.addView(row);
+    }
 
     void showHome() {
-        screen();
+        screen(); emHome = true;
         logoHeader();
         syncFromService();
         if (PlayService.current() != null)
@@ -251,7 +269,7 @@ public class MainActivity extends Activity {
     }
 
     void showSearch() {
-        screen();
+        screen(); backTop(this::showHome);
         label("Buscar música", 20, true);
         EditText e = new EditText(this);
         e.setHint("Nome da música ou artista");
@@ -264,7 +282,6 @@ public class MainActivity extends Activity {
         root.addView(e);
         btn("Buscar", v -> { String q = e.getText().toString().trim(); if (!q.isEmpty()) search(q); });
         menuRow("🎤","Buscar por voz","Fale o artista ou a música",v -> voiceSearch());
-        btnDark("← Voltar", v -> showHome());
     }
 
     void voiceSearch() {
@@ -297,7 +314,7 @@ public class MainActivity extends Activity {
 
     // ---------- Podcasts (leve: so carrega ao abrir, iTunes + RSS publico) ----------
     void showPodcasts() {
-        screen();
+        screen(); backTop(this::showHome);
         label("🎙️ Podcasts", 20, true);
         muted("Buscar e ouvir episódios",13);
         EditText e = new EditText(this);
@@ -317,10 +334,9 @@ public class MainActivity extends Activity {
         label("Pra começar",15,true);
         String[] sug={"notícias","comédia","futebol","história","saúde","negócios"};
         for (String q: sug) btnDark(q, v -> searchPodcasts(q));
-        btnDark("← Voltar", v -> showHome());
     }
     void searchPodcasts(String q) {
-        screen(); label("Buscando podcasts…",18,true); label(q,14,false);
+        screen(); backTop(this::showPodcasts); label("Buscando podcasts…",18,true); label(q,14,false);
         new Thread(() -> {
             try {
                 String url="https://itunes.apple.com/search?term="+URLEncoder.encode(q,"UTF-8")
@@ -334,10 +350,9 @@ public class MainActivity extends Activity {
                     pods.add(new Song(feed,o.optString("collectionName","Podcast"),o.optString("artistName","")));
                 }
                 runOnUiThread(() -> {
-                    screen(); label("🎙️ "+q,18,true);
+                    screen(); backTop(this::showPodcasts); label("🎙️ "+q,18,true);
                     if(pods.isEmpty()) label("Nada encontrado",15,false);
                     for(Song pod: pods) songRow(pod, v -> showEpisodes(pod));
-                    btnDark("← Voltar", v -> showPodcasts());
                 });
             } catch(Exception ex){
                 runOnUiThread(() -> { toast("Sem internet ou busca lenta. Tente de novo."); showPodcasts(); });
@@ -345,7 +360,7 @@ public class MainActivity extends Activity {
         }).start();
     }
     void showEpisodes(Song pod) {
-        screen(); label("Carregando episódios…",18,true); label(pod.title,14,false);
+        screen(); backTop(this::showPodcasts); label("Carregando episódios…",18,true); label(pod.title,14,false);
         new Thread(() -> {
             List<Song> eps=new ArrayList<>();
             try {
@@ -379,13 +394,12 @@ public class MainActivity extends Activity {
                 }
             } catch(Exception ignored){}
             runOnUiThread(() -> {
-                screen(); label(pod.title,18,true);
+                screen(); backTop(this::showPodcasts); label(pod.title,18,true);
                 if(eps.isEmpty()) label("Episódios não carregaram. Tente outro podcast.",15,false);
                 for(int i=0;i<eps.size();i++){
                     final int pos=i;
                     songRow(eps.get(i), v -> { queue=eps; idx=pos; saveRecentPodcast(eps.get(pos)); playCurrent(); });
                 }
-                btnDark("← Voltar", v -> showPodcasts());
             });
         }).start();
     }
@@ -403,18 +417,17 @@ public class MainActivity extends Activity {
         }catch(Exception ignored){}
     }
     void showPodcastSaved(String key,String title){
-        screen(); label(title,20,true);
+        screen(); backTop(this::showPodcasts); label(title,20,true);
         List<Song> eps=savedSongs(key);
         if(eps.isEmpty()) label("Nada aqui ainda",15,false);
         for(int i=0;i<eps.size();i++){
             final int pos=i;
             songRow(eps.get(i), v -> { queue=eps; idx=pos; saveRecentPodcast(eps.get(pos)); playCurrent(); });
         }
-        btnDark("← Voltar", v -> showPodcasts());
     }
 
     void showPresets() {
-        screen();
+        screen(); backTop(this::showHome);
         label("Gêneros e artistas", 20, true);
         muted("Toque e ouça agora",13);
         for (int i = 0; i < PRESETS.length; i += 2) {
@@ -435,7 +448,6 @@ public class MainActivity extends Activity {
             }
             root.addView(row);
         }
-        btnDark("← Voltar", v -> showHome());
     }
 
     String httpGet(String url) throws Exception {
@@ -450,7 +462,7 @@ public class MainActivity extends Activity {
     }
 
     void search(String q) {
-        screen();
+        screen(); backTop(this::showHome);
         label("Buscando…", 18, true);
         label(q, 14, false);
         new Thread(() -> {
@@ -472,7 +484,7 @@ public class MainActivity extends Activity {
     }
 
     void showResults(String q, List<Song> songs) {
-        screen();
+        screen(); backTop(this::showHome);
         label(q, 18, true);
         if (songs.isEmpty()) label("Nada encontrado", 15, false);
         else menuRow("▶","Tocar tudo",songs.size()+" músicas na fila",v -> { queue=songs; idx=0; playCurrent(); });
@@ -481,12 +493,11 @@ public class MainActivity extends Activity {
             Song s = songs.get(i);
             songRow(s, v -> { queue = songs; idx = pos; playCurrent(); });
         }
-        btnDark("← Voltar", v -> showHome());
     }
 
     // ---------- playlists (sem login: prontas + baixadas/favoritas) ----------
     void showPlaylists() {
-        screen();
+        screen(); backTop(this::showHome);
         label("📃 Playlists", 20, true);
         menuRow("⬇","Minhas baixadas","Toca sem internet",v -> showSaved(false));
         menuRow("❤️","Minhas favoritas","Suas músicas do coração",v -> showSaved(true));
@@ -496,10 +507,9 @@ public class MainActivity extends Activity {
             final String[] pr = preset;
             menuRow("▶","Playlist de " + pr[0],"Pronta pra ouvir",v -> searchPlaylists(pr[1], pr[0]));
         }
-        btnDark("← Voltar", v -> showHome());
     }
     void searchPlaylists(String q, String labelText) {
-        screen(); label("Buscando playlists…", 18, true); label(labelText, 14, false);
+        screen(); backTop(this::showPlaylists); label("Buscando playlists…", 18, true); label(labelText, 14, false);
         new Thread(() -> {
             try {
                 String url = INV + "/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8") + "&type=playlist";
@@ -513,7 +523,7 @@ public class MainActivity extends Activity {
                         o.optString("author",""), String.valueOf(o.optInt("videoCount",0))});
                 }
                 runOnUiThread(() -> {
-                    screen(); label("Playlists de " + labelText, 18, true);
+                    screen(); backTop(this::showPlaylists); label("Playlists de " + labelText, 18, true);
                     if (pls.isEmpty()) label("Nenhuma playlist encontrada", 15, false);
                     for (String[] pl : pls) {
                         final String[] item = pl;
@@ -521,7 +531,6 @@ public class MainActivity extends Activity {
                             + ("0".equals(item[3]) ? "toque pra abrir" : item[3] + " músicas");
                         menuRow("▶", item[1], sub, v -> openPlaylist(item[0], item[1]));
                     }
-                    btnDark("← Voltar", v -> showPlaylists());
                 });
             } catch (Exception ex) {
                 runOnUiThread(() -> { toast("Sem internet ou servidor lento. Tente de novo."); showPlaylists(); });
@@ -529,7 +538,7 @@ public class MainActivity extends Activity {
         }).start();
     }
     void openPlaylist(String pid, String title) {
-        screen(); label("Abrindo playlist…", 18, true); label(title, 14, false);
+        screen(); backTop(this::showPlaylists); label("Abrindo playlist…", 18, true); label(title, 14, false);
         new Thread(() -> {
             try {
                 JSONObject o = new JSONObject(httpGet(INV + "/api/v1/playlists/" + pid));
@@ -578,7 +587,7 @@ public class MainActivity extends Activity {
     File songFile(Song s){ return new File(getFilesDir(), s.id.replaceAll("[^A-Za-z0-9_-]", "_") + ".m4a"); }
 
     void showSaved(boolean fav) {
-        screen();
+        screen(); backTop(this::showHome);
         label(fav ? "❤️ Favoritas" : "⬇ Baixadas", 20, true);
         List<Song> songs = savedSongs(fav ? "favs" : "downloads");
         if (!fav) songs.removeIf(s -> !songFile(s).exists());
@@ -587,7 +596,6 @@ public class MainActivity extends Activity {
             final int pos = i;
             songRow(songs.get(i), v -> { queue = songs; idx = pos; playCurrent(); });
         }
-        btnDark("← Voltar", v -> showHome());
     }
 
     // ---------- player (musica mora no PlayService: segundo plano de verdade) ----------
@@ -620,7 +628,7 @@ public class MainActivity extends Activity {
     }
     void setStatus(String s){ if (status != null) runOnUiThread(() -> status.setText(s)); }
     void updatePlayBtn(){
-        if (playBtn != null) playBtn.setText(PlayService.isPlaying() ? "⏸" : "▶");
+        if (playBtn != null) playBtn.setText(PlayService.wantPlay ? "⏸" : "▶");
     }
     void next(){ sendService(PlayService.ACT_NEXT); }
     void prev(){ sendService(PlayService.ACT_PREV); }
@@ -674,14 +682,14 @@ public class MainActivity extends Activity {
 
     Button circleBtn(String text,int sizeDp,boolean primary,View.OnClickListener l){
         Button b=new Button(this); b.setText(text);
-        b.setTextSize(primary?26:20); b.setTextColor(Color.WHITE);
+        b.setTextSize(primary?22:17); b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT_BOLD); b.setAllCaps(false);
         GradientDrawable g=primary
             ? grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999)
             : cardBg();
         g.setShape(GradientDrawable.OVAL); b.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
-        lp.setMargins(dp(6),dp(6),dp(6),dp(6)); b.setLayoutParams(lp);
+        lp.setMargins(dp(4),dp(4),dp(4),dp(4)); b.setLayoutParams(lp);
         b.setOnClickListener(l); return b;
     }
     void showPlayer() {
@@ -689,22 +697,51 @@ public class MainActivity extends Activity {
         if (idx < 0 || idx >= queue.size()) { showHome(); return; }
         Song s = queue.get(idx);
         screen();
-        root.addView(cover(s.title,104));
-        nowTitle = label(s.title, 18, true);
+        // Player compacto p/ relogio redondo (~216dp de altura):
+        // capa pequena + titulo/artista/status + controles cabem sem rolar.
+        // Volume e acoes ficam abaixo, na rolagem.
+        root.setPadding(dp(14), dp(8), dp(14), dp(36));
+        LinearLayout topo=new LinearLayout(this);
+        topo.setOrientation(LinearLayout.HORIZONTAL);
+        topo.setGravity(Gravity.CENTER_VERTICAL);
+        Button voltar=new Button(this); voltar.setText("‹");
+        voltar.setTextSize(20); voltar.setTextColor(Color.WHITE);
+        voltar.setAllCaps(false); voltar.setTypeface(Typeface.DEFAULT_BOLD);
+        voltar.setBackground(cardBg());
+        voltar.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));
+        voltar.setOnClickListener(v -> showHome());
+        topo.addView(voltar);
+        TextView capa = cover(s.title,48);
+        LinearLayout.LayoutParams capaLp =
+            (LinearLayout.LayoutParams) capa.getLayoutParams();
+        capaLp.setMargins(dp(10), 0, dp(10), dp(2));
+        topo.addView(capa);
+        android.view.View espaco=new android.view.View(this);
+        espaco.setLayoutParams(new LinearLayout.LayoutParams(dp(40),dp(40)));
+        topo.addView(espaco);
+        root.addView(topo);
+        nowTitle = label(s.title, 15, true);
         nowTitle.setMaxLines(2); nowTitle.setEllipsize(TextUtils.TruncateAt.END);
-        if (s.artist != null && !s.artist.isEmpty()) muted(s.artist, 13);
+        nowTitle.setPadding(dp(4), dp(1), dp(4), dp(1));
+        if (s.artist != null && !s.artist.isEmpty()) {
+            TextView artista = muted(s.artist, 11);
+            artista.setMaxLines(1); artista.setEllipsize(TextUtils.TruncateAt.END);
+            artista.setPadding(dp(4), 0, dp(4), 0);
+        }
         status = muted(PlayService.status.isEmpty()
-            ? (PlayService.isPlaying() ? "▶ Tocando" : "Carregando…") : PlayService.status, 13);
+            ? (PlayService.isPlaying() ? "▶ Tocando" : "Carregando…") : PlayService.status, 11);
+        status.setMaxLines(1); status.setEllipsize(TextUtils.TruncateAt.END);
+        status.setPadding(dp(4), 0, dp(4), dp(2));
         LinearLayout controls=new LinearLayout(this);
         controls.setOrientation(LinearLayout.HORIZONTAL);
         controls.setGravity(Gravity.CENTER);
-        controls.addView(circleBtn("⏮",58,false,v -> prev()));
-        playBtn = circleBtn(PlayService.isPlaying() ? "⏸" : "▶",76,true,v -> {
+        controls.addView(circleBtn("⏮",48,false,v -> prev()));
+        playBtn = circleBtn(PlayService.wantPlay ? "⏸" : "▶",62,true,v -> {
             if (PlayService.instance == null) playCurrent();
             else sendService(PlayService.ACT_TOGGLE);
         });
         controls.addView(playBtn);
-        controls.addView(circleBtn("⏭",58,false,v -> next()));
+        controls.addView(circleBtn("⏭",48,false,v -> next()));
         root.addView(controls);
         label("Volume", 13, true);
         addVolumeRow();
@@ -772,6 +809,10 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    // Botao/gesto voltar: volta pra home sem parar a musica.
+    @Override public void onBackPressed() {
+        if (!emHome) showHome(); else super.onBackPressed();
+    }
     @Override protected void onResume() {
         super.onResume();
         ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relógio");
