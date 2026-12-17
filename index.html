@@ -170,6 +170,7 @@ body{padding-bottom:calc(272px + env(safe-area-inset-bottom))}
 .subtools{display:flex;gap:6px;margin-top:6px}
 .subtools button{flex:1;background:none;color:#ffd7ea;font-size:14px;padding:8px 4px;border-radius:12px}
 .subtools button:active{background:#341a55}
+.subtools button.on{background:linear-gradient(90deg,#ff2e88,#ff8a00);color:#fff;font-weight:800}
 #lyrPreview{margin-top:8px;background:linear-gradient(135deg,#7a103f,#3b1663);border-radius:16px;padding:10px 14px;cursor:pointer}
 #lyrPreview .lp-tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ffb3d1}
 #lpCur{font-size:17px;font-weight:800;line-height:1.25;margin-top:2px}
@@ -343,7 +344,7 @@ body.kb-open #toast{bottom:18px}
 .onlineDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
 #sheet.panelSheet{max-height:82vh;overflow:auto}
 
-/* juplay-56: radios + podcasts, lazy, mesma cara */
+/* juplay-55: radios + podcasts, lazy, mesma cara */
 nav button{font-size:11px}
 .rpChips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .rpChips button{flex:none;padding:9px 14px;border-radius:999px;background:#2a1447;color:#e9dcff;border:1px solid #4a2a75;font-weight:700}
@@ -361,7 +362,7 @@ nav button{font-size:11px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-56</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-57</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -384,7 +385,7 @@ nav button{font-size:11px}
 <p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa. É o login oficial do Google, <b>somente leitura</b> — o app só vê suas playlists, não muda nada lá, e sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
 <button class="primary" id="googleLogin">Entrar com Google</button>
 <button id="googleLogout" class="hidden">Desconectar</button>
-<p id="ytStatus"></p><button id="panelLink" type="button">Painel do Jardel</button>
+<p id="ytStatus"></p><button id="panelLink" type="button" class="hidden">Painel do Jardel</button>
 <div id="ytPlaylists"></div></div>
 
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
@@ -411,6 +412,7 @@ nav button{font-size:11px}
   <div id="lyrPreview" class="hidden" role="button" aria-label="Abrir letra sincronizada"><div class="lp-tag">Prévia da letra</div><div id="lpCur"></div><div id="lpNext"></div></div>
  <div class="subtools">
   <button id="queueBtn" aria-label="Fila">☰ Fila</button>
+  <button id="shuffleBtn" type="button" aria-label="Aleatório desligado" aria-pressed="false">🔀 Aleatório</button>
   <button id="menuBtn" aria-label="Menu da música">⋯ Menu</button>
  </div>
  <button id="stopBtn" class="hidden" aria-hidden="true">■ Parar</button>
@@ -419,7 +421,7 @@ nav button{font-size:11px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-56';
+const VERSION='juplay-57';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -966,7 +968,8 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
   db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
-const audio=$('audio');let extMode=null; /* juplay-56 radio/podcast no mesmo player */
+const audio=$('audio');let extMode=null,extWantPlay=false,extGen=0; /* juplay-57: radio/podcast no mesmo player; extWantPlay = a pessoa quer ouvir (pausa dela desliga, queda de sinal nao) */
+let radioWatch=null,radioReconnectTimer=null,radioAttempt=0,radioCandidateIdx=0,radioReconnecting=false,radioLastAdvance=0,radioLastTime=0,radioPlayingSince=0;
 const warmed=new Set();
 /* Buffer adiantado de verdade (pedido do Jardel): a música já vem carregada
    para a memória antes do toque, então ao abrir/tocar ela já está ~100%.
@@ -1004,7 +1007,10 @@ function coverArt(s){const a=[];
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'})}
  if(s.thumbnail)a.push({src:s.thumbnail,sizes:'480x360',type:'image/jpeg'});
  a.push({src:'assets/icon-512.png',sizes:'512x512',type:'image/png'});return a}
-function syncPosition(){if(!('mediaSession' in navigator)||!audio.duration||!isFinite(audio.duration))return;
+function syncPosition(){if(!('mediaSession' in navigator))return;
+ if(extMode&&extMode.kind==='radio'){try{navigator.mediaSession.playbackState=extWantPlay?'playing':'paused';
+  if(navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState()}catch(e){}return}
+ if(!audio.duration||!isFinite(audio.duration))return;
  try{navigator.mediaSession.setPositionState({duration:audio.duration,playbackRate:audio.playbackRate,position:Math.min(audio.currentTime,audio.duration)});
   navigator.mediaSession.playbackState=audio.paused?'paused':'playing'}catch(e){}}
 let blobUrl=null;const fmt=t=>isFinite(t)&&t>0?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'0:00';
@@ -1035,7 +1041,7 @@ function renderContinue(){
   try{const all=await allSongs();queue=queue.map(x=>all.find(y=>y.id===x.id)||x)}catch(e){}
   playCurrent()};
  d.appendChild(b);box.appendChild(d)}
-function playCurrent(){const s=queue[idx];if(!s)return;extMode=null;audio.playbackRate=speeds[sp];streamHost=bestHost;learn(s,1);
+function playCurrent(){const s=queue[idx];if(!s)return;extMode=null;extWantPlay=false;extGen++;extClearTimers();$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;learn(s,1);
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  const buffered=!s.blob&&bufferCache.get(s.id);
  if(buffered){bufferCache.delete(s.id);bufferCache.set(s.id,buffered)} /* LRU: nao descartar a que acabou de tocar */
@@ -1072,7 +1078,7 @@ function tryNextHost(s){if(queue[idx]!==s||audio.currentTime>0.2)return;
  streamHost=(streamHost+1)%STREAM_HOSTS.length;$('now2').textContent='Carregando… tentando caminho mais rápido';
  audio.src=streamUrl(s.id,streamHost);audio.play().catch(()=>{});
  clearTimeout(streamTimer);streamTimer=setTimeout(()=>tryNextHost(s),3500)}
-audio.addEventListener('error',()=>{if(extMode){if(extMode.onError)extMode.onError();return}const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
+audio.addEventListener('error',()=>{if(extMode){if(extMode.kind==='radio'){radioScheduleReconnect('error');return}extWantPlay=false;if(extMode.onError)extMode.onError();return}const s=queue[idx];if(s&&!s.blob)tryNextHost(s)});
 audio.addEventListener('pause',()=>{saveLast();renderContinue()});
 function isFavId(id){return favorites.some(f=>f.id===id)}
 function paintHeart(b){const on=!!b.dataset.favId&&isFavId(b.dataset.favId);b.textContent=on?'♥':'♡';
@@ -1108,23 +1114,35 @@ $('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTim
 let repeatOne=false;
 function toggleRepeat(){repeatOne=!repeatOne;
  toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')}
-audio.onended=()=>{if(extMode){if(extMode.kind==='podcast')toast('Episódio terminou');$('play').textContent='▶';return}if(repeatOne){audio.currentTime=0;audio.play();return}
+audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();$('play').textContent='▶';return}radioScheduleReconnect('ended');return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');$('play').textContent='▶';return}if(repeatOne){audio.currentTime=0;audio.play();return}
  if(timer==='end'){timer=null;timerLabel='';return}$('next').click()};
 audio.onloadedmetadata=syncPosition;
-audio.addEventListener('playing',()=>{clearTimeout(streamTimer);if(extMode)return;const s=queue[idx];
+audio.addEventListener('playing',()=>{clearTimeout(streamTimer);
+ if(extMode){if(extMode.kind==='radio'){radioReconnecting=false;radioLastAdvance=Date.now();radioLastTime=audio.currentTime||0;
+   if(!radioPlayingSince)radioPlayingSince=Date.now();syncExtUI()}return}const s=queue[idx];
  if(s&&!s.blob&&!bufferCache.has(s.id)){s._hostTries=0;
   if(bestHost!==streamHost){bestHost=streamHost;try{localStorage.setItem('juplay_best_host',String(bestHost))}catch(e){}}}});
-audio.addEventListener('stalled',()=>{if(extMode)return;const s=queue[idx];
+audio.addEventListener('stalled',()=>{if(extMode){if(extMode.kind==='radio')radioStallCheck();return}const s=queue[idx];
  if(s&&!s.blob&&audio.currentTime<0.2&&!audio.paused){clearTimeout(streamTimer);
   streamTimer=setTimeout(()=>tryNextHost(s),2500)}});
-function notifyAndroid(){try{const s=queue[idx];if(window.AndroidBridge&&AndroidBridge.updateMedia&&s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
-audio.onplay=()=>{syncPosition();notifyAndroid();if(extMode){$('play').textContent='⏸';return}saveLast();renderContinue();const s=queue[idx];if(s){$('now2').textContent='';syncPlayerMeta()}};audio.onpause=()=>{syncPosition();notifyAndroid()};
+audio.addEventListener('waiting',()=>{if(extMode&&extMode.kind==='radio')radioStallCheck()});
+function notifyAndroid(){try{if(!(window.AndroidBridge&&AndroidBridge.updateMedia))return;
+ if(extMode){AndroidBridge.updateMedia(extMode.title||'Ju Play',extMode.artist||'Ju Play by Jardel',extWantPlay);return}
+ const s=queue[idx];if(s)AndroidBridge.updateMedia(s.title||'Ju Play',s.artist||'Ju Play by Jardel',!audio.paused)}catch(e){}}
+audio.onplay=()=>{syncPosition();notifyAndroid();if(extMode){syncExtUI();return}saveLast();renderContinue();const s=queue[idx];if(s){$('now2').textContent='';syncPlayerMeta()}};audio.onpause=()=>{syncPosition();notifyAndroid();
+ /* pausa que nao foi da pessoa (ligacao, foco de audio, sistema): se ela
+    quer a radio tocando, tenta voltar sozinho. Pausa dela desliga extWantPlay antes. */
+ if(extMode&&extMode.kind==='radio'&&extWantPlay&&!radioReconnecting)radioScheduleReconnect('pause',2500)};
 // Letra sincronizada: Jardel confirmou no aparelho que o destaque estava
 // ADIANTADO em relacao a musica. Atrasamos o destaque (offset) e escolhemos
 // a letra cuja duracao mais bate com a faixa, para nao pegar outra versao.
 const LYRICS_OFFSET=0.9;
 let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
-let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;if(nowMs-lastSave>5000){lastSave=nowMs;saveLast()}if(audio.duration){const pct=audio.currentTime<0.25&&resumeAt<=5?0:audio.currentTime/audio.duration*100;$('prog').value=Math.max(0,Math.min(100,pct));$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
+let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;
+ if(extMode&&extMode.kind==='radio'){const ct=audio.currentTime||0;
+  if(ct>radioLastTime+0.25){radioLastTime=ct;radioLastAdvance=Date.now();
+   if(radioPlayingSince&&Date.now()-radioPlayingSince>20000){radioAttempt=0;radioPlayingSince=Date.now()}}
+  $('tcur').textContent=fmt(ct);$('tdur').textContent='AO VIVO';$('prog').value=100;return}if(nowMs-lastSave>5000){lastSave=nowMs;saveLast()}if(audio.duration){const pct=audio.currentTime<0.25&&resumeAt<=5?0:audio.currentTime/audio.duration*100;$('prog').value=Math.max(0,Math.min(100,pct));$('tcur').textContent=fmt(audio.currentTime);$('tdur').textContent=fmt(audio.duration)}if(nowMs%1000<240)syncPosition();
  if(!lyrics.length)return;
  const eff=audio.currentTime-LYRICS_OFFSET;let cur=-1;
  for(let i=0;i<lyrics.length;i++){if(eff>=lyrics[i].t)cur=i;else break}
@@ -1133,8 +1151,12 @@ let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-la
   lyrics.forEach((l,i)=>{const el=document.getElementById('ly'+i);if(el)el.classList.toggle('on',i===cur)});
   const el=cur>=0?document.getElementById('ly'+cur):null;
   if(el)el.scrollIntoView({block:'center',behavior:'smooth'})}};
-$('prog').oninput=e=>{if(audio.duration)audio.currentTime=e.target.value/100*audio.duration};
-function setShuffle(on){shuffle=on}
+$('prog').oninput=e=>{if(extMode&&extMode.kind==='radio')return;if(audio.duration&&isFinite(audio.duration))audio.currentTime=e.target.value/100*audio.duration};
+function paintShuffle(){const b=$('shuffleBtn');if(!b)return;b.classList.toggle('on',shuffle);
+ b.setAttribute('aria-pressed',shuffle?'true':'false');
+ b.setAttribute('aria-label',shuffle?'Aleatório ligado':'Aleatório desligado');
+ b.textContent=shuffle?'🔀 Aleatório ligado':'🔀 Aleatório'}
+function setShuffle(on){shuffle=on;paintShuffle()}
 function toggleShuffle(){setShuffle(!shuffle);
  toast(shuffle?'Aleatório ligado: próxima música sorteada':'Aleatório desligado')}
 function toggleFav(s){const i=favorites.findIndex(f=>f.id===s.id);
@@ -1148,7 +1170,7 @@ function openTimer(){const s=$('sheet');lyricsOpen=false;s.innerHTML='<h3>Timer 
  const mk=(label,val)=>{const b=document.createElement('button');b.className='chip';b.textContent=label;
   b.onclick=()=>{s.classList.add('hidden');clearTimeout(timer);
    if(val==='end'){timer='end';timerLabel='fim da música';toast('Timer: para no fim da música')}
-   else if(val){timerLabel=val+' min';timer=setTimeout(()=>{audio.pause();$('play').textContent='▶';timerLabel=''},val*60000);
+   else if(val){timerLabel=val+' min';timer=setTimeout(()=>{extWantPlay=false;extClearTimers();audio.pause();$('play').textContent='▶';timerLabel=''},val*60000);
     toast('Timer dormir: '+val+' minutos')}
    else{timerLabel='';toast('Timer desligado')}};s.appendChild(b)};
  mk('Fim da música','end');[15,30,45,60,90].forEach(m=>mk(m+' minutos',m));mk('Desligar',0);
@@ -1229,23 +1251,31 @@ let mixBusy=false;
 async function playMix(){if(mixBusy)return;mixBusy=true;
  const btn=$('mixBtn');btn.textContent='Montando seu Mix…';
  try{
-  const seen=new Set(),pool=[];
-  const add=it=>{if(it&&it.id&&!seen.has(it.id)){seen.add(it.id);pool.push(it)}};
+  const seen=new Set(),seenTitle=new Set(),pool=[];
+  const add=it=>{if(!it||!it.id||seen.has(it.id))return;
+   const tk=String(it.title||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+   if(tk&&seenTitle.has(tk))return;seen.add(it.id);if(tk)seenTitle.add(tk);pool.push(it)};
   favorites.forEach(add);
   playlists.forEach(p=>Object.values(p.meta||{}).forEach(add));
   try{(await allSongs()).forEach(add)}catch(e){}
-  if(pool.length<8){
+  if(pool.length<12){
+   /* completa SO com o gosto da pessoa (generos mais ouvidos); sem gosto
+      ainda, pagode/sertanejo. Nunca sorteia genero qualquer: era isso que
+      trazia faixa estranha (reggae no meio do pagode etc.). */
    const topG=Object.entries(prefs.genres).sort((a,b)=>b[1].s-a[1].s).map(x=>x[0]);
-   const artists=[...topG.flatMap(g=>shuffleArr(GENRES[g]||[]).slice(0,2)),
-    ...shuffleArr(Object.values(GENRES).flat())].slice(0,3);
+   const genres=(topG.length?topG.slice(0,2):['Pagode','Sertanejo']);
+   const artists=genres.flatMap(g=>shuffleArr(GENRES[g]||[]).slice(0,2));
+   const norm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    const found=await Promise.all(artists.map(a=>apiSearch(a).catch(()=>[])));
-   found.forEach(list=>(list||[]).slice(0,8).forEach(add));
+   found.forEach((list,i)=>{const a=norm(artists[i]);let n=0;
+    (list||[]).forEach(it=>{if(n>=3||pool.length>=16)return;
+     if(norm(cleanArtist(it.artist||'')).includes(a)||norm(it.title||'').includes(a)){add(it);n++}})});
   }
   if(!pool.length){toast('Mix indisponível agora. Tente de novo em instantes.');return}
   const score=it=>{const a=cleanArtist(it.artist||'');
    return ((prefs.songs[it.id]||{}).s||0)*3+((prefs.artists[a]||{}).s||0)
     +((prefs.genres[artistGenre(a)]||{}).s||0)*.5+(isFavId(it.id)?4:0)};
-  queue=pool.map(it=>[score(it)+Math.random()*6,it]).sort((x,y)=>y[0]-x[0])
+  queue=pool.map(it=>[score(it)+Math.random()*2.5,it]).sort((x,y)=>y[0]-x[0])
    .map(x=>x[1]).slice(0,40);idx=0;setShuffle(true);
   msg('Mix pra você tocando: '+queue.length+' músicas embaralhadas.');
   playCurrent();
@@ -1255,7 +1285,7 @@ $('mixBtn').onclick=playMix;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["Rádios em destaque conforme você: perto de você, suas favoritas e recentes.","Player de rádio mais firme para conectar e tocar."];
+const WHATS_NEW=["Rádio não para sozinha: se o sinal cair, ela reconecta sozinha e tenta outro caminho.","Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.","Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1434,7 +1464,7 @@ function endPlayerDrag(e){if(!playerPointer||e.pointerId!==playerPointer.id)retu
   suppressPlayerClickUntil=Date.now()+350;togglePlayerTap()}}
 pl.addEventListener('pointerup',endPlayerDrag,{passive:true});
 pl.addEventListener('pointercancel',()=>{playerPointer=null},{passive:true});
-$('stopBtn').onclick=()=>{saveLast();audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado';renderContinue()};
+$('stopBtn').onclick=()=>{saveLast();extWantPlay=false;extGen++;extClearTimers();extMode=null;radioCurrent=null;audio.pause();audio.removeAttribute('src');audio.load();$('play').textContent='▶';$('now2').textContent='Parado';$('prog').disabled=false;$('prog').value=0;$('tcur').textContent='0:00';$('tdur').textContent='0:00';syncPosition();notifyAndroid();renderContinue()};
 // ===== juplay-31: fila, menu da musica, ocultar (sem opcao de enviar link) =====
 function menuHead(s){return '<div class="sheet-grab"></div><div class="menu-head"><img alt="" src="'
  +(s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg':'assets/icon-192.png'))
@@ -1522,6 +1552,7 @@ function queueSheet(){
  const cur=el.querySelector('.qrow.cur');
  if(cur)cur.scrollIntoView({block:'center'})}
 $('queueBtn').onclick=queueSheet;
+$('shuffleBtn').onclick=()=>toggleShuffle();paintShuffle();
 $('menuBtn').onclick=()=>{if(needSong())songMenu(queue[idx])};
 
 // ===== Login Google de verdade (YouTube, somente leitura) =====
@@ -1963,6 +1994,7 @@ function evaluateGate(){
  $('gateLogout').classList.toggle('hidden',!loggedFbUser());
  gate.classList.remove('hidden')}
 function renderAccess(){
+ const pl=$('panelLink');if(pl)pl.classList.toggle('hidden',!isAdmin());
  const card=$('accessCard'),panel=$('accessPanel');if(!card)return;
  if(loggedFbUser()){card.classList.remove('hidden');
   const v=fbDoc?vencMs(fbDoc.vencimento):0,d=diasRestantes(v);
@@ -2320,55 +2352,161 @@ let headerPress=null;const hdr=$('appHeader');
 hdr.addEventListener('pointerdown',()=>{headerPress=setTimeout(openPanel,900)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>hdr.addEventListener(ev,()=>clearTimeout(headerPress)));
 
-/* ===== juplay-56: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
-function extPlay(o){extMode=o;clearTimeout(streamTimer);
+/* ===== juplay-55: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
+/* juplay-57: radio nao para sozinha. Enquanto a pessoa quer ouvir
+   (extWantPlay), queda de sinal/buffer/erro/fim do stream reconecta
+   sozinho com espera crescente e troca para o stream reserva da mesma
+   radio. So para quando a pessoa pausa/para/troca de musica. */
+const RADIO_BACKOFF=[1000,2000,4000,8000,15000,30000];
+function extClearTimers(){clearTimeout(radioReconnectTimer);radioReconnectTimer=null;
+ clearInterval(radioWatch);radioWatch=null;radioReconnecting=false;radioPlayingSince=0}
+function syncExtUI(){if(!extMode)return;
+ $('play').textContent=extWantPlay?'⏸':'▶';
+ if(extMode.kind==='radio'){const base=extMode.artist||'📻 Rádio ao vivo';
+  $('now2').textContent=radioReconnecting?(base+' • reconectando…'):base;
+  $('tdur').textContent='AO VIVO'}
+ syncPosition();notifyAndroid();
+ document.querySelectorAll('[data-rplay]').forEach(b=>{
+  if(typeof radioCurrent!=='undefined'&&radioCurrent)b.textContent=(b.dataset.rplay===radioKey(radioCurrent)&&extWantPlay)?'⏸':'▶'})}
+function extPlay(o){extMode=o;extGen++;const gen=extGen;extWantPlay=true;
+ clearTimeout(streamTimer);extClearTimers();radioAttempt=0;radioCandidateIdx=0;
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
- audio.src=o.url;audio.playbackRate=o.rate||1;
+ audio.src=(o.urls&&o.urls[0])||o.url;audio.playbackRate=o.rate||1;
  $('now').textContent=o.title;$('now2').textContent=o.artist||'';
+ /* tempo nao herda da musica anterior */
+ $('prog').value=0;$('tcur').textContent='0:00';
+ $('prog').disabled=o.kind==='radio';
+ $('tdur').textContent=o.kind==='radio'?'AO VIVO':'0:00';
+ radioLastTime=0;radioLastAdvance=Date.now();radioPlayingSince=0;
  const c=$('cover');c.dataset.songId='ext';c.src=o.cover||'assets/icon-192.png';c.onerror=()=>{c.src='assets/icon-192.png'};
- $('play').textContent='⏸';hideLyrPreview();
+ hideLyrPreview();
  if(o.seekTo>5){const sk=()=>{try{audio.currentTime=o.seekTo}catch(e){}};audio.addEventListener('loadedmetadata',sk,{once:true})}
- audio.play().catch(()=>{toast('Não respondeu agora. Tente de novo.');$('play').textContent='▶'});
- try{if(window.AndroidBridge&&AndroidBridge.updateMedia)AndroidBridge.updateMedia(o.title,o.artist||'Ju Play by Jardel',true)}catch(e){}
+ const pr=audio.play();
+ if(pr&&pr.catch)pr.catch(e=>{if(gen!==extGen||!extWantPlay)return;
+  if(o.kind==='radio'){if(e&&e.name==='NotAllowedError'){extWantPlay=false;syncExtUI();
+    toast('Toque ▶ para ouvir a rádio.')}else radioScheduleReconnect('play-rejected')}
+  else{extWantPlay=false;syncExtUI();toast('Não respondeu agora. Tente de novo.')}});
  if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:o.title,artist:o.artist||'Ju Play by Jardel',album:'Ju Play by Jardel',artwork:[{src:o.cover||'assets/icon-512.png',sizes:'512x512'}]});
   navigator.mediaSession.setActionHandler('play',()=>extToggle(true));
   navigator.mediaSession.setActionHandler('pause',()=>extToggle(false));
-  navigator.mediaSession.setActionHandler('stop',()=>{audio.pause();$('play').textContent='▶'});
-  navigator.mediaSession.setActionHandler('seekforward',()=>{if(extMode&&extMode.kind==='podcast')audio.currentTime+=30});
-  navigator.mediaSession.setActionHandler('seekbackward',()=>{if(extMode&&extMode.kind==='podcast')audio.currentTime=Math.max(0,audio.currentTime-15)});
+  navigator.mediaSession.setActionHandler('stop',()=>$('stopBtn').click());
+  if(o.kind==='podcast'){
+   navigator.mediaSession.setActionHandler('nexttrack',()=>{audio.currentTime=Math.min(audio.duration||0,audio.currentTime+30)});
+   navigator.mediaSession.setActionHandler('previoustrack',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
+   navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
+   navigator.mediaSession.setActionHandler('seekbackward',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
+   navigator.mediaSession.setActionHandler('seekto',d=>{if(d.seekTime!=null)audio.currentTime=d.seekTime});
+  }else{ /* radio ao vivo: sem proxima/anterior/buscar, nao finge que tem */
+   ['nexttrack','previoustrack','seekforward','seekbackward','seekto'].forEach(a=>{
+    try{navigator.mediaSession.setActionHandler(a,null)}catch(e){}})}
  }catch(e){}}
+ if(o.kind==='radio')radioStartWatch();
+ syncExtUI();
  if(o.onStart)o.onStart()}
 function extToggle(forcePlay){if(!extMode)return;
- const want=forcePlay===true?true:forcePlay===false?false:audio.paused;
- if(want){if(extMode.kind==='radio')audio.src=extMode.url; /* ao vivo: reconecta no ponto atual */
-  audio.play().catch(()=>toast('Não respondeu agora.'));$('play').textContent='⏸'}
- else{audio.pause();$('play').textContent='▶'}
+ /* alterna pelo desejo da pessoa, nao por audio.paused: durante uma
+    reconexao o audio esta pausado, mas tocar no botao e para PAUSAR. */
+ const want=forcePlay===true?true:forcePlay===false?false:!extWantPlay;
+ extWantPlay=want;extGen++;
+ if(want){if(extMode.kind==='radio'){radioAttempt=0;radioStartWatch();radioReconnectNow('manual')}
+  else{const pr=audio.play();if(pr&&pr.catch)pr.catch(()=>{extWantPlay=false;syncExtUI();toast('Não respondeu agora.')})}}
+ else{extClearTimers();audio.pause()}
+ syncExtUI();
  if(extMode.onToggle)extMode.onToggle(want)}
+function radioStartWatch(){clearInterval(radioWatch);
+ radioWatch=setInterval(()=>{if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
+  if(audio.ended){radioScheduleReconnect('ended-watch');return}
+  if(audio.paused){if(!radioReconnecting)radioScheduleReconnect('paused-watch',800);return}
+  /* tocando mas o tempo nao avanca = buffer travado: reconecta */
+  if(Date.now()-radioLastAdvance>15000)radioReconnectNow('stall-watch')},4000)}
+function radioStallCheck(){if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
+ const seen=radioLastAdvance;
+ setTimeout(()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&radioLastAdvance===seen&&!audio.paused)
+  radioReconnectNow('stall')},9000)}
+function radioScheduleReconnect(reason,delay){
+ if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
+ if(radioReconnectTimer)return;
+ radioReconnecting=true;syncExtUI();
+ const wait=delay!=null?delay:RADIO_BACKOFF[Math.min(radioAttempt,RADIO_BACKOFF.length-1)];
+ radioReconnectTimer=setTimeout(()=>{radioReconnectTimer=null;radioReconnectNow(reason)},wait)}
+function radioReconnectNow(reason){
+ if(!extMode||extMode.kind!=='radio'||!extWantPlay)return;
+ clearTimeout(radioReconnectTimer);radioReconnectTimer=null;
+ radioReconnecting=true;radioPlayingSince=0;
+ const urls=(extMode.urls&&extMode.urls.length)?extMode.urls:[extMode.url];
+ radioAttempt++;
+ if(radioAttempt>1)radioCandidateIdx=(radioCandidateIdx+1)%urls.length; /* troca p/ reserva */
+ let url=urls[radioCandidateIdx%urls.length];
+ if(radioAttempt>urls.length*2)url+=(url.includes('?')?'&':'?')+'_ju='+Date.now(); /* fura cache preso */
+ const gen=extGen;
+ radioLastTime=0;radioLastAdvance=Date.now();
+ try{audio.src=url;audio.load()}catch(e){}
+ const pr=audio.play();
+ if(pr&&pr.catch)pr.catch(e=>{if(gen!==extGen||!extWantPlay)return;
+  if(e&&e.name==='NotAllowedError'){extWantPlay=false;radioReconnecting=false;syncExtUI();
+   toast('A rádio parou pelo aparelho. Toque ▶ para voltar.');return}
+  if(e&&e.name==='AbortError')return; /* nova carga substituiu esta */
+  radioScheduleReconnect('play-rejected')});
+ syncExtUI();
+ /* depois de algumas quedas, busca o endereco fresco da radio no diretorio */
+ if(extMode.stationUuid&&(radioAttempt===3||radioAttempt%6===0))radioRefreshUrl(gen)}
+async function radioRefreshUrl(gen){
+ try{const r=await fetch(RADIO_API+'/stations/byuuid/'+encodeURIComponent(extMode.stationUuid));
+  if(!r.ok)return;const j=await r.json();const st=j&&j[0];if(!st)return;
+  if(gen!==extGen||!extMode||extMode.kind!=='radio')return;
+  const fresh=radioCandidates(st).filter(u=>!(extMode.urls||[]).includes(u));
+  if(fresh.length)extMode.urls=[...fresh,...(extMode.urls||[])];
+ }catch(e){/* sem internet agora: segue tentando os enderecos conhecidos */}}
+window.addEventListener('online',()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>8000))radioReconnectNow('online')});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>15000))radioReconnectNow('visible')});
 const rpLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
 const rpSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const rpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const rpIni=n=>escHtml(String(n||'JU').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
 
 /* --- Rádios (base Ju Rádios juradios-2) --- */
-let radiosInit=false,radioShown=[],radioCurrent=null,radioRetries=0;
+let radiosInit=false,radioShown=[],radioCurrent=null;
 const RADIO_API='https://de1.api.radio-browser.info/json';
 const RADIO_GENRES=[['Sertanejo','sertanejo'],['Pagode','pagode'],['Forró','forro'],['Gospel','gospel'],['Pop','pop'],['Rock','rock'],['Notícias','news'],['MPB','mpb'],['Axé','axe'],['Samba','samba']];
 const RADIO_STATES=[['AC','Acre'],['AL','Alagoas'],['AP','Amapá'],['AM','Amazonas'],['BA','Bahia'],['CE','Ceará'],['DF','Distrito Federal'],['ES','Espírito Santo'],['GO','Goiás'],['MA','Maranhão'],['MT','Mato Grosso'],['MS','Mato Grosso do Sul'],['MG','Minas Gerais'],['PA','Pará'],['PB','Paraíba'],['PR','Paraná'],['PE','Pernambuco'],['PI','Piauí'],['RJ','Rio de Janeiro'],['RN','Rio Grande do Norte'],['RS','Rio Grande do Sul'],['RO','Rondônia'],['RR','Roraima'],['SC','Santa Catarina'],['SP','São Paulo'],['SE','Sergipe'],['TO','Tocantins']];
 const RADIO_FCFM={name:'Rádio FC FM 96.5',url_resolved:'https://9956.brasilstream.com.br/stream',state:'Maranhão',tags:'Codó,Maranhão,pop,notícias,variedades',codec:'AAC',bitrate:128}; /* fora do Radio Browser: entra em MA/Codó e na busca, sem destaque fixo */
 const RADIO_FALLBACK=[{name:'Jovem Pan 100.9',url_resolved:'https://streaming.jovempanfm.com.br/jovempan',state:'São Paulo',tags:'noticias,pop'},{name:'Mix 106.3',url_resolved:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SPAAC.aac',state:'São Paulo',tags:'pop'}];
 const NOT_CITY=new Set(['pop','rock','news','music','musica','radio','fm','am','brasil','brazil','sertanejo','pagode','forro','gospel','mpb','axe','samba','jazz','talk','esporte','noticias','hits','live','online','web','variedades','dance','country','classicos','oldies']);
-let radioFavs=rpLoad('juplay_radio_favs',[]),radioRecents=rpLoad('juplay_radio_recents',[]);
-const radioKey=s=>(s.url_resolved||s.url||'')+'|'+s.name;
+/* juplay-57 radio-key-start: mesma radio = mesma chave, venha do
+   diretorio, da busca ou do destaque. Antes a chave era endereco+nome e
+   a FC FM duplicava nos recentes com nome diferente. */
+const radioStreamUrl=u=>u&&u.startsWith('http://')?'https://'+u.slice(7):u; /* mixed content */
+const radioCanonUrl=u=>{const raw=radioStreamUrl(String(u||'').trim());if(!raw)return '';
+ try{const x=new URL(raw);x.protocol='https:';x.hash='';
+  const path=x.pathname.replace(/;$/,'').replace(/\/$/,'');
+  return (x.host+path+x.search).toLowerCase()}
+ catch(e){return raw.toLowerCase().replace(/;$/,'').replace(/\/$/,'')}};
+const isFcFm=s=>{if(!s)return false;
+ if(/9956\.brasilstream/.test(s.url_resolved||s.url||''))return true;
+ const name=rpNorm(s.name||'');
+ return name.includes('fc fm')&&(/96/.test(s.name||'')||rpNorm((s.name||'')+' '+(s.tags||'')).includes('codo')||s.state==='Maranhão')};
+const radioKey=s=>isFcFm(s)?'fcfm-codo-96.5':(radioCanonUrl(s&&(s.url_resolved||s.url))||rpNorm(s&&s.name));
+const normalizeRadio=s=>isFcFm(s)?{...RADIO_FCFM,favicon:(s&&s.favicon)||''}:s;
+const radioDedupe=list=>{const seen=new Set();return (list||[]).map(normalizeRadio).filter(s=>{const k=radioKey(s);if(!k||seen.has(k))return false;seen.add(k);return true})};
+/* juplay-57 radio-key-end */
+let radioFavs=radioDedupe(rpLoad('juplay_radio_favs',[])),radioRecents=radioDedupe(rpLoad('juplay_radio_recents',[]));
+rpSave('juplay_radio_favs',radioFavs);rpSave('juplay_radio_recents',radioRecents); /* limpa duplicada ja salva */
 const radioIsFav=s=>radioFavs.some(f=>radioKey(f)===radioKey(s));
 async function fetchStations(path,max){const r=await fetch(RADIO_API+path);if(!r.ok)throw 0;
  const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
   return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
- return list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a)).slice(0,max||40)}
-const withRadioFcFm=list=>[RADIO_FCFM,...list.filter(s=>radioKey(s)!==radioKey(RADIO_FCFM)&&!/9956\.brasilstream/.test(s.url_resolved||''))];
+ return radioDedupe(list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a))).slice(0,max||40)}
+const withRadioFcFm=list=>radioDedupe([RADIO_FCFM,...(list||[]).filter(s=>!isFcFm(s))]);
 let radioPlace=rpLoad('juplay_radio_place',null); /* {city,uf,state} escolhido pela pessoa, sem GPS */
-const radioDedupe=list=>{const seen=new Set();return list.filter(s=>{const k=radioKey(s);if(seen.has(k))return false;seen.add(k);return true})};
-const radioStreamUrl=u=>u&&u.startsWith('http://')?'https://'+u.slice(7):u; /* mixed content */
-function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'&&!audio.paused;
+/* enderecos da mesma radio: principal + reserva (url original do
+   diretorio e variantes ; do Icecast), para trocar quando um cair */
+function radioCandidates(s){const out=[];const push=u=>{u=radioStreamUrl(String(u||'').trim());
+   if(u&&!out.includes(u))out.push(u)};
+ [s&&s.url_resolved,s&&s.url].forEach(raw=>{if(!raw)return;push(raw);
+  push(String(raw).replace(/;$/,''));push(String(raw).replace(/\/;$/,'/'));
+  if(!/[;?]/.test(String(raw)))push(String(raw)+';')});
+ return out.slice(0,6)}
+function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'&&extWantPlay;
  return '<div class="rpRow"><div class="rpCover">'+(s.favicon?'<img loading="lazy" src="'+escHtml(s.favicon)+'" alt="" onerror="this.remove()">':rpIni(s.name))+'</div>'
  +'<div class="grow"><div class="t">'+escHtml(s.name)+'</div><div class="small">'+escHtml([s.state,s.codec,s.bitrate?s.bitrate+' kbps':''].filter(Boolean).join(' • '))+'</div>'
  +'<div class="small">'+escHtml((s.tags||'').split(',').slice(0,3).join(', '))+'</div></div>'
@@ -2382,14 +2520,14 @@ function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;
  document.querySelectorAll('[data-rfav]').forEach(b=>b.onclick=()=>{const s=radioShown.find(x=>radioKey(x)===b.dataset.rfav);if(!s)return;
   radioFavs=radioIsFav(s)?radioFavs.filter(f=>radioKey(f)!==radioKey(s)):[s,...radioFavs];rpSave('juplay_radio_favs',radioFavs);
   renderRadioList(title,list,empty,backLabel,backFn)})}
-function playRadio(s){radioCurrent=s;radioRetries=0;
- radioRecents=[s,...radioRecents.filter(r=>radioKey(r)!==radioKey(s))].slice(0,20);rpSave('juplay_radio_recents',radioRecents);
- extPlay({kind:'radio',title:s.name,artist:'📻 Rádio ao vivo'+(s.state?' • '+s.state:''),cover:s.favicon||'',url:radioStreamUrl(s.url_resolved||s.url),
-  onError:()=>{if(radioRetries<2){radioRetries++;setTimeout(()=>{if(extMode&&extMode.kind==='radio'){audio.src=radioStreamUrl(s.url_resolved||s.url);audio.play().catch(()=>{})}},1500)}
-   else{toast('Esta rádio não respondeu. Tente outra.');$('play').textContent='▶'}}});
- document.querySelectorAll('[data-rplay]').forEach(b=>b.textContent=b.dataset.rplay===radioKey(s)?'⏸':'▶')}
-function toggleRadio(s){if(radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'){extToggle();
-  document.querySelectorAll('[data-rplay]').forEach(b=>b.textContent=(b.dataset.rplay===radioKey(s)&&!audio.paused)?'⏸':'▶');return}
+function playRadio(s){s=normalizeRadio(s);radioCurrent=s;
+ radioRecents=radioDedupe([s,...radioRecents]).slice(0,20);rpSave('juplay_radio_recents',radioRecents);
+ const urls=radioCandidates(s);
+ extPlay({kind:'radio',title:s.name,artist:'📻 Rádio ao vivo'+(s.state?' • '+s.state:''),cover:s.favicon||'',
+  url:urls[0],urls:urls,stationUuid:s.stationuuid||''});
+ syncExtUI()}
+function toggleRadio(s){s=normalizeRadio(s);
+ if(radioCurrent&&radioKey(radioCurrent)===radioKey(s)&&extMode&&extMode.kind==='radio'){extToggle();return}
  playRadio(s)}
 function deriveCities(list,stateName){const map=new Map();
  list.forEach(s=>{const cand=new Set();
@@ -2450,7 +2588,7 @@ async function radioSearch(){const q=$('radioQ').value.trim();if(!q)return;
  try{let list=await fetchStations('/stations/byname/'+encodeURIComponent(q)+'?limit=40&order=clickcount&reverse=true&hidebroken=true');
   if(list.length<5){const by=await fetchStations('/stations/search?state='+encodeURIComponent(q)+'&country=Brazil&limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>[]);
    const seen=new Set(list.map(radioKey));by.forEach(s=>{if(!seen.has(radioKey(s)))list.push(s)})}
-  if(/fc|codo|codó/i.test(q))list=withRadioFcFm(list);renderRadioList('Resultados para “'+q+'”',list.slice(0,40))}
+  if(/fc|codo|codó/i.test(q))list=withRadioFcFm(list);renderRadioList('Resultados para “'+q+'”',radioDedupe(list).slice(0,40))}
  catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
 function initRadiosTab(){if(radiosInit)return;radiosInit=true;
  const chips=[['top','📍 Perto de você'],['genres','Gêneros'],['states','📍 Estados'],['fav','♥ Favoritas'],['recent','Recentes']];
@@ -2516,7 +2654,7 @@ function renderEpisodes(p){
 function playEpisode(e){if(!e)return;podCurrent=e;const prog=podProgress[e.url];
  extPlay({kind:'podcast',title:e.title,artist:'🎙 '+e.pod,cover:e.cover,url:e.url,rate:podRate,
   seekTo:prog&&prog.t>10?prog.t:0,
-  onError:()=>{toast('Este episódio não respondeu. Tente outro.');$('play').textContent='▶'}});
+  onError:()=>{extWantPlay=false;toast('Este episódio não respondeu. Tente outro.');$('play').textContent='▶'}});
  if(prog&&prog.t>10)toast('Continuando de onde parou: '+fmt(prog.t))}
 async function downloadEpisode(e){if(!e)return;toast('Baixando episódio…');
  try{const r=await fetch(e.url);if(!r.ok)throw 0;const blob=await r.blob();

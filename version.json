@@ -1,8 +1,9 @@
 {
-  "version": "juplay-56",
+  "version": "juplay-57",
   "date": "2026-12-17",
   "notes": [
-    "Rádios em destaque conforme você: perto de você, suas favoritas e recentes.",
-    "Player de rádio mais firme para conectar e tocar."
+    "Rádio não para sozinha: se o sinal cair, ela reconecta sozinha e tenta outro caminho.",
+    "Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.",
+    "Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."
   ]
 }
