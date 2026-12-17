@@ -53,7 +53,13 @@ public class MainActivity extends Activity {
     static final String API = "https://de1.api.radio-browser.info/json";
     // Lista inicial: streams publicos conferidos no diretorio na mesma data.
     // Se um stream cair, a busca pelo diretorio traz o endereco atual.
+    // Destaque pedido pelo Jardel: FC FM de Codó/MA. Stream publico conferido
+    // ao vivo em 17/12/2026 (Tudo Radio/OnlineRadioBox/Radio Online Brasil,
+    // HTTPS AAC 128 kbps, icy-name "Radio FC FM"). Nao esta no Radio Browser.
+    static final String[] DESTAQUE = {"⭐ Rádio FC FM 96.5", "Codó/MA • destaque",
+        "https://9956.brasilstream.com.br/stream"};
     static final String[][] INICIAIS = {
+        DESTAQUE,
         {"Rádio Jovem Pan 100.9 FM", "São Paulo/SP • notícias e esporte", "https://stream.zeno.fm/c45wbq2us3buv"},
         {"Rádio Mix 106.3 FM", "São Paulo/SP • pop", "https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac"},
     };
@@ -236,6 +242,8 @@ public class MainActivity extends Activity {
         if (!RadioService.stationName.isEmpty()) {
             menuCard("▶", "Tocando agora", RadioService.stationName, v -> playerScreen(atual));
         }
+        menuCard("⭐", "Rádio FC FM 96.5", "Codó/MA • destaque", v ->
+            playStation(new Station(DESTAQUE[0], DESTAQUE[1], DESTAQUE[2])));
         root.addView(bigButton("🔎 Buscar rádio", v -> searchScreen()));
         menuCard("🎤", "Buscar por voz", "fala o nome ou a cidade", v -> voiceSearch());
         menuCard("❤️", "Favoritas", "suas rádios salvas", v -> listScreen("Favoritas", loadList("favoritas")));
@@ -342,6 +350,11 @@ public class MainActivity extends Activity {
                     root.addView(muted("Sem internet agora. Tente de novo.", 14));
                     backButton("Estados", this::statesScreen);
                 } else {
+                    if ("MA".equals(uf)) {
+                        Station fc = new Station(DESTAQUE[0], DESTAQUE[1], DESTAQUE[2]);
+                        fc.tags = "Codó,pop,noticias";
+                        out.add(0, fc);
+                    }
                     stateCitiesScreen(uf, name, out);
                 }
             });
