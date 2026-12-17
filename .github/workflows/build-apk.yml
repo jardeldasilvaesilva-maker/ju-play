@@ -42,9 +42,9 @@ jobs:
         run: |
           CODE=$((100 + ${{ github.run_number }}))
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/app/build.gradle
-          sed -i "s/versionName \"[^"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.0.${{ github.run_number }}"/' android/app/build.gradle
           sed -i "s/versionCode [0-9]*/versionCode $CODE/" android/wear/build.gradle
-          sed -i "s/versionName \"[^"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/wear/build.gradle
+          sed -i 's/versionName "[^"]*"/versionName "1.0.${{ github.run_number }}"/' android/wear/build.gradle
           grep -E "versionCode|versionName" android/app/build.gradle android/wear/build.gradle android/radio-wear/build.gradle
       - name: Build release APK
         env:
