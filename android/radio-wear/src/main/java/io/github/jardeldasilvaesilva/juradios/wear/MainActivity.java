@@ -122,6 +122,7 @@ public class MainActivity extends Activity {
         }
         RadioService.listener = s -> runOnUiThread(this::refreshPlayer);
         home();
+        ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","radioWearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk","Ju Radios relogio");
     }
 
     @Override protected void onResume() {
@@ -150,7 +151,7 @@ public class MainActivity extends Activity {
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setPadding(dp(34), dp(26), dp(34), dp(44));
+        root.setPadding(dp(16), dp(22), dp(16), dp(44));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             new int[]{Color.parseColor("#2a1052"), Color.parseColor("#160a24"), Color.parseColor("#0d0618")});
         root.setBackground(bg);
@@ -192,7 +193,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackground(cardBg());
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setPadding(dp(9), dp(9), dp(9), dp(9));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         lp.setMargins(0, dp(5), 0, dp(5));
@@ -201,21 +202,21 @@ public class MainActivity extends Activity {
         GradientDrawable g = grad(new int[]{Color.parseColor("#7b2ff7"), Color.parseColor("#ff5e8a")}, 999);
         g.setShape(GradientDrawable.OVAL);
         ic.setBackground(g);
-        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(48), dp(48)));
+        ic.setLayoutParams(new LinearLayout.LayoutParams(dp(40), dp(40)));
         row.addView(ic);
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12), 0, 0, 0);
+        texts.setPadding(dp(9), 0, dp(2), 0);
         texts.setLayoutParams(new LinearLayout.LayoutParams(0,
             LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        TextView t = label(title, 16, true);
+        TextView t = label(title, 14, true); t.setMaxLines(2); t.setEllipsize(android.text.TextUtils.TruncateAt.END); t.setPadding(0,dp(2),0,dp(2));
         t.setGravity(Gravity.START);
         texts.addView(t);
-        TextView st = muted(sub, 12);
+        TextView st = muted(sub, 11); st.setMaxLines(2); st.setEllipsize(android.text.TextUtils.TruncateAt.END); st.setPadding(0,0,0,dp(2));
         st.setGravity(Gravity.START);
         texts.addView(st);
         row.addView(texts);
-        TextView chev = label("›", 22, true);
+        TextView chev = label("›", 18, true);
         chev.setTextColor(Color.parseColor("#ff9a3d"));
         row.addView(chev);
         row.setOnClickListener(click);
@@ -675,11 +676,11 @@ public class MainActivity extends Activity {
             Color.parseColor("#ff5e8a"), Color.parseColor("#ff9a3d")}, 999);
         g.setShape(GradientDrawable.OVAL);
         cover.setBackground(g);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(104), dp(104));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(84), dp(84));
         clp.setMargins(0, dp(4), 0, dp(8));
         cover.setLayoutParams(clp);
         root.addView(cover);
-        root.addView(label(st.name, 18, true));
+        TextView nm=label(st.name, 16, true); nm.setMaxLines(2); nm.setEllipsize(android.text.TextUtils.TruncateAt.END); root.addView(nm);
         root.addView(muted(st.meta.isEmpty() ? "Ao vivo" : st.meta, 13));
         statusLabel = muted(RadioService.status.isEmpty() ? "Ao vivo" : RadioService.status, 13);
         root.addView(statusLabel);

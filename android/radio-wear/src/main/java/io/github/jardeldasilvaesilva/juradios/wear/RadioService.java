@@ -11,11 +11,9 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
-import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaMetadata;
-import android.media.MediaPlayer;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
@@ -24,6 +22,13 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
+
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -35,11 +40,11 @@ import java.util.LinkedHashSet;
  * Notificacao fixa pausar-tocar / fechar, MediaSession e wake lock.
  * Pausar radio ao vivo = parar o stream; tocar de novo reconecta ao vivo.
  *
- * Reconexao sem desistir (1.4.0): enquanto a pessoa quer ouvir
+ * Reconexao sem desistir (1.5.0): enquanto a pessoa quer ouvir
  * (wantPlay), erro do MediaPlayer, fim do stream (completion), stall
  * (buffering longo, posicao travada ou conexao que nao prepara) e
  * pausa do sistema (perda de foco de audio, fone desconectado)
- * reconectam sozinhos, com espera crescente de 1s ate 30s e rodizio
+ * reconectam sozinhos, com espera crescente curta, teto 10s e rodizio
  * pelos streams reserva (candidatos da mesma radio + variante
  * http/https). So para de verdade quando a pessoa pausa, fecha ou
  * troca de radio. A intencao fica salva: se o sistema matar o
@@ -51,12 +56,12 @@ public class RadioService extends Service {
     static final String ACT_STOP = "juradios.wear.STOP";
 
     // Espera crescente entre tentativas, teto de 30s, sem limite de tentativas.
-    private static final long[] BACKOFF_MS = {1000, 2000, 4000, 8000, 15000, 30000};
-    private static final long WATCHDOG_MS = 5000;
-    private static final long PREPARE_TIMEOUT_MS = 25000;
-    private static final long BUFFERING_TIMEOUT_MS = 15000;
-    private static final long POSITION_STALL_MS = 20000;
-    private static final long STABLE_RESET_MS = 30000;
+    private static final long[] BACKOFF_MS = {0, 400, 900, 1800, 3500, 6000, 10000};
+    private static final long WATCHDOG_MS = 2000;
+    private static final long PREPARE_TIMEOUT_MS = 12000;
+    private static final long BUFFERING_TIMEOUT_MS = 7000;
+    private static final long POSITION_STALL_MS = 8000;
+    private static final long STABLE_RESET_MS = 10000;
 
     interface Listener { void onState(String status); }
 
@@ -71,7 +76,7 @@ public class RadioService extends Service {
     static boolean wantPlay = false;
     static Listener listener;
 
-    private MediaPlayer player;
+    private ExoPlayer player;
     private MediaSession session;
     private AudioManager audio;
     private AudioFocusRequest focusReq;
@@ -87,7 +92,7 @@ public class RadioService extends Service {
     private long bufferingSince = 0;
     private long playingSince = 0;
     private long lastProgressAt = 0;
-    private int lastPosition = -1;
+    private long lastPosition = -1;
     private boolean sawProgress = false;
 
     private final Runnable reconnectRunnable = () -> {
@@ -140,9 +145,9 @@ public class RadioService extends Service {
             @Override public void onStop() { stopAll(); }
         });
         session.setActive(true);
-        AudioAttributes attrs = new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_MEDIA)
-            .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();
+        android.media.AudioAttributes attrs = new android.media.AudioAttributes.Builder()
+            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build();
         focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(attrs)
             .setOnAudioFocusChangeListener(change -> {
@@ -313,70 +318,52 @@ public class RadioService extends Service {
     private void attemptConnect() {
         if (!wantPlay) return;
         startWatchdog();
-        if (!requestFocus()) {
-            // Sem foco agora (ligacao/outro app): espera e tenta de
-            // novo; o ganho de foco tambem chama de volta na hora.
-            scheduleReconnect(false);
-            return;
-        }
+        if (!requestFocus()) { scheduleReconnect(false); return; }
         final int gen = ++generation;
         releasePlayer();
         connecting = true;
         connectStartedAt = SystemClock.elapsedRealtime();
-        bufferingSince = 0;
-        playingSince = 0;
-        lastProgressAt = 0;
-        lastPosition = -1;
-        sawProgress = false;
+        bufferingSince = 0; playingSince = 0; lastProgressAt = 0;
+        lastPosition = -1; sawProgress = false;
         try {
-            player = new MediaPlayer();
+            // Media3/ExoPlayer: toca AAC cru (ADTS, ex. FC FM 96.5) e MP3;
+            // o MediaPlayer do Wear ficava em "Reconectando..." no AAC cru.
+            player = new ExoPlayer.Builder(this).build();
             player.setAudioAttributes(new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
-            player.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
-            player.setDataSource(currentCandidate());
-            player.setOnPreparedListener(mp -> {
-                if (gen != generation || !wantPlay) return;
-                connecting = false;
-                mp.start();
-                registerNoisy();
-                playingSince = SystemClock.elapsedRealtime();
-                lastProgressAt = playingSince;
-                setStatus("Ao vivo");
-                refresh();
-            });
-            player.setOnErrorListener((mp, what, extra) -> {
-                if (gen == generation && wantPlay) scheduleReconnect(true);
-                return true;
-            });
-            player.setOnCompletionListener(mp -> {
-                // Stream ao vivo nao "termina": se completou, caiu.
-                if (gen == generation && wantPlay) scheduleReconnect(true);
-            });
-            player.setOnInfoListener((mp, what, extra) -> {
-                if (gen != generation) return false;
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
-                    if (bufferingSince == 0) {
-                        bufferingSince = SystemClock.elapsedRealtime();
+                .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                .build(), false);
+            player.setWakeMode(C.WAKE_MODE_NETWORK);
+            player.addListener(new Player.Listener() {
+                @Override public void onPlaybackStateChanged(int state) {
+                    if (gen != generation || !wantPlay) return;
+                    if (state == Player.STATE_READY) {
+                        connecting = false; bufferingSince = 0;
+                        if (playingSince == 0) playingSince = SystemClock.elapsedRealtime();
+                        lastProgressAt = SystemClock.elapsedRealtime();
+                        setStatus("Ao vivo"); refresh();
+                    } else if (state == Player.STATE_BUFFERING) {
+                        if (bufferingSince == 0) bufferingSince = SystemClock.elapsedRealtime();
+                        setStatus(connecting ? "Conectando…" : "Carregando…");
+                    } else if (state == Player.STATE_ENDED) {
+                        scheduleReconnect(true);
                     }
-                    if (wantPlay) setStatus("Carregando…");
                 }
-                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
-                    bufferingSince = 0;
-                    lastProgressAt = SystemClock.elapsedRealtime();
-                    if (isPlaying()) setStatus("Ao vivo");
+                @Override public void onPlayerError(PlaybackException e) {
+                    if (gen == generation && wantPlay) scheduleReconnect(true);
                 }
-                return false;
             });
+            player.setMediaItem(MediaItem.fromUri(currentCandidate()));
             setStatus(attempt == 0 ? "Conectando…" : "Reconectando…");
             refresh();
-            player.prepareAsync();
+            player.prepare();
+            player.play();
+            registerNoisy();
         } catch (Exception e) {
             if (gen == generation && wantPlay) scheduleReconnect(true);
         }
     }
 
-    // Nunca desiste enquanto wantPlay: espera crescente ate 30s e,
+    // Nunca desiste enquanto wantPlay: espera crescente ate 10s e,
     // quando o stream falhou, roda pro proximo candidato/reserva.
     private void scheduleReconnect(boolean rotateCandidate) {
         if (!wantPlay) return;
@@ -435,7 +422,7 @@ public class RadioService extends Service {
                 attempt = 0;
             }
             try {
-                int pos = player.getCurrentPosition();
+                long pos = player.getCurrentPosition();
                 if (pos != lastPosition) {
                     if (lastPosition != -1) sawProgress = true;
                     lastPosition = pos;
