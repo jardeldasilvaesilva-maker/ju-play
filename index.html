@@ -343,7 +343,7 @@ body.kb-open #toast{bottom:18px}
 .onlineDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
 #sheet.panelSheet{max-height:82vh;overflow:auto}
 
-/* juplay-55: radios + podcasts, lazy, mesma cara */
+/* juplay-56: radios + podcasts, lazy, mesma cara */
 nav button{font-size:11px}
 .rpChips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .rpChips button{flex:none;padding:9px 14px;border-radius:999px;background:#2a1447;color:#e9dcff;border:1px solid #4a2a75;font-weight:700}
@@ -361,7 +361,7 @@ nav button{font-size:11px}
 </style></head><body>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-55</span></div></div></header>
+<div class="sub">Busque, toque online, baixe e ouça offline. <span id="ver">juplay-56</span></div></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero"><h2>Busque e <span>ouça agora</span></h2>
@@ -419,7 +419,7 @@ nav button{font-size:11px}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-55';
+const VERSION='juplay-56';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -966,7 +966,7 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
   db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
-const audio=$('audio');let extMode=null; /* juplay-55 radio/podcast no mesmo player */
+const audio=$('audio');let extMode=null; /* juplay-56 radio/podcast no mesmo player */
 const warmed=new Set();
 /* Buffer adiantado de verdade (pedido do Jardel): a música já vem carregada
    para a memória antes do toque, então ao abrir/tocar ela já está ~100%.
@@ -2320,7 +2320,7 @@ let headerPress=null;const hdr=$('appHeader');
 hdr.addEventListener('pointerdown',()=>{headerPress=setTimeout(openPanel,900)});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>hdr.addEventListener(ev,()=>clearTimeout(headerPress)));
 
-/* ===== juplay-55: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
+/* ===== juplay-56: Rádios + Podcasts (lazy: só carrega ao abrir a aba) ===== */
 function extPlay(o){extMode=o;clearTimeout(streamTimer);
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  audio.src=o.url;audio.playbackRate=o.rate||1;
