@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
             if (nowTitle != null && cur != null) nowTitle.setText(cur.title);
         });
         showHome();
-        ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relogio");
+        ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relógio");
     }
 
     int dp(int v){ return Math.round(v * getResources().getDisplayMetrics().density); }
@@ -475,6 +475,7 @@ public class MainActivity extends Activity {
         screen();
         label(q, 18, true);
         if (songs.isEmpty()) label("Nada encontrado", 15, false);
+        else menuRow("▶","Tocar tudo",songs.size()+" músicas na fila",v -> { queue=songs; idx=0; playCurrent(); });
         for (int i = 0; i < songs.size(); i++) {
             final int pos = i;
             Song s = songs.get(i);
@@ -541,7 +542,10 @@ public class MainActivity extends Activity {
                     if (id.isEmpty() || v.optBoolean("liveNow", false)) continue;
                     songs.add(new Song(id, v.optString("title","Sem título"), v.optString("author","")));
                 }
-                runOnUiThread(() -> showResults(title, songs));
+                runOnUiThread(() -> {
+                    if (songs.isEmpty()) { toast("Playlist vazia. Tente outra."); showPlaylists(); }
+                    else { queue = songs; idx = 0; playCurrent(); }
+                });
             } catch (Exception ex) {
                 runOnUiThread(() -> { toast("Playlist não abriu. Tente outra."); showPlaylists(); });
             }
@@ -770,6 +774,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        ApkUpdater.checkAndPrompt(this,"https://jardeldasilvaesilva-maker.github.io/ju-play/version.json","wearApkVersionCode","https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","Ju Play relógio");
         if (presenca != null) presenca.start();
         updateVolumeLabel();
         updatePlayBtn();
