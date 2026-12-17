@@ -6,9 +6,9 @@
     "Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.",
     "Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."
   ],
-  "apkVersionCode": 0,
-  "wearApkVersionCode": 0,
-  "radioWearApkVersionCode": 0,
+  "apkVersionCode": 165,
+  "wearApkVersionCode": 165,
+  "radioWearApkVersionCode": 165,
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk"
