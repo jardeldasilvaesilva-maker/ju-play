@@ -47,6 +47,10 @@ public class PlayService extends Service {
     static final String ACT_STOP = "juplay.wear.STOP";
     static final String ACT_BACK15 = "juplay.wear.BACK15";
     static final String ACT_FWD30 = "juplay.wear.FWD30";
+    static final String ACT_SHUFFLE = "juplay.wear.SHUFFLE";
+    static final String ACT_REPEAT = "juplay.wear.REPEAT";
+    static final String ACT_TIMER = "juplay.wear.TIMER";
+    static final String ACT_JUMP = "juplay.wear.JUMP";
 
     interface Listener { void onState(String status); }
 
@@ -59,6 +63,9 @@ public class PlayService extends Service {
     // Intencao da pessoa: true = quer ouvir. Sistema/foco nao muda isso
     // sozinho; so pausar no botao, fone desconectado ou erro final.
     static boolean wantPlay = false;
+    static boolean shuffle = false;
+    static int repeatMode = 0; // 0 desligado, 1 tudo, 2 uma
+    static long sleepEndsAt = 0;
 
     private ExoPlayer player;
     private boolean usingLocal = false;
@@ -69,6 +76,12 @@ public class PlayService extends Service {
     private boolean noisyRegistered = false;
     private int generation = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable sleepRunnable = () -> {
+        sleepEndsAt = 0;
+        pause();
+        setStatus("Timer de sono: pausado ⏱");
+        refresh();
+    };
 
     private final BroadcastReceiver noisy = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -96,6 +109,10 @@ public class PlayService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         instance = this;
+        android.content.SharedPreferences pr =
+            getSharedPreferences("juplay_wear", MODE_PRIVATE);
+        shuffle = pr.getBoolean("shuffle", false);
+        repeatMode = pr.getInt("repeatMode", 0);
         audio = getSystemService(AudioManager.class);
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(
@@ -145,6 +162,38 @@ public class PlayService extends Service {
             startForegroundNow(); seekBy(-15000);
         } else if (ACT_FWD30.equals(act)) {
             startForegroundNow(); seekBy(30000);
+        } else if (ACT_SHUFFLE.equals(act)) {
+            startForegroundNow();
+            shuffle = intent.hasExtra("value") ? intent.getBooleanExtra("value", shuffle) : !shuffle;
+            getSharedPreferences("juplay_wear", MODE_PRIVATE).edit()
+                .putBoolean("shuffle", shuffle).apply();
+            setStatus("Aleatório " + (shuffle ? "ligado 🔀" : "desligado"));
+            refresh();
+        } else if (ACT_REPEAT.equals(act)) {
+            startForegroundNow();
+            repeatMode = intent.hasExtra("mode") ? intent.getIntExtra("mode", repeatMode) % 3 : (repeatMode + 1) % 3;
+            getSharedPreferences("juplay_wear", MODE_PRIVATE).edit()
+                .putInt("repeatMode", repeatMode).apply();
+            setStatus("Repetir: " + (repeatMode == 2 ? "uma 🔁"
+                : repeatMode == 1 ? "tudo 🔁" : "desligado"));
+            refresh();
+        } else if (ACT_TIMER.equals(act)) {
+            startForegroundNow();
+            int minutes = intent.getIntExtra("minutes", 0);
+            handler.removeCallbacks(sleepRunnable);
+            if (minutes > 0) {
+                sleepEndsAt = System.currentTimeMillis() + minutes * 60000L;
+                handler.postDelayed(sleepRunnable, minutes * 60000L);
+                setStatus("Timer de sono: " + minutes + " min ⏱");
+            } else {
+                sleepEndsAt = 0;
+                setStatus("Timer de sono desligado");
+            }
+            refresh();
+        } else if (ACT_JUMP.equals(act)) {
+            startForegroundNow();
+            int pos = intent.getIntExtra("idx", -1);
+            if (pos >= 0 && pos < queue.size()) { idx = pos; hostIdx = 0; startPlayback(); }
         } else if (ACT_STOP.equals(act)) {
             stopAll();
             return START_NOT_STICKY;
@@ -297,7 +346,7 @@ public class PlayService extends Service {
                         if (mine.isPlaying()) setStatus("Tocando");
                         refresh();
                     } else if (state == Player.STATE_ENDED) {
-                        next();
+                        nextInternal(true);
                     }
                 }
                 @Override public void onIsPlayingChanged(boolean playing) {
@@ -409,9 +458,18 @@ public class PlayService extends Service {
         setStatus("Pausado");
         refresh();
     }
-    void next() {
+    void next() { nextInternal(false); }
+    void nextInternal(boolean auto) {
+        if (queue.isEmpty()) return;
+        if (auto && repeatMode == 2) { hostIdx = 0; startPlayback(); return; }
+        if (shuffle && queue.size() > 1) {
+            int pos;
+            do { pos = new java.util.Random().nextInt(queue.size()); } while (pos == idx);
+            idx = pos; hostIdx = 0; startPlayback(); return;
+        }
         if (idx + 1 < queue.size()) { idx++; hostIdx = 0; startPlayback(); }
-        else { setStatus("Fim da fila"); refresh(); }
+        else if (repeatMode == 1) { idx = 0; hostIdx = 0; startPlayback(); }
+        else { wantPlay = false; setStatus("Fim da fila"); refresh(); }
     }
     void prev() {
         if (idx > 0) { idx--; hostIdx = 0; startPlayback(); }
