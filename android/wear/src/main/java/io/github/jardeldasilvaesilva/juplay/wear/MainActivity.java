@@ -19,6 +19,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.util.Xml;
+
+import org.xmlpull.v1.XmlPullParser;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -47,7 +50,10 @@ public class MainActivity extends Activity {
         {"Axé", "axé"}, {"Bell Marques", "Bell Marques"}, {"Sertanejo", "sertanejo"},
         {"Forró", "forró"}, {"MPB", "MPB"}, {"Rock", "rock brasileiro"}, {"Gospel", "gospel"}};
 
-    static class Song { String id, title, artist; Song(String i,String t,String a){id=i;title=t;artist=a;} }
+    static class Song { String id, title, artist, url="";
+        Song(String i,String t,String a){id=i;title=t;artist=a;}
+        Song(String i,String t,String a,String u){id=i;title=t;artist=a;url=u==null?"":u;}
+        boolean isPodcast(){ return url!=null && !url.isEmpty(); } }
 
     LinearLayout root;
     TextView status, nowTitle, volumeLabel;
@@ -239,6 +245,7 @@ public class MainActivity extends Activity {
         menuRow("🎵","Gêneros e artistas","Pagode, forró, sertanejo…",v -> showPresets());
         menuRow("⬇","Baixadas","Toca sem internet",v -> showSaved(false));
         menuRow("❤️","Favoritas","Suas músicas do coração",v -> showSaved(true));
+        menuRow("🎙️","Podcasts","Buscar e ouvir episódios",v -> showPodcasts());
     }
 
     void showSearch() {
@@ -269,10 +276,139 @@ public class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (req == 7 && res == RESULT_OK && data != null) {
+        if ((req == 7 || req == 8) && res == RESULT_OK && data != null) {
             ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
-            if (r != null && !r.isEmpty()) search(r.get(0));
+            if (r != null && !r.isEmpty()) {
+                if (req == 8) searchPodcasts(r.get(0)); else search(r.get(0));
+            }
         }
+    }
+    void voiceSearchPodcast() {
+        try {
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+            i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Fale o podcast");
+            startActivityForResult(i, 8);
+        } catch (Exception ex) { toast("Voz não disponível, use o teclado"); showPodcasts(); }
+    }
+
+    // ---------- Podcasts (leve: so carrega ao abrir, iTunes + RSS publico) ----------
+    void showPodcasts() {
+        screen();
+        label("🎙️ Podcasts", 20, true);
+        muted("Buscar e ouvir episódios",13);
+        EditText e = new EditText(this);
+        e.setHint("Nome do podcast");
+        e.setTextColor(Color.WHITE); e.setHintTextColor(Color.LTGRAY);
+        e.setSingleLine(true); e.setBackground(cardBg());
+        e.setPadding(dp(18),dp(14),dp(18),dp(14));
+        LinearLayout.LayoutParams elp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        elp.setMargins(0,dp(8),0,dp(8)); e.setLayoutParams(elp); root.addView(e);
+        btn("Buscar podcast", v -> { String q=e.getText().toString().trim(); if(!q.isEmpty()) searchPodcasts(q); });
+        menuRow("🎤","Buscar por voz","Fale o nome do podcast",v -> voiceSearchPodcast());
+        if (!savedSongs("podRecentes").isEmpty())
+            menuRow("🕘","Recentes","Episódios que você ouviu",v -> showPodcastSaved("podRecentes","🕘 Recentes"));
+        if (!savedSongs("podFavs").isEmpty())
+            menuRow("❤️","Favoritos","Episódios do coração",v -> showPodcastSaved("podFavs","❤️ Favoritos"));
+        label("Pra começar",15,true);
+        String[] sug={"notícias","comédia","futebol","história","saúde","negócios"};
+        for (String q: sug) btnDark(q, v -> searchPodcasts(q));
+        btnDark("← Voltar", v -> showHome());
+    }
+    void searchPodcasts(String q) {
+        screen(); label("Buscando podcasts…",18,true); label(q,14,false);
+        new Thread(() -> {
+            try {
+                String url="https://itunes.apple.com/search?term="+URLEncoder.encode(q,"UTF-8")
+                    +"&media=podcast&entity=podcast&limit=20&country=BR";
+                JSONObject rootJson=new JSONObject(httpGet(url));
+                JSONArray arr=rootJson.optJSONArray("results");
+                List<Song> pods=new ArrayList<>();
+                if (arr!=null) for(int i=0;i<arr.length();i++){
+                    JSONObject o=arr.optJSONObject(i); if(o==null) continue;
+                    String feed=o.optString("feedUrl"); if(feed.isEmpty()) continue;
+                    pods.add(new Song(feed,o.optString("collectionName","Podcast"),o.optString("artistName","")));
+                }
+                runOnUiThread(() -> {
+                    screen(); label("🎙️ "+q,18,true);
+                    if(pods.isEmpty()) label("Nada encontrado",15,false);
+                    for(Song pod: pods) songRow(pod, v -> showEpisodes(pod));
+                    btnDark("← Voltar", v -> showPodcasts());
+                });
+            } catch(Exception ex){
+                runOnUiThread(() -> { toast("Sem internet ou busca lenta. Tente de novo."); showPodcasts(); });
+            }
+        }).start();
+    }
+    void showEpisodes(Song pod) {
+        screen(); label("Carregando episódios…",18,true); label(pod.title,14,false);
+        new Thread(() -> {
+            List<Song> eps=new ArrayList<>();
+            try {
+                HttpURLConnection c=(HttpURLConnection)new URL(pod.id).openConnection();
+                c.setConnectTimeout(15000); c.setReadTimeout(25000);
+                c.setRequestProperty("User-Agent","JuPlayWear/1.3");
+                c.setRequestProperty("Accept-Encoding","identity");
+                try(InputStream in=c.getInputStream()){
+                    XmlPullParser x=Xml.newPullParser();
+                    x.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES,false);
+                    x.setInput(in,"UTF-8");
+                    boolean inItem=false; String tag="", title="", enc="";
+                    int ev=x.getEventType();
+                    while(ev!=XmlPullParser.END_DOCUMENT && eps.size()<30){
+                        if(ev==XmlPullParser.START_TAG){
+                            tag=x.getName();
+                            if("item".equals(tag)){ inItem=true; title=""; enc=""; }
+                            else if(inItem && "enclosure".equals(tag)){
+                                String u=x.getAttributeValue(null,"url");
+                                if(u!=null) enc=u;
+                            }
+                        } else if(ev==XmlPullParser.TEXT && inItem && "title".equals(tag)){
+                            title+=x.getText();
+                        } else if(ev==XmlPullParser.END_TAG && "item".equals(x.getName())){
+                            if(!enc.isEmpty() && !title.trim().isEmpty())
+                                eps.add(new Song("pod"+Math.abs(enc.hashCode()),title.trim(),pod.title,enc));
+                            inItem=false;
+                        }
+                        ev=x.next();
+                    }
+                }
+            } catch(Exception ignored){}
+            runOnUiThread(() -> {
+                screen(); label(pod.title,18,true);
+                if(eps.isEmpty()) label("Episódios não carregaram. Tente outro podcast.",15,false);
+                for(int i=0;i<eps.size();i++){
+                    final int pos=i;
+                    songRow(eps.get(i), v -> { queue=eps; idx=pos; saveRecentPodcast(eps.get(pos)); playCurrent(); });
+                }
+                btnDark("← Voltar", v -> showPodcasts());
+            });
+        }).start();
+    }
+    void saveRecentPodcast(Song s){
+        JSONArray a=savedArray("podRecentes"); JSONArray out=new JSONArray();
+        try{
+            JSONObject o=new JSONObject();
+            o.put("id",s.id); o.put("title",s.title); o.put("artist",s.artist); o.put("url",s.url);
+            out.put(o);
+            for(int i=0;i<a.length() && out.length()<20;i++){
+                JSONObject old=a.optJSONObject(i);
+                if(old!=null && !s.id.equals(old.optString("id"))) out.put(old);
+            }
+            prefs.edit().putString("podRecentes",out.toString()).apply();
+        }catch(Exception ignored){}
+    }
+    void showPodcastSaved(String key,String title){
+        screen(); label(title,20,true);
+        List<Song> eps=savedSongs(key);
+        if(eps.isEmpty()) label("Nada aqui ainda",15,false);
+        for(int i=0;i<eps.size();i++){
+            final int pos=i;
+            songRow(eps.get(i), v -> { queue=eps; idx=pos; saveRecentPodcast(eps.get(pos)); playCurrent(); });
+        }
+        btnDark("← Voltar", v -> showPodcasts());
     }
 
     void showPresets() {
@@ -354,7 +490,7 @@ public class MainActivity extends Activity {
         for (int i = 0; i < a.length(); i++) if (a.optJSONObject(i) != null && s.id.equals(a.optJSONObject(i).optString("id"))) return;
         try {
             JSONObject o = new JSONObject();
-            o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist);
+            o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist); o.put("url", s.url);
             a.put(o);
             prefs.edit().putString(key, a.toString()).apply();
         } catch (Exception ignored) {}
@@ -364,7 +500,7 @@ public class MainActivity extends Activity {
         JSONArray a = savedArray(key);
         for (int i = 0; i < a.length(); i++) {
             JSONObject o = a.optJSONObject(i);
-            if (o != null) out.add(new Song(o.optString("id"), o.optString("title"), o.optString("artist")));
+            if (o != null) out.add(new Song(o.optString("id"), o.optString("title"), o.optString("artist"), o.optString("url")));
         }
         return out;
     }
@@ -398,12 +534,14 @@ public class MainActivity extends Activity {
     void playCurrent() {
         if (idx < 0 || idx >= queue.size()) return;
         int n = queue.size();
-        String[] ids = new String[n], titles = new String[n], artists = new String[n];
+        String[] ids = new String[n], titles = new String[n], artists = new String[n], urls = new String[n];
         for (int i = 0; i < n; i++) {
-            ids[i] = queue.get(i).id; titles[i] = queue.get(i).title; artists[i] = queue.get(i).artist;
+            ids[i] = queue.get(i).id; titles[i] = queue.get(i).title;
+            artists[i] = queue.get(i).artist; urls[i] = queue.get(i).url;
         }
         Intent i = new Intent(this, PlayService.class).setAction(PlayService.ACT_PLAY_QUEUE)
             .putExtra("ids", ids).putExtra("titles", titles).putExtra("artists", artists)
+            .putExtra("urls", urls)
             .putExtra("idx", idx);
         if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(i);
         else startService(i);
@@ -501,11 +639,19 @@ public class MainActivity extends Activity {
         addVolumeRow();
         LinearLayout actions=new LinearLayout(this);
         actions.setOrientation(LinearLayout.HORIZONTAL); actions.setGravity(Gravity.CENTER);
-        actions.addView(circleBtn("❤️",56,false,v -> { saveSong("favs", s); toast("Favoritada ❤️"); }));
-        actions.addView(circleBtn(songFile(s).exists() ? "✓" : "⬇",56,false,v -> download(s)));
-        actions.addView(circleBtn("⌂",56,false,v -> showHome()));
+        actions.addView(circleBtn("❤️",54,false,v -> {
+            saveSong(s.isPodcast() ? "podFavs" : "favs", s); toast("Favoritado ❤️");
+        }));
+        if (s.isPodcast()) {
+            actions.addView(circleBtn("⏪",54,false,v -> sendService(PlayService.ACT_BACK15)));
+            actions.addView(circleBtn("⏩",54,false,v -> sendService(PlayService.ACT_FWD30)));
+        } else {
+            actions.addView(circleBtn(songFile(s).exists() ? "✓" : "⬇",54,false,v -> download(s)));
+        }
+        actions.addView(circleBtn("⌂",54,false,v -> showHome()));
         root.addView(actions);
-        muted(songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline",12);
+        muted(s.isPodcast() ? "⏪ volta 15s • ⏩ avança 30s"
+            : (songFile(s).exists() ? "✓ Baixada — toca offline" : "⬇ baixa pra ouvir offline"),12);
     }
 
     void download(Song s) {

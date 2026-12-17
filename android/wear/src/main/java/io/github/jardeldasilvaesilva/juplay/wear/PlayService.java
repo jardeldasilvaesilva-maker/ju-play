@@ -39,6 +39,8 @@ public class PlayService extends Service {
     static final String ACT_NEXT = "juplay.wear.NEXT";
     static final String ACT_PREV = "juplay.wear.PREV";
     static final String ACT_STOP = "juplay.wear.STOP";
+    static final String ACT_BACK15 = "juplay.wear.BACK15";
+    static final String ACT_FWD30 = "juplay.wear.FWD30";
 
     interface Listener { void onState(String status); }
 
@@ -98,11 +100,13 @@ public class PlayService extends Service {
             String[] ids = intent.getStringArrayExtra("ids");
             String[] titles = intent.getStringArrayExtra("titles");
             String[] artists = intent.getStringArrayExtra("artists");
+            String[] urls = intent.getStringArrayExtra("urls");
             if (ids != null && titles != null) {
                 queue = new ArrayList<>();
                 for (int i = 0; i < ids.length; i++) {
                     queue.add(new MainActivity.Song(ids[i], titles[i],
-                        artists != null && i < artists.length ? artists[i] : ""));
+                        artists != null && i < artists.length ? artists[i] : "",
+                        urls != null && i < urls.length ? urls[i] : ""));
                 }
                 idx = Math.max(0, Math.min(intent.getIntExtra("idx", 0), queue.size() - 1));
             }
@@ -118,6 +122,10 @@ public class PlayService extends Service {
             startForegroundNow(); next();
         } else if (ACT_PREV.equals(act)) {
             startForegroundNow(); prev();
+        } else if (ACT_BACK15.equals(act)) {
+            startForegroundNow(); seekBy(-15000);
+        } else if (ACT_FWD30.equals(act)) {
+            startForegroundNow(); seekBy(30000);
         } else if (ACT_STOP.equals(act)) {
             stopAll();
             return START_NOT_STICKY;
@@ -231,7 +239,8 @@ public class PlayService extends Service {
             // Tela apagada nao corta o streaming.
             player.setWakeMode(getApplicationContext(), PowerManager.PARTIAL_WAKE_LOCK);
             File f = songFile(s);
-            if (f.exists() && f.length() > 10000) player.setDataSource(f.getAbsolutePath());
+            if (s.isPodcast()) player.setDataSource(s.url);
+            else if (f.exists() && f.length() > 10000) player.setDataSource(f.getAbsolutePath());
             else player.setDataSource(streamUrl(s, hostIdx));
             player.setOnPreparedListener(mp -> {
                 requestFocus();
@@ -252,7 +261,7 @@ public class PlayService extends Service {
 
     private void tryNextHost() {
         MainActivity.Song s = current();
-        if (s == null || songFile(s).exists()) {
+        if (s == null || s.isPodcast() || songFile(s).exists()) {
             setStatus("Não deu pra tocar. Tente de novo."); refresh(); return;
         }
         if (hostIdx >= MainActivity.HOSTS.length - 1) {
@@ -291,6 +300,15 @@ public class PlayService extends Service {
     void prev() {
         if (idx > 0) { idx--; hostIdx = 0; startPlayback(); }
         else if (player != null) { player.seekTo(0); }
+    }
+    void seekBy(int ms) {
+        if (player == null) return;
+        try {
+            int pos = Math.max(0, player.getCurrentPosition() + ms);
+            int dur = player.getDuration();
+            if (dur > 0) pos = Math.min(pos, dur - 1000);
+            player.seekTo(pos); refresh();
+        } catch (Exception ignored) {}
     }
     void stopAll() {
         if (player != null) { try { player.stop(); } catch (Exception ignored) {} player.release(); player = null; }
