@@ -518,8 +518,7 @@ body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCove
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
-<header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1>
-<div class="sub">Clicou, tocou. <span id="ver">juplay-66</span></div></div></header>
+<header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1></div></header>
 <main>
 <section id="tab-inicio">
  <div class="card hero">
@@ -588,7 +587,7 @@ body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCove
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-66';
+const VERSION='juplay-67';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -1560,9 +1559,9 @@ $('mixBtn').onclick=()=>{primeAudio();playMix()};
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["🏠 Tela inicial completa no padrão dos grandes apps: Recentes, Não sai do seu fone, estações, artistas favoritos, mixes e muito mais — carregando só ao rolar, sem deixar o app mais lento.","👎 Não gostei: segure um card de música (ou use o menu ⋯) e ela some das sugestões para sempre. O Ju Play aprende seu gosto.","🕘 Histórico: veja o que você ouviu hoje e ontem e toque para ouvir de novo.","🌙 Timer de dormir com fade: nos últimos 30 segundos o volume abaixa devagar, sem cortar de uma vez.","🎤 Continuam: letra em tela cheia, barrinhas de tocando agora, busca sugerindo, baixar pra viagem, fundo escuro e controle na tela bloqueada.","🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."];
+const WHATS_NEW=["✨ Tela mais limpa: topo enxuto, sem textos explicativos ocupando a tela inicial — é abrir e tocar.","🏠 Continuam: tela inicial completa (Recentes, Não sai do seu fone, estações, artistas favoritos e mixes) carregando só ao rolar, sem deixar o app mais lento.","🎤 Continuam: letra em tela cheia, barrinhas de tocando agora, busca sugerindo, baixar pra viagem, histórico, timer de dormir com fade e controle na tela bloqueada.","🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."];
 function showWhatsNew(){
- sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você nesta versão ('+VERSION+'):</p>'
+ sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
   +'<p class="small">Obrigado por usar o Ju Play by Jardel. Bom som!</p>');
  try{localStorage.setItem('juplay_seen_version',VERSION)}catch(e){}}
