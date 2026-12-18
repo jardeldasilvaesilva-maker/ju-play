@@ -1,11 +1,13 @@
 {
-  "version": "juplay-63",
+  "version": "juplay-66",
   "date": "2026-12-18",
   "notes": [
-    "🎵 Não toca mais duas músicas juntas: trocar de música ou playlist substitui a anterior, e o pause para a música certa, com o botão sempre mostrando o que está acontecendo.",
-    "🏠 Tela inicial mais curta e limpa, com sugestões feitas pra você, pelo que você ouve, favorita e baixa — sem monte de pasta estranha.",
-    "🔒 Controle na tela bloqueada não some mais e pausar/desligar para de verdade. iPhone mais rápido e botão da playlist continuam.",
-    "🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."
+    "🏠 Tela inicial completa: Recentes, Não sai do seu fone, estações recomendadas, artistas favoritos, mixes, Feito para você e mais — carregando só ao rolar, sem diminuir a velocidade.",
+    "👎 Não gostei: segure um card de música e ela some das sugestões para sempre.",
+    "🕘 Histórico de hoje e ontem, tocável.",
+    "🌙 Timer de dormir abaixa o volume devagar nos últimos 30 segundos.",
+    "🎤 Continuam: letra em tela cheia, barrinhas, busca sugerindo, baixar pra viagem e controle na tela bloqueada.",
+    "🎅🎆 Natal até 25/12 e Ano Novo de 26/12 a 01/01."
   ],
   "apkVersionCode": 176,
   "wearApkVersionCode": 176,
