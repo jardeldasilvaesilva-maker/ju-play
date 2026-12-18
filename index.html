@@ -4,7 +4,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ju Play">
 <link rel="preconnect" href="https://accounts.google.com" crossorigin><link rel="preconnect" href="https://www.googleapis.com" crossorigin>
-<link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp3.chocolatemoo53.com"><link rel="preconnect" href="https://i.ytimg.com" crossorigin>
+<link rel="preconnect" href="https://pipedapi.ducks.party" crossorigin><link rel="preconnect" href="https://api.piped.private.coffee" crossorigin><link rel="dns-prefetch" href="https://yt.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp3.chocolatemoo53.com"><link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="manifest" href="assets/manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png">
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#5b1a7a,transparent),radial-gradient(700px 400px at 110% 10%,#8a1c4d,transparent),#14071f;color:#fff;padding-bottom:210px}
@@ -588,10 +588,10 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-71';
+const VERSION='juplay-72';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
-const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
+const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
 const $=id=>document.getElementById(id);
 function showPlayer(){document.body.classList.remove('no-player')}
 function hidePlayer(){document.body.classList.add('no-player')}
@@ -821,15 +821,21 @@ const STREAM_HOSTS=[INV,'https://yt-comp1.chocolatemoo53.com/companion','https:/
 const streamUrl=(id,h,itag)=>STREAM_HOSTS[h||0]+'/latest_version?id='+encodeURIComponent(id)+'&itag='+(itag||140)+'&local=true';
 async function apiSearch(q,signal){
  if(API){try{const r=await fetchTimeout(API+'/api/search?q='+encodeURIComponent(q),{signal},12000);if(r.ok)return (await r.json()).items}catch(e){if(e.name==='AbortError')throw e}}
- try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},8000);
-  if(r.ok){const j=await r.json();const items=j.filter(i=>i.type==='video'&&i.videoId&&(!i.lengthSeconds||i.lengthSeconds<=1200))
+ /* juplay-72: pergunta a todos os caminhos ao mesmo tempo e usa quem responder primeiro */
+ const tries=[];
+ PIPED.forEach(base=>tries.push((async()=>{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(q)+'&filter=music_songs',{signal},9000);
+  if(!r.ok)throw new Error('piped');const j=await r.json();
+  const items=(j.items||[]).map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id);
+  if(!items.length)throw new Error('vazio');return items})()));
+ tries.push((async()=>{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},7000);
+  if(!r.ok)throw new Error('inv');const j=await r.json();
+  const items=j.filter(i=>i.type==='video'&&i.videoId&&(!i.lengthSeconds||i.lengthSeconds<=1200))
    .map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
     thumbnail:(i.videoThumbnails&&i.videoThumbnails[0]&&i.videoThumbnails[0].url)||('https://i.ytimg.com/vi/'+i.videoId+'/hqdefault.jpg')}));
-   items.sort((a,b)=>(/áudio oficial|audio oficial|official audio/i.test(b.title)?1:0)-(/áudio oficial|audio oficial|official audio/i.test(a.title)?1:0));
-   if(items.length)return items}}catch(e){if(e.name==='AbortError')throw e}
- for(const base of PIPED){try{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(q)+'&filter=music_songs',{signal},10000);
-  if(r.ok){const j=await r.json();return j.items.map(i=>({id:(i.url||'').split('v=')[1],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id)}}catch(e){if(e.name==='AbortError')throw e}}
- throw new Error('busca indisponível')}
+  items.sort((a,b)=>(/áudio oficial|audio oficial|official audio/i.test(b.title)?1:0)-(/áudio oficial|audio oficial|official audio/i.test(a.title)?1:0));
+  if(!items.length)throw new Error('vazio');return items})());
+ try{return await Promise.any(tries)}catch(e){if(signal&&signal.aborted)throw new DOMException('AbortError','AbortError');
+  throw new Error('busca indisponível')}}
 let searchSeq=0,deb=null,searchAbort=null;const searchCache=new Map();
 try{const saved=JSON.parse(localStorage.getItem('juplay_search_cache')||'{}');
  const cut=Date.now()-7*864e5;Object.keys(saved).forEach(k=>{if(saved[k].t>cut)searchCache.set(k,saved[k].items)})}catch(e){}
@@ -844,9 +850,12 @@ async function apiReadyPlaylists(q,signal){
  try{const c=JSON.parse(localStorage.getItem('juplay_ready_v44_'+key)||'null');
   if(c&&Date.now()-c.t<864e5&&c.list){readyCache.set(key,c.list);return c.list}}catch(e){}
  const term=/playlist/i.test(q)?q:q+' playlist';
- const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(term)+'&type=playlist',{signal},9000);
- if(!r.ok)throw new Error('playlists indisponíveis');
- const j=await r.json();
+ let j=null;
+ try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(term)+'&type=playlist',{signal},6000);
+  if(r.ok)j=await r.json()}catch(e){if(e.name==='AbortError')throw e}
+ if(!j||!j.length){for(const base of PIPED){try{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(term)+'&filter=playlists',{signal},8000);
+   if(r.ok){const pj=await r.json();j=(pj.items||[]).map(i=>({type:'playlist',playlistId:(i.url||'').split('list=')[1],title:i.name||i.title,author:i.uploaderName||'',videoCount:i.videos||0,playlistThumbnail:i.thumbnail})).filter(i=>i.playlistId);if(j.length)break}}catch(e){if(e.name==='AbortError')throw e}}}
+ if(!j)throw new Error('playlists indisponíveis');
  const list=(j||[]).filter(i=>i.type==='playlist'&&i.playlistId&&i.title)
   .map(i=>{const first=(i.videos&&i.videos[0])||{};
    const thumb=i.playlistThumbnail||i.thumbnail||first.thumbnail||
