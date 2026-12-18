@@ -46,6 +46,7 @@ import java.util.List;
 
 public class MainActivity extends Activity {
     static final String INV = "https://yt.chocolatemoo53.com";
+    static final String[] PIPED = {"https://pipedapi.ducks.party", "https://api.piped.private.coffee"};
     static final String[] HOSTS = {INV,
         "https://yt-comp1.chocolatemoo53.com/companion",
         "https://yt-comp2.chocolatemoo53.com/companion",
@@ -729,17 +730,35 @@ root.setBackgroundColor(Color.BLACK);
         label(q, 14, false);
         new Thread(() -> {
             try {
-                String url = INV + "/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8") + "&type=video";
-                JSONArray arr = new JSONArray(httpGet(url));
                 List<Song> songs = new ArrayList<>();
-                for (int i = 0; i < arr.length() && songs.size() < 20; i++) {
-                    JSONObject o = arr.getJSONObject(i);
-                    String id = o.optString("videoId");
-                    if (id.isEmpty()) continue;
-                    String art="";
-                    JSONArray thumbs=o.optJSONArray("videoThumbnails");
-                    if(thumbs!=null&&thumbs.length()>0) art=thumbs.optJSONObject(0).optString("url","");
-                    songs.add(new Song(id, o.optString("title", "Sem título"), o.optString("author", ""),"",art,""));
+                for (String base : PIPED) {
+                    try {
+                        JSONObject j = new JSONObject(httpGet(base + "/search?q=" + URLEncoder.encode(q, "UTF-8") + "&filter=music_songs"));
+                        JSONArray items = j.optJSONArray("items");
+                        if (items == null) continue;
+                        for (int i = 0; i < items.length() && songs.size() < 20; i++) {
+                            JSONObject o = items.getJSONObject(i);
+                            String u = o.optString("url", "");
+                            String id = u.contains("v=") ? u.split("v=")[1].split("&")[0] : "";
+                            if (id.isEmpty()) continue;
+                            songs.add(new Song(id, o.optString("title", "Sem título"), o.optString("uploaderName", ""), "",
+                                "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg", ""));
+                        }
+                        if (!songs.isEmpty()) break;
+                    } catch (Exception ignore) {}
+                }
+                if (songs.isEmpty()) {
+                    String url = INV + "/api/v1/search?q=" + URLEncoder.encode(q, "UTF-8") + "&type=video";
+                    JSONArray arr = new JSONArray(httpGet(url));
+                    for (int i = 0; i < arr.length() && songs.size() < 20; i++) {
+                        JSONObject o = arr.getJSONObject(i);
+                        String id = o.optString("videoId");
+                        if (id.isEmpty()) continue;
+                        String art="";
+                        JSONArray thumbs=o.optJSONArray("videoThumbnails");
+                        if(thumbs!=null&&thumbs.length()>0) art=thumbs.optJSONObject(0).optString("url","");
+                        songs.add(new Song(id, o.optString("title", "Sem título"), o.optString("author", ""),"",art,""));
+                    }
                 }
                 runOnUiThread(() -> showResults(q, songs));
             } catch (Exception ex) {
