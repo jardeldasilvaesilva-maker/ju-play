@@ -95,13 +95,12 @@ public class MainActivity extends Activity{
   if(session!=null){session.setPlaybackState(new PlaybackState.Builder()
     .setState(PlaybackState.STATE_STOPPED,PlaybackState.PLAYBACK_POSITION_UNKNOWN,0f).build());
    session.setMetadata(null);session.setActive(false);}
-  try{stopService(new Intent(this,PlayService.class));}catch(Exception ignored){}}
+  PlayService.pending=null;try{stopService(new Intent(this,PlayService.class));}catch(Exception ignored){}}
  private void showMedia(String title,String artist,boolean playing){
   lastTitle=title;lastArtist=artist;lastPlaying=playing;
   // juplay-62: sessao SEMPRE ativa ao mostrar (antes, depois de Fechar uma
   // vez, ela ficava desligada e o controle nunca mais aparecia)
   if(session!=null)session.setActive(true);
-  try{ContextCompat.startForegroundService(this,new Intent(this,PlayService.class));}catch(Exception ignored){}
   MediaMetadata.Builder mb=new MediaMetadata.Builder()
    .putString(MediaMetadata.METADATA_KEY_TITLE,title)
    .putString(MediaMetadata.METADATA_KEY_ARTIST,artist)
@@ -124,7 +123,9 @@ public class MainActivity extends Activity{
    .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel,"Fechar",actionIntent("close",14)).build())
    .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2));
   if(lastCover!=null)nb.setLargeIcon(lastCover);
-  nm.notify(2,nb.build());}
+  PlayService.pending=nb.build();
+  try{ContextCompat.startForegroundService(this,new Intent(this,PlayService.class));}catch(Exception ignored){}
+  nm.notify(2,PlayService.pending);}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);
   if(i==null)return;
   String a=i.getStringExtra("mediaAction");
