@@ -514,6 +514,7 @@ body:not(.is-playing) .eqBars i{animation-play-state:paused;transform:scaleY(.35
 @media(max-width:380px){.hsCard{flex-basis:118px;width:118px}.hsCard .sgCover{width:118px;height:118px}.hsCard.big{flex-basis:188px;width:188px}.hsCard.big .sgCover{width:188px;height:188px}}
 body.weak .hsCard{flex-basis:104px;width:104px}body.weak .hsCard .sgCover{width:104px;height:104px}
 body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCover{width:160px;height:160px}
+body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body.searching #suggest,body.searching #continueBox,body.searching #homeSections,body.searching .homeActions,body.searching .homeChips,body.searching #natalBanner{display:none!important}
 </style></head><body class="no-player">
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
@@ -587,7 +588,7 @@ body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCove
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-69';
+const VERSION='juplay-70';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -954,7 +955,7 @@ function renderReadyPlaylists(list,q){
   d.append(b1,b2);frag.appendChild(d)});
  if(!isLight()&&list.length)setTimeout(()=>list.slice(0,2).forEach(pl=>fetchReadyItems(pl).catch(()=>{})),700);
  wrap.appendChild(frag);box.appendChild(wrap)}
-async function doSearch(){const q=$('q').value.trim();if(!q)return;learnSearch(q);const seq=++searchSeq;$('results').style.display='';
+async function doSearch(){const q=$('q').value.trim();if(!q){document.body.classList.remove('searching');return}document.body.classList.add('searching');window.scrollTo({top:0});learnSearch(q);const seq=++searchSeq;$('results').style.display='';
  if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
  const key=q.toLowerCase();const cached=searchCache.get(key);
  busySearch=true;
@@ -985,6 +986,7 @@ function scrollResultsTop(){const t=$('readyPlaylists').children.length?$('ready
  requestAnimationFrame(()=>{try{t.scrollIntoView({block:'start',behavior:'smooth'})}catch(e){}})}
 function confirmSearch(){clearTimeout(deb);if(window.__hideQSuggest)window.__hideQSuggest();const q=$('q').value.trim();if(!q)return;
  try{$('q').blur()}catch(e){} kbOpen(false);doSearch();setTimeout(scrollResultsTop,60)}
+$('q').addEventListener('input',()=>{if(!$('q').value.trim()){document.body.classList.remove('searching');$('results').innerHTML='';$('readyPlaylists').innerHTML='';msg('')}});
 $('q').addEventListener('focus',showSearchBar);
 $('q').addEventListener('click',showSearchBar);
 $('q').addEventListener('blur',hideSearchBar);
