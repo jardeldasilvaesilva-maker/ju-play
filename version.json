@@ -1,9 +1,10 @@
 {
-  "version": "juplay-60",
+  "version": "juplay-61",
   "date": "2026-12-18",
   "notes": [
-    "🎅🎆 Natal e Ano Novo no Ju Play: arte de Natal na abertura e na tela inicial até 25/12 e de Ano Novo de 26/12 a 01/01, sem deixar o app mais lento.",
-    "O player só aparece quando você clica numa música ou playlist para tocar. Ao abrir, a tela fica livre, com mais espaço."
+    "🍎 iPhone mais rápido para tocar: o som é liberado no primeiro toque e, se um caminho demorar, o app troca sozinho para outro mais leve em vez de ficar parado.",
+    "🎵 Novo botão no player com o nome da playlist: toque nele para voltar e ver a lista de onde a música está tocando, sem parar a música.",
+    "🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."
   ],
   "apkVersionCode": 172,
   "wearApkVersionCode": 172,
