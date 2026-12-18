@@ -21,7 +21,7 @@ nav{position:fixed;left:0;right:0;bottom:118px;display:flex;justify-content:flex
 #player .top{display:flex;align-items:center;gap:10px}#player .ctl{background:#ff2e88;color:#fff;width:50px;height:50px;border-radius:50%;font-size:19px;padding:0}
 #player .tools{display:flex;gap:8px;overflow-x:auto;margin-top:8px}#player .tools button{white-space:nowrap}
 #prog{width:100%;accent-color:#ff2e88}.hidden{display:none!important}#msg{white-space:pre-wrap;color:#ffd7ea}
-#update{position:fixed;top:12px;left:12px;right:12px;z-index:20;background:linear-gradient(90deg,#ff2e88,#ff8a00);border-radius:16px;padding:14px;display:flex;gap:10px;align-items:center;box-shadow:0 10px 40px #000a}
+#update{position:fixed;top:12px;left:12px;right:12px;z-index:20;background:linear-gradient(90deg,#ff2e88,#ff8a00);border-radius:16px;padding:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 10px 40px #000a}
 #update button{background:#fff;color:#c2185b}#sheet{position:fixed;inset:auto 0 0 0;z-index:30;background:#24103a;border-radius:24px 24px 0 0;padding:20px;max-height:75vh;overflow:auto}
 #lyrics div{padding:6px 0;color:#cdb8e8}#lyrics div.on{color:#fff;font-weight:800;font-size:19px}
 
@@ -349,7 +349,7 @@ nav button{font-size:11px}
 .rpChips{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:none}
 .rpChips button{flex:none;padding:9px 14px;border-radius:999px;background:#2a1447;color:#e9dcff;border:1px solid #4a2a75;font-weight:700}
 .rpChips button.on{background:linear-gradient(135deg,#ff2e88,#ff8a00);color:#fff;border:0}
-.rpRow{display:flex;gap:10px;align-items:center;background:#1d0a31;border:1px solid #3a205c;border-radius:16px;padding:10px;margin:8px 0}
+.rpRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#1d0a31;border:1px solid #3a205c;border-radius:16px;padding:10px;margin:8px 0}
 .rpCover{width:52px;height:52px;flex:none;border-radius:14px;background:linear-gradient(135deg,#7b2ff7,#ff2e88);display:flex;align-items:center;justify-content:center;font-weight:900;overflow:hidden}
 .rpCover img{width:100%;height:100%;object-fit:cover}
 .rpRow .grow{min-width:0}.rpRow .t{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -588,7 +588,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-70';
+const VERSION='juplay-71';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -3173,8 +3173,8 @@ window.__apkUpd=function(pct,st){var b=document.getElementById("apkUpdBtn");if(!
 function check(){var now=Date.now();if(now-lastCheck<60000)return;lastCheck=now;fetch("https://jardeldasilvaesilva-maker.github.io/ju-play/version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
  var code=j&&j["apkVersionCode"];if(!code||code<=installed||shown)return;shown=true;
  var bar=document.createElement("div");bar.setAttribute("role","alert");
- bar.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#1d1430;color:#fff;border:1px solid #7c5cff;border-radius:16px;padding:14px;font:600 15px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center";
- bar.innerHTML='<div style="flex:1">Nova versão do Ju Play<br><small style="font-weight:400;opacity:.85">Um toque: baixa e você confirma. Seus dados ficam.</small></div>';
+ bar.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:99999;background:#1d1430;color:#fff;border:1px solid #7c5cff;border-radius:16px;padding:14px;font:600 15px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.45);display:flex;gap:10px;align-items:center;flex-wrap:wrap";
+ bar.innerHTML='<div style="flex:1 1 180px;min-width:180px">Nova versão do Ju Play<br><small style="font-weight:400;opacity:.85">Um toque: baixa e você confirma. Seus dados ficam.</small></div>';
  var btn=document.createElement("button");btn.id="apkUpdBtn";btn.textContent="Atualizar agora";
  btn.style.cssText="background:linear-gradient(90deg,#ff5c8a,#ff9a3d);color:#fff;border:0;border-radius:12px;padding:12px 16px;font:700 15px system-ui";
  btn.onclick=function(){btn.disabled=true;btn.textContent="Baixando...";AndroidBridge.updateApk("https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk");};
