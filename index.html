@@ -517,7 +517,7 @@ body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCove
 </style></head><body class="no-player">
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
-<div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button></div>
+<div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button><button id="updLater" style="background:transparent;border:0;color:#fff;opacity:.85;font-weight:600">Depois</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1></div></header>
 <main>
 <section id="tab-inicio">
@@ -587,7 +587,7 @@ body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCove
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-67';
+const VERSION='juplay-68';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://api.piped.private.coffee','https://pipedapi.ducks.party'];
@@ -854,7 +854,7 @@ async function apiReadyPlaylists(q,signal){
     thumbnail:validThumb(thumb)?thumb:''}})
   .filter(i=>i.count>=3)
   .sort((a,b)=>{const score=x=>(x.count>=10&&x.count<=60?0:x.count>60&&x.count<=120?1:x.count<10?2:3);return score(a)-score(b)})
-  .slice(0,6);
+  .slice(0,3);
  readyCache.set(key,list);
  try{localStorage.setItem('juplay_ready_v44_'+key,JSON.stringify({t:Date.now(),list}))}catch(e){}
  return list}
@@ -1559,7 +1559,7 @@ $('mixBtn').onclick=()=>{primeAudio();playMix()};
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["✨ Tela mais limpa: topo enxuto, sem textos explicativos ocupando a tela inicial — é abrir e tocar.","🏠 Continuam: tela inicial completa (Recentes, Não sai do seu fone, estações, artistas favoritos e mixes) carregando só ao rolar, sem deixar o app mais lento.","🎤 Continuam: letra em tela cheia, barrinhas de tocando agora, busca sugerindo, baixar pra viagem, histórico, timer de dormir com fade e controle na tela bloqueada.","🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."];
+const WHATS_NEW=["🔔 Aviso de atualização aparece logo ao abrir, sem precisar conectar conta.","✨ Tela limpa e rápida: é abrir e tocar."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1579,9 +1579,9 @@ function cleanUpdatedParam(){try{const u=new URL(location.href);
 cleanUpdatedParam();
 async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
  const j=await r.json();if(j.version&&j.version!==VERSION){pendingVersion=j.version;
-  $('updTitle').textContent='Temos uma nova versão ('+j.version+')';
+  $('updTitle').textContent='Temos uma nova versão';
   const ul=$('updNotes');ul.innerHTML='';
-  (Array.isArray(j.notes)?j.notes:[]).slice(0,6).forEach(n=>{
+  (Array.isArray(j.notes)?j.notes:[]).slice(0,3).forEach(n=>{
    const li=document.createElement('li');li.textContent=n;ul.appendChild(li)});
   $('update').classList.remove('hidden')}}catch(e){}}
 async function applyUpdate(){
@@ -1615,6 +1615,7 @@ async function applyUpdate(){
   await Promise.all(keys.filter(k=>k.startsWith('juplay-')).map(k=>caches.delete(k)))}}catch(e){}
  reloadOnce()}
 $('updBtn').onclick=applyUpdate;
+$('updLater').onclick=()=>{$('update').classList.add('hidden')};
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
  try{reg.update()}catch(e){}
  reg.addEventListener('updatefound',()=>{if(navigator.serviceWorker.controller)checkUpdate()});
@@ -2980,7 +2981,7 @@ function radioCard(s){const fav=radioIsFav(s),cur=radioCurrent&&radioKey(radioCu
  +'<div class="small">'+escHtml((s.tags||'').split(',').slice(0,3).join(', '))+'</div></div>'
  +'<button class="rpHeart" data-rfav="'+escHtml(radioKey(s))+'" aria-label="Favoritar">'+(fav?'♥':'♡')+'</button>'
  +'<button class="rpPlay" data-rplay="'+escHtml(radioKey(s))+'" aria-label="Tocar rádio">'+(cur?'⏸':'▶')+'</button></div>'}
-function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;(list||[]).slice(0,6).forEach(s=>radioPreconnect(s.url_resolved||s.url));
+function renderRadioList(title,list,empty,backLabel,backFn){radioShown=list;(list||[]).slice(0,3).forEach(s=>radioPreconnect(s.url_resolved||s.url));
  $('radioMain').innerHTML=(backFn?'<button class="rpBack" id="radioBack">‹ '+escHtml(backLabel||'Voltar')+'</button>':'')
  +'<h3>'+escHtml(title)+'</h3>'+(list.length?list.map(radioCard).join(''):'<p class="small">'+escHtml(empty||'Nenhuma rádio encontrada.')+'</p>');
  if(backFn)$('radioBack').onclick=backFn;
@@ -3158,8 +3159,7 @@ function initPodcastsTab(){if(podcastsInit)return;podcastsInit=true;
  if(Object.keys(podProgress).length)renderPodContinue();
  else podSearch('podcast Brasil')}
 
-initAccess();
-checkUpdate();maybeWhatsNew();
+checkUpdate();initAccess();maybeWhatsNew();
 </script><script>/* Atualizacao APK um toque (Ju Play): so dentro do APK Android */
 (function(){try{if(!window.AndroidBridge||!AndroidBridge.updateApk||!AndroidBridge.apkVersionCode)return;
 var installed=AndroidBridge.apkVersionCode(),shown=false,lastCheck=0;
@@ -3181,7 +3181,7 @@ function check(){var now=Date.now();if(now-lastCheck<60000)return;lastCheck=now;
  later.onclick=function(){bar.remove();};
  bar.appendChild(btn);bar.appendChild(later);document.body.appendChild(bar);
 }).catch(function(){});}
-setTimeout(check,2500);document.addEventListener("visibilitychange",function(){if(!document.hidden)check();});
+check();document.addEventListener("visibilitychange",function(){if(!document.hidden)check();});
 }catch(e){}})();</script><script>
 /* ===== juplay-65: letra tela cheia, barrinhas tocando agora,
    sugestoes enquanto digita e baixar pra viagem.
@@ -3645,7 +3645,7 @@ function musicSections(){
     more.forEach((s,i)=>sec.appendChild(songRow(s,recent,5+i,'Recentes')))}});
  const paradas=cachedSongs(['top brasil','top 50 brasil','paradas brasil','mais tocadas brasil']);
  if(paradas&&paradas.length)add('Paradas','Top Brasil • do seu cache de busca',()=>{return (
-  songRows(paradas.slice(0,6),'Paradas'))});
+  songRows(paradas.slice(0,3),'Paradas'))});
  if(top.length)add('Não sai do seu fone','As que você mais ouve',
   songRows(fresh(top,6),'Não sai do seu fone'));
  add('Estações recomendadas','Rádio do artista • toque e já toca',()=>{return (
@@ -3670,7 +3670,7 @@ function musicSections(){
  if(ouvir.length)add('Ouvir','Continue de onde parou',()=>{return (songRows(ouvir,'Ouvir'))});
  if(homeFilter==='tudo')secs.push(radioSection);
  const mixes=[];
- playlists.filter(p=>(p.songs||[]).length).slice(0,6).forEach(p=>{
+ playlists.filter(p=>(p.songs||[]).length).slice(0,3).forEach(p=>{
   const meta=Object.values(p.meta||{})[0]||{};
   mixes.push(card({name:p.name,sub:p.songs.length+' músicas • sua playlist',
    cover:meta.thumbnail||'',big:true,nowName:p.name,onTap:async()=>{
