@@ -1,1 +1,14 @@
-{"apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "apkVersionCode": 178, "date": "2026-12-18", "notes": ["🔔 Aviso de atualização aparece logo ao abrir, sem precisar conectar conta.", "✨ Tela limpa e rápida: é abrir e tocar."], "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk", "radioWearApkVersionCode": 178, "version": "juplay-68", "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk", "wearApkVersionCode": 178}
+{
+  "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
+  "apkVersionCode": 179,
+  "date": "2026-12-18",
+  "notes": [
+    "🔔 Aviso de atualização aparece logo ao abrir, sem precisar conectar conta.",
+    "✨ Tela limpa e rápida: é abrir e tocar."
+  ],
+  "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
+  "radioWearApkVersionCode": 179,
+  "version": "juplay-68",
+  "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
+  "wearApkVersionCode": 179
+}
