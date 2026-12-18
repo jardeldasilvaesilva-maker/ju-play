@@ -145,6 +145,7 @@ public class ApkUpdater {
                 for (int hop = 0; hop < 6; hop++) {
                     c = (HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    c.setRequestProperty("Accept-Encoding","identity");
                     c.setInstanceFollowRedirects(false);
                     int code = c.getResponseCode();
                     if (code == 200) break;
@@ -170,7 +171,7 @@ public class ApkUpdater {
                         if (cb != null && pct != last) { last = pct; cb.on(pct, "downloading"); }
                     }
                 }
-                if (total > 0 && done != total) {
+                if (total > 0 && done < total) {
                     apk.delete();
                     throw new Exception("download incompleto");
                 }
@@ -200,7 +201,7 @@ public class ApkUpdater {
             } catch (Exception e) {
                 if (cb != null) cb.on(-1, "error");
                 a.runOnUiThread(() -> Toast.makeText(a,
-                        "Atualização não baixou. Tente de novo com internet boa.",
+                        "Atualização não baixou ("+e.getMessage()+"). Tente de novo.",
                         Toast.LENGTH_LONG).show());
             } finally {
                 downloading = false;
