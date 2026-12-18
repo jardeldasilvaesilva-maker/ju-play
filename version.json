@@ -1,9 +1,10 @@
 {
-  "version": "juplay-61",
+  "version": "juplay-63",
   "date": "2026-12-18",
   "notes": [
-    "🍎 iPhone mais rápido para tocar: o som é liberado no primeiro toque e, se um caminho demorar, o app troca sozinho para outro mais leve em vez de ficar parado.",
-    "🎵 Novo botão no player com o nome da playlist: toque nele para voltar e ver a lista de onde a música está tocando, sem parar a música.",
+    "🎵 Não toca mais duas músicas juntas: trocar de música ou playlist substitui a anterior, e o pause para a música certa, com o botão sempre mostrando o que está acontecendo.",
+    "🏠 Tela inicial mais curta e limpa, com sugestões feitas pra você, pelo que você ouve, favorita e baixa — sem monte de pasta estranha.",
+    "🔒 Controle na tela bloqueada não some mais e pausar/desligar para de verdade. iPhone mais rápido e botão da playlist continuam.",
     "🎅🎆 Natal e Ano Novo continuam: arte de Natal até 25/12 e de Ano Novo de 26/12 a 01/01."
   ],
   "apkVersionCode": 173,
