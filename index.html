@@ -582,7 +582,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-75';
+const VERSION='juplay-76';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1228,7 +1228,7 @@ function prewarm(id,priority){if(isLight()||!id||bufferCache.has(id))return;
  if(priority&&buffering&&!bufferPriority&&bufferAbort){try{bufferAbort.abort()}catch(e){}}
  setTimeout(pumpBuffer,priority?0:150)}
 async function pumpBuffer(){if(buffering||!bufferQueue.length)return;
- if(!bufferOk()){setTimeout(pumpBuffer,1500);return}
+ if(!bufferOk()){setTimeout(pumpBuffer,800);return}
  const id=bufferQueue.shift();buffering=id;bufferAbort=new AbortController();
  try{let blob=null;
   for(const h of [1,2,3,0]){try{blob=await downloadChunked(streamUrl(id,h),null,bufferAbort.signal);break}catch(e){if(bufferAbort.signal.aborted)throw e}}
@@ -1236,8 +1236,19 @@ async function pumpBuffer(){if(buffering||!bufferQueue.length)return;
    while(bufferCache.size>5){const k=bufferCache.keys().next().value;if(k===id)break;bufferCache.delete(k)}}}
  catch(e){}
  finally{buffering=null;bufferAbort=null;bufferPriority=false;setTimeout(pumpBuffer,150)}}
-function prewarmNext(){if(!queue.length)return;const n=queue[(idx+1)%queue.length];
- if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),1200);
+/* juplay-76: com Aleatorio, a proxima e sorteada JA ao comecar a atual
+   e e ESSA que pre-carrega (antes pre-carregava a seguinte da lista e
+   o sorteio na hora do clique jogava o adiantado fora: demora pra passar) */
+let nextShuffleIdx=null;
+function pickNextShuffle(){if(queue.length<2){nextShuffleIdx=null;return null}
+ if(nextShuffleIdx==null||nextShuffleIdx===idx||!queue[nextShuffleIdx]){
+  let n;do{n=Math.floor(Math.random()*queue.length)}while(n===idx);nextShuffleIdx=n}
+ return nextShuffleIdx}
+function prewarmNext(){if(!queue.length)return;
+ if(shuffle&&queue.length>1){const si=pickNextShuffle();const sn=si!=null?queue[si]:null;
+  if(sn&&!sn.blob&&sn!==queue[idx])setTimeout(()=>prewarm(sn.id),400);return}
+ const n=queue[(idx+1)%queue.length];
+ if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),400);
  const n2=queue[(idx+2)%queue.length];
  if(n2&&!n2.blob&&n2!==queue[idx]&&n2!==n)setTimeout(()=>prewarm(n2.id),4000)}
 function coverArt(s){const a=[];
@@ -1309,7 +1320,7 @@ function renderContinue(){
 function playCurrent(){const s=queue[idx];if(!s)return;startSeq++;const gen=++playGen;wantPlay=true;audioLoading=true;audio.muted=false;showPlayer();extMode=null;extWantPlay=false;extGen++;extClearTimers();clearTimeout(streamTimer);try{audio.pause()}catch(e){}$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;s._hostTries=0;s._itag=140;learn(s,1);
  /* a musica que vai tocar tem prioridade total de rede: para qualquer
     buffer escondido em andamento (no iPhone ele ja nem comeca) */
- if(buffering&&bufferAbort){try{bufferAbort.abort()}catch(e){}}
+ if(buffering&&buffering!==s.id&&bufferAbort){try{bufferAbort.abort()}catch(e){}}
  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  const buffered=!s.blob&&bufferCache.get(s.id);
  if(buffered){bufferCache.delete(s.id);bufferCache.set(s.id,buffered)} /* LRU: nao descartar a que acabou de tocar */
@@ -1403,7 +1414,7 @@ $('playerHeart').onclick=e=>{e.stopPropagation();if(!needSong())return;toggleFav
 $('play').onclick=()=>{if(extMode){extToggle();return}if(!needSong())return;
  if(wantPlay&&(!audio.paused||audioLoading))pauseNow();else playNow()};
 $('next').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTime=Math.min(audio.duration||0,audio.currentTime+30);toast('+30s')}else toast('Rádio ao vivo: sem próxima');return}if(!needSong())return;
- if(shuffle&&queue.length>1){let n;do{n=Math.floor(Math.random()*queue.length)}while(n===idx);idx=n}
+ if(shuffle&&queue.length>1){const si=pickNextShuffle();idx=(si!=null?si:(idx+1)%queue.length);nextShuffleIdx=null}
  else idx=(idx+1)%queue.length;playCurrent()};
 $('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTime=Math.max(0,audio.currentTime-15);toast('-15s')}else toast('Rádio ao vivo: sem anterior');return}if(!needSong())return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
 let repeatOne=false;
@@ -1455,7 +1466,8 @@ function paintShuffle(){const b=$('shuffleBtn');if(!b)return;b.classList.toggle(
  b.setAttribute('aria-pressed',shuffle?'true':'false');
  b.setAttribute('aria-label',shuffle?'Aleatório ligado':'Aleatório desligado');
  b.textContent=shuffle?'🔀 Aleatório ligado':'🔀 Aleatório'}
-function setShuffle(on){shuffle=on;paintShuffle()}
+function setShuffle(on){shuffle=on;nextShuffleIdx=null;paintShuffle();
+ if(on&&queue[idx]&&!extMode)prewarmNext()}
 function toggleShuffle(){setShuffle(!shuffle);
  toast(shuffle?'Aleatório ligado: próxima música sorteada':'Aleatório desligado')}
 function toggleFav(s){const i=favorites.findIndex(f=>f.id===s.id);
@@ -1585,7 +1597,7 @@ $('mixBtn').onclick=()=>{primeAudio();playMix()};
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["🔔 Aviso de atualização aparece logo ao abrir, sem precisar conectar conta.","✨ Tela limpa e rápida: é abrir e tocar."];
+const WHATS_NEW=["⚡ Passagem de uma música pra outra mais rápida, também no Aleatório.","✨ Tela limpa e rápida: é abrir e tocar."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
