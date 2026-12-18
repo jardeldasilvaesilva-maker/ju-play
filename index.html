@@ -588,7 +588,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-73';
+const VERSION='juplay-74';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -900,7 +900,12 @@ async function fetchReadyItems(pl){
      .filter(v=>v.id&&(!v.duration||v.duration<=1200)).map(normalizeSong);
     if(!all.length)throw new Error('vazio');
     return {items:all.slice(0,100),total:all.length,title:j.name||j.title||pl.title}})()));
-  const out=await Promise.any(tries);
+  let out;
+  try{out=await Promise.any(tries)}catch(e){
+   /* juplay-74: fonte da playlist veio vazia; monta a lista pela busca rapida do nome dela */
+   const items=await apiSearch(pl.title.replace(/playlist/gi,'').trim()||pl.title);
+   if(!items.length)throw e;
+   out={items:items.slice(0,100).map(normalizeSong),total:items.length,title:pl.title}}
   readyItemsCache.set(pl.id,out);
   try{localStorage.setItem('juplay_ready_items_'+pl.id,JSON.stringify({t:Date.now(),...out}))}catch(e){}
   return out})();
