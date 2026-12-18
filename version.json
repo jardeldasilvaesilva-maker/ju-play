@@ -1,10 +1,9 @@
 {
-  "version": "juplay-58",
-  "date": "2026-12-17",
+  "version": "juplay-59",
+  "date": "2026-12-18",
   "notes": [
-    "Rádio mais firme: buffer maior, volta em segundos se o sinal engasgar e tenta outro caminho da mesma rádio.",
-    "Aleatório visível no player e Mix mais no seu gosto, sem faixa estranha.",
-    "Painel só aparece para o Jardel; rádio sem tempo herdado e sem duplicar nos recentes."
+    "O player agora só aparece quando você clica numa música ou playlist para tocar. Ao abrir, a tela fica livre, com mais espaço.",
+    "Depois que a música começa, o player continua visível para pausar e trocar de faixa."
   ],
   "apkVersionCode": 169,
   "wearApkVersionCode": 169,
