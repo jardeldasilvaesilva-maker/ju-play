@@ -544,13 +544,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
 <section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><button class="primary" id="tripBtn">⬇ Baixar pra viagem</button><p class="small" id="tripStatus">Baixa suas favoritas e playlists de uma vez, pra ouvir sem internet. As já baixadas são puladas.</p><div id="library"></div></section>
 <section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
-<div class="yt-card"><h3>Minhas playlists do YouTube</h3>
-<p>Login somente com Google — sem cadastro próprio. Toque no botão, escolha sua conta e suas playlists do YouTube aparecem aqui para ouvir online e baixar as que quiser.</p>
-<p><b>Sem criar conta e sem cadastro próprio:</b> o único login é com a conta Google que você já usa. É o login oficial do Google, <b>somente leitura</b> — o app só vê suas playlists, não muda nada lá, e sua senha nunca é pedida neste app. Ouvir, favoritar e montar suas playlists funciona sem login também.</p>
-<button class="primary" id="googleLogin">Entrar com Google</button>
-<button id="googleLogout" class="hidden">Desconectar</button>
-<p id="ytStatus"></p><button id="panelLink" type="button" class="hidden">Painel do Jardel</button>
-<div id="ytPlaylists"></div></div>
+<button id="panelLink" type="button" class="hidden">Painel do Jardel</button></div>
 
 <input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
 
@@ -588,7 +582,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-74';
+const VERSION='juplay-75';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
