@@ -1,9 +1,9 @@
 {
-  "version": "juplay-59",
+  "version": "juplay-60",
   "date": "2026-12-18",
   "notes": [
-    "O player agora só aparece quando você clica numa música ou playlist para tocar. Ao abrir, a tela fica livre, com mais espaço.",
-    "Depois que a música começa, o player continua visível para pausar e trocar de faixa."
+    "🎅🎆 Natal e Ano Novo no Ju Play: arte de Natal na abertura e na tela inicial até 25/12 e de Ano Novo de 26/12 a 01/01, sem deixar o app mais lento.",
+    "O player só aparece quando você clica numa música ou playlist para tocar. Ao abrir, a tela fica livre, com mais espaço."
   ],
   "apkVersionCode": 170,
   "wearApkVersionCode": 170,
