@@ -588,7 +588,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-72';
+const VERSION='juplay-73';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -850,12 +850,17 @@ async function apiReadyPlaylists(q,signal){
  try{const c=JSON.parse(localStorage.getItem('juplay_ready_v44_'+key)||'null');
   if(c&&Date.now()-c.t<864e5&&c.list){readyCache.set(key,c.list);return c.list}}catch(e){}
  const term=/playlist/i.test(q)?q:q+' playlist';
+ /* juplay-73: playlists prontas tambem perguntam a todos os caminhos ao mesmo tempo */
+ const tries=[(async()=>{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(term)+'&type=playlist',{signal},7000);
+   if(!r.ok)throw new Error('inv');const j=await r.json();
+   if(!j||!j.length)throw new Error('vazio');return j})()];
+ PIPED.forEach(base=>tries.push((async()=>{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(term)+'&filter=playlists',{signal},8000);
+   if(!r.ok)throw new Error('piped');const pj=await r.json();
+   const j=(pj.items||[]).map(i=>({type:'playlist',playlistId:((i.url||'').split('list=')[1]||'').split('&')[0],title:i.name||i.title,author:i.uploaderName||'',videoCount:i.videos||0,playlistThumbnail:i.thumbnail})).filter(i=>i.playlistId);
+   if(!j.length)throw new Error('vazio');return j})()));
  let j=null;
- try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(term)+'&type=playlist',{signal},6000);
-  if(r.ok)j=await r.json()}catch(e){if(e.name==='AbortError')throw e}
- if(!j||!j.length){for(const base of PIPED){try{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(term)+'&filter=playlists',{signal},8000);
-   if(r.ok){const pj=await r.json();j=(pj.items||[]).map(i=>({type:'playlist',playlistId:(i.url||'').split('list=')[1],title:i.name||i.title,author:i.uploaderName||'',videoCount:i.videos||0,playlistThumbnail:i.thumbnail})).filter(i=>i.playlistId);if(j.length)break}}catch(e){if(e.name==='AbortError')throw e}}}
- if(!j)throw new Error('playlists indisponíveis');
+ try{j=await Promise.any(tries)}catch(e){if(signal&&signal.aborted)throw new DOMException('AbortError','AbortError');
+  throw new Error('playlists indisponíveis')}
  const list=(j||[]).filter(i=>i.type==='playlist'&&i.playlistId&&i.title)
   .map(i=>{const first=(i.videos&&i.videos[0])||{};
    const thumb=i.playlistThumbnail||i.thumbnail||first.thumbnail||
@@ -878,13 +883,24 @@ async function fetchReadyItems(pl){
  const cached=cachedReadyItems(pl);if(cached)return cached;
  if(readyItemsLoading.has(pl.id))return readyItemsLoading.get(pl.id);
  const job=(async()=>{
-  const r=await fetchTimeout(INV+'/api/v1/playlists/'+encodeURIComponent(pl.id),{},15000);
-  if(!r.ok)throw new Error('não consegui abrir essa playlist agora');
-  const j=await r.json();
-  const all=(j.videos||[]).filter(v=>v.videoId&&(!v.lengthSeconds||v.lengthSeconds<=1200))
-   .map(v=>normalizeSong({id:v.videoId,title:v.title||v.name||'',artist:v.author||v.authorName||v.channelTitle||'',
-    duration:v.lengthSeconds,thumbnail:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg'}));
-  const out={items:all.slice(0,100),total:all.length,title:j.title||pl.title};
+  /* juplay-73: abrir playlist pronta por todos os caminhos ao mesmo tempo, usa quem responder primeiro */
+  const tries=[(async()=>{const r=await fetchTimeout(INV+'/api/v1/playlists/'+encodeURIComponent(pl.id),{},9000);
+    if(!r.ok)throw new Error('inv');const j=await r.json();
+    const all=(j.videos||[]).filter(v=>v.videoId&&(!v.lengthSeconds||v.lengthSeconds<=1200))
+     .map(v=>normalizeSong({id:v.videoId,title:v.title||v.name||'',artist:v.author||v.authorName||v.channelTitle||'',
+      duration:v.lengthSeconds,thumbnail:'https://i.ytimg.com/vi/'+v.videoId+'/mqdefault.jpg'}));
+    if(!all.length)throw new Error('vazio');
+    return {items:all.slice(0,100),total:all.length,title:j.title||pl.title}})()];
+  PIPED.forEach(base=>tries.push((async()=>{const r=await fetchTimeout(base+'/playlists/'+encodeURIComponent(pl.id),{},9000);
+    if(!r.ok)throw new Error('piped');const j=await r.json();
+    const streams=j.relatedStreams||j.items||j.videos||[];
+    const all=streams.map(v=>{const id=v.videoId||((v.url||'').split('v=')[1]||'').split('&')[0];
+      return {id,title:v.title||v.name||'',artist:v.uploaderName||v.author||v.authorName||'',
+       duration:v.duration||v.lengthSeconds,thumbnail:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'}})
+     .filter(v=>v.id&&(!v.duration||v.duration<=1200)).map(normalizeSong);
+    if(!all.length)throw new Error('vazio');
+    return {items:all.slice(0,100),total:all.length,title:j.name||j.title||pl.title}})()));
+  const out=await Promise.any(tries);
   readyItemsCache.set(pl.id,out);
   try{localStorage.setItem('juplay_ready_items_'+pl.id,JSON.stringify({t:Date.now(),...out}))}catch(e){}
   return out})();
