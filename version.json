@@ -1,1 +1,16 @@
-{"apkUrl":"https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk","apkVersionCode":177,"date":"2026-12-18","notes":["✨ Tela mais limpa: topo enxuto, sem textos explicativos ocupando a tela inicial — é abrir e tocar.","🏠 Continuam: tela inicial completa (Recentes, Não sai do seu fone, estações, artistas favoritos e mixes) carregando só ao rolar, sem deixar o app mais lento.","🎤 Continuam: letra em tela cheia, barrinhas de tocando agora, busca sugerindo, baixar pra viagem, histórico, timer de dormir com fade e controle na tela bloqueada.","🎅🎆 Natal até 25/12 e Ano Novo de 26/12 a 01/01."],"radioWearApkUrl":"https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk","radioWearApkVersionCode":177,"version":"juplay-67","wearApkUrl":"https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk","wearApkVersionCode":177}
+{
+  "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
+  "apkVersionCode": 178,
+  "date": "2026-12-18",
+  "notes": [
+    "✨ Tela mais limpa: topo enxuto, sem textos explicativos ocupando a tela inicial — é abrir e tocar.",
+    "🏠 Continuam: tela inicial completa (Recentes, Não sai do seu fone, estações, artistas favoritos e mixes) carregando só ao rolar, sem deixar o app mais lento.",
+    "🎤 Continuam: letra em tela cheia, barrinhas de tocando agora, busca sugerindo, baixar pra viagem, histórico, timer de dormir com fade e controle na tela bloqueada.",
+    "🎅🎆 Natal até 25/12 e Ano Novo de 26/12 a 01/01."
+  ],
+  "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
+  "radioWearApkVersionCode": 178,
+  "version": "juplay-67",
+  "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
+  "wearApkVersionCode": 178
+}
