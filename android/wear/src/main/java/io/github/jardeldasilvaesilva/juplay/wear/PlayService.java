@@ -409,7 +409,10 @@ public class PlayService extends Service {
                         if (mine.isPlaying()) setStatus("Tocando");
                         refresh();
                     } else if (state == Player.STATE_ENDED) {
-                        nextInternal(true);
+                        if (s.id != null && s.id.startsWith("radio:")) {
+                            if (wantPlay) { setStatus("Rádio reconectando…");
+                                handler.postDelayed(() -> { if (wantPlay) startPlayback(); }, 1200); }
+                        } else nextInternal(true);
                     }
                 }
                 @Override public void onIsPlayingChanged(boolean playing) {
@@ -434,6 +437,11 @@ public class PlayService extends Service {
                         hostIdx = 0;
                         setStatus("Baixada com erro (" + motivo + "). Tocando online…");
                         startPlayback();
+                    } else if (s.id != null && s.id.startsWith("radio:")) {
+                        // Radio ao vivo: reconecta sozinha, sem desistir,
+                        // ate a pessoa pausar.
+                        if (wantPlay) { setStatus("Rádio reconectando…");
+                            handler.postDelayed(() -> { if (wantPlay) startPlayback(); }, 2500); }
                     } else if (s.isPodcast()) {
                         wantPlay = false;
                         setStatus("Não tocou: " + motivo + ". Toque ▶ de novo");
@@ -461,6 +469,8 @@ public class PlayService extends Service {
                     hostIdx = 0;
                     setStatus("Baixada nao abriu. Tocando online…");
                     startPlayback();
+                } else if (s.id != null && s.id.startsWith("radio:")) {
+                    setStatus("Rádio reconectando…"); startPlayback();
                 } else if (!s.isPodcast()) {
                     setStatus("Demorando… tentando outro caminho");
                     tryNextHost();

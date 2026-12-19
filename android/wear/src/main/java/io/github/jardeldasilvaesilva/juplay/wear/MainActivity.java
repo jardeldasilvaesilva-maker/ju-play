@@ -156,7 +156,7 @@ root.setBackgroundColor(Color.BLACK);
         TextView logo=new TextView(this);
         logo.setText("JU"); logo.setTextSize(26); logo.setTextColor(Color.WHITE);
         logo.setTypeface(Typeface.DEFAULT_BOLD); logo.setGravity(Gravity.CENTER);
-        GradientDrawable g=grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999);
+        GradientDrawable g=grad(new int[]{Color.parseColor("#ff7a00"),Color.parseColor("#ff9a1e"),Color.parseColor("#ffb300")},999);
         g.setShape(GradientDrawable.OVAL); logo.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(72),dp(72));
         lp.setMargins(0,dp(4),0,dp(6)); logo.setLayoutParams(lp); root.addView(logo);
@@ -167,7 +167,7 @@ root.setBackgroundColor(Color.BLACK);
         Button b = new Button(this);
         b.setText(s); b.setTextSize(16); b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT_BOLD); b.setAllCaps(false);
-        b.setBackground(grad(new int[]{Color.parseColor("#7b2ff7"),Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999));
+        b.setBackground(grad(new int[]{Color.parseColor("#ff7a00"),Color.parseColor("#ff9a1e"),Color.parseColor("#ffb300")},999));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         lp.setMargins(0, dp(6), 0, dp(6));
@@ -515,6 +515,8 @@ root.setBackgroundColor(Color.BLACK);
         menuRow("⬇", "Baixadas", "Toca sem internet", v -> showSaved(false));
         menuRow("🎤", "Buscar por voz", "Fale o artista ou a música", v -> voiceSearch());
         menuRow("🎙️", "Podcasts", "Buscar e ouvir episódios", v -> showPodcasts());
+        menuRow("📻", "Rádios ao vivo", "FC FM 96,5 e mais", v -> showRadios());
+        muted("Criado por Jardel da Silva e Silva", 11);
     }
 
     void fetchArtistArt(String artist,boolean refreshHome){ fetchArtistArt(artist,(ImageView)null); }
@@ -1116,7 +1118,7 @@ root.setBackgroundColor(Color.BLACK);
         b.setTextSize(primary?22:17); b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT_BOLD); b.setAllCaps(false);
         GradientDrawable g=primary
-            ? grad(new int[]{Color.parseColor("#ff5e8a"),Color.parseColor("#ff9a3d")},999)
+            ? grad(new int[]{Color.parseColor("#ff7a00"),Color.parseColor("#ffb300")},999)
             : cardBg();
         g.setShape(GradientDrawable.OVAL); b.setBackground(g);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
@@ -1125,7 +1127,7 @@ root.setBackgroundColor(Color.BLACK);
     }
     Button iconBtn(String text,int sizeDp,int sp,boolean active,View.OnClickListener l){
         Button b=new Button(this); b.setText(text); b.setTextSize(sp);
-        b.setTextColor(active?Color.parseColor("#ff5e8a"):Color.WHITE);
+        b.setTextColor(active?Color.parseColor("#ff9a1e"):Color.WHITE);
         b.setAllCaps(false); b.setBackgroundColor(Color.TRANSPARENT);
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(sizeDp),dp(sizeDp));
         lp.setMargins(dp(2),dp(2),dp(2),dp(2)); b.setLayoutParams(lp);
@@ -1263,11 +1265,103 @@ root.setBackgroundColor(Color.BLACK);
     }
     void showDevice(){
         screen(); backTop(this::showPlayer);
-        label("⌚ Este relógio",18,true);
-        muted("Tocando neste aparelho",12);
+        label("🎧 Onde ouvir",18,true);
+        boolean fone=false; String foneNome="";
+        try{
+            android.media.AudioDeviceInfo[] devs=audio.getDevices(
+                android.media.AudioManager.GET_DEVICES_OUTPUTS);
+            for(android.media.AudioDeviceInfo d: devs){
+                int t=d.getType();
+                if(t==android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        ||t==android.media.AudioDeviceInfo.TYPE_BLE_HEADSET
+                        ||t==android.media.AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                        ||t==android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET){
+                    fone=true;
+                    CharSequence n=d.getProductName();
+                    if(n!=null&&n.length()>0) foneNome=n.toString();
+                }
+            }
+        }catch(Exception ignored){}
+        label(fone?("🎧 Fone conectado"+(foneNome.isEmpty()?"":" • "+foneNome))
+                  :"⌚ Alto-falante do relógio",15,true);
+        muted(fone?"O som está saindo no fone.":"Sem fone: o som sai no relógio.",12);
+        btnDark("🔵 Bluetooth (conectar fone)",v -> {
+            try{ startActivity(new android.content.Intent(
+                android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); }
+            catch(Exception e){ toast("Abra Ajustes > Bluetooth no relógio"); }
+        });
         label("Volume",15,true);
         addVolumeRow();
         muted("O volume vale pro alto-falante e pro fone conectado.",12);
+    }
+    // Escolher destino ao guardar a musica (favoritas ou minha playlist)
+    void showDestino(Song s){
+        screen(); backTop(this::showPlayerMenu);
+        label("➕ Adicionar onde?",18,true);
+        muted(s.title,12);
+        menuRow("❤️","Favoritas","Músicas do coração",v -> {
+            if(!isSaved("favs",s)) saveSong("favs",s);
+            toast("Nas favoritas ❤️"); showPlayer(); });
+        menuRow("📃","Minha playlist","Sua lista no relógio",v -> {
+            addToMyPlaylist(s); showPlayer(); });
+    }
+    // ---------- RADIOS no relogio (FC FM + busca, reconecta sozinha) ----------
+    Song radioSong(String name,String url,String sub){
+        return new Song("radio:"+url.hashCode(),name,sub,url,"","");
+    }
+    void playRadio(Song r){
+        queue=new ArrayList<>(); queue.add(r); idx=0; playCurrent();
+    }
+    void showRadios(){
+        screen(); backTop(this::showHome);
+        label("📻 Rádios ao vivo",20,true);
+        menuRow("📻","Rádio FC FM 96,5","Codó/MA • ao vivo",v -> playRadio(
+            radioSong("Rádio FC FM 96,5","https://9956.brasilstream.com.br/stream","Codó/MA • AO VIVO")));
+        label("Buscar rádio",15,true);
+        final EditText e=new EditText(this);
+        e.setHint("Nome ou cidade"); e.setTextSize(16); e.setTextColor(Color.WHITE);
+        e.setHintTextColor(Color.parseColor("#a7a7a7"));
+        e.setBackground(cardBg()); e.setPadding(dp(16),dp(10),dp(16),dp(10));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,dp(56));
+        lp.setMargins(0,dp(6),0,dp(6)); e.setLayoutParams(lp); root.addView(e);
+        btn("Buscar rádio",v -> { String q=e.getText().toString().trim();
+            if(!q.isEmpty()) searchRadios(q); });
+        String[] sug={"Codó","Maranhão","forró","sertanejo","gospel","pagode"};
+        for(String q: sug){ final String qq=q;
+            btnDark(q,v -> searchRadios(qq)); }
+    }
+    void searchRadios(String q){
+        screen(); backTop(this::showRadios);
+        label("Buscando rádios…",18,true); muted(q,13);
+        new Thread(() -> {
+            List<Song> out=new ArrayList<>();
+            try{
+                String url="https://de1.api.radio-browser.info/json/stations/search?name="
+                    +URLEncoder.encode(q,"UTF-8")
+                    +"&country=Brazil&hidebroken=true&order=clickcount&reverse=true&limit=20";
+                JSONArray arr=new JSONArray(httpGet(url));
+                for(int i=0;i<arr.length();i++){
+                    JSONObject o=arr.getJSONObject(i);
+                    String stream=o.optString("url_resolved",o.optString("url",""));
+                    if(stream.isEmpty()||!stream.startsWith("http")) continue;
+                    String sub=o.optString("state","");
+                    String tags=o.optString("tags","");
+                    if(!tags.isEmpty()) sub=(sub.isEmpty()?"":sub+" • ")+tags.split(",")[0];
+                    out.add(radioSong(o.optString("name","Rádio"),stream,
+                        (sub.isEmpty()?"AO VIVO":sub+" • AO VIVO")));
+                }
+            }catch(Exception ignored){}
+            runOnUiThread(() -> {
+                screen(); backTop(this::showRadios);
+                label("📻 Rádios",20,true); muted(q,13);
+                if(out.isEmpty()) label("Nenhuma rádio encontrada",15,false);
+                for(Song r: out){
+                    final Song rr=r;
+                    menuRow("📻",rr.title,rr.artist,v -> playRadio(rr));
+                }
+            });
+        }).start();
     }
     void showQueue(){
         syncFromService();
@@ -1326,7 +1420,7 @@ root.setBackgroundColor(Color.BLACK);
         muted(s.title,12);
         menuRow("❤️",isSaved(s.isPodcast()?"podFavs":"favs",s)?"Remover das favoritas":"Adicionar às favoritas",
             "Coração",v -> { toggleFavorite(s); showPlayer(); });
-        menuRow("➕","Adicionar à playlist","Minha playlist",v -> { addToMyPlaylist(s); showPlayer(); });
+        menuRow("➕","Adicionar à playlist","Escolher destino",v -> showDestino(s));
         if(!s.isPodcast())
             menuRow("⬇",songFile(s).exists()?"Já baixada ✓":"Baixar","Ouvir offline",v -> download(s));
         menuRow("☰","Fila","Ver o que vem depois",v -> showQueue());
