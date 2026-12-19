@@ -555,7 +555,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
  <div class="card hero">
  <div class="homeTop"><button id="homeAvatar" type="button" aria-label="Minha conta e playlists">J</button>
  <div class="homeFilter" role="tablist" aria-label="Filtrar tela inicial">
- <button type="button" data-home-filter="tudo" class="on">Tudo</button><button type="button" data-home-filter="musicas">Músicas</button><button type="button" data-home-filter="radios">Rádios</button><button type="button" data-home-filter="podcasts">Podcasts</button>
+ <button type="button" data-home-filter="tudo" class="on">Tudo</button><button type="button" data-home-filter="musicas">Músicas</button><button type="button" data-home-filter="radios">Rádios</button>
  </div></div>
  <img id="natalBanner" alt="" decoding="async" loading="lazy"><script>(function(){try{var f=document.body.dataset.festa,b=document.getElementById('natalBanner');if(f&&b){b.onerror=function(){b.style.display='none'};b.alt=f==='natal'?'Ju Play by Jardel — Feliz Natal!':'Ju Play by Jardel — Feliz Ano Novo!';b.src='assets/'+f+'-banner.webp'}}catch(e){}})();</script>
  <div class="searchRow"><input id="q" type="search" placeholder="Música ou artista" autocomplete="off" autocapitalize="words" enterkeyhint="search" aria-label="Música ou artista">
@@ -581,14 +581,10 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <section id="tab-radios" class="hidden"><div class="hero"><h2>Rádios <span>ao vivo</span></h2><p class="small">Mais ouvidas, gêneros, estados e cidades. Toque e já toca.</p></div>
 <div class="searchRow"><input id="radioQ" type="search" placeholder="Rádio ou cidade" autocomplete="off" enterkeyhint="search"><button class="primary" id="radioGo">Buscar</button><button id="radioVoice" aria-label="Buscar por voz">🎤</button></div>
 <div class="rpChips" id="radioChips"></div><div id="radioMain"><p class="small">Carregando rádios…</p></div></section>
-<section id="tab-podcasts" class="hidden"><div class="hero"><h2>Pod<span>casts</span></h2><p class="small">Busque um podcast, toque no episódio e ouça. Continua de onde parou.</p></div>
-<div class="searchRow"><input id="podQ" type="search" placeholder="Nome do podcast" autocomplete="off" enterkeyhint="search"><button class="primary" id="podGo">Buscar</button></div>
-<div class="rpChips"><button id="podSpeed">Velocidade: 1x</button><button id="podFavsBtn">♥ Favoritos</button><button id="podContBtn">Continuar ouvindo</button><button id="bookBtn">📚 Audiolivros</button></div>
-<div id="podMain"><p class="small">Carregando podcasts…</p></div></section>
 </main>
 <nav>
 <button data-tab="inicio" class="on"><i>⌂</i>Início</button><button data-tab="generos"><i>✦</i>Gêneros</button>
-<button data-tab="biblioteca"><i>▥</i>Biblioteca</button><button data-tab="radios"><i>📻</i>Rádios</button><button data-tab="podcasts"><i>🎙</i>Podcasts</button><button data-tab="playlists"><i>☰</i>Playlists</button>
+<button data-tab="biblioteca"><i>▥</i>Biblioteca</button><button data-tab="radios"><i>📻</i>Rádios</button><button data-tab="playlists"><i>☰</i>Playlists</button>
 </nav>
 <div id="player"><div class="grab" id="grab"></div>
  <div class="top"><img id="cover" src="assets/icon-192.png" alt="">
@@ -785,10 +781,9 @@ let hiddenSongs=new Set(JSON.parse(localStorage.getItem('juplay_hidden')||'[]'))
 const saveHidden=()=>localStorage.setItem('juplay_hidden',JSON.stringify([...hiddenSongs]));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
- ['inicio','generos','biblioteca','radios','podcasts','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+ ['inicio','generos','biblioteca','radios','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
  if(b.dataset.tab==='biblioteca')renderLibrary();
  if(b.dataset.tab==='radios')initRadiosTab();
- if(b.dataset.tab==='podcasts')initPodcastsTab();
  if(b.dataset.tab==='playlists'){renderPlaylists();renderCachedYtPlaylists();ytConnectedUI();maybeSilentRenew('tab')}});
 const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
 const ARTIST_PHOTOS={
@@ -1627,7 +1622,7 @@ $('mixBtn').onclick=()=>{primeAudio();playMix()};
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["📻 Rádios e Podcasts voltaram: abrem na hora, sem ficar no Carregando.","⚡ Busca, tocar e pular de música rápidos."];
+const WHATS_NEW=["🎵 Música e Rádios em foco: app mais leve e rápido.","🔧 Correção da falha em segundo plano no celular."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1756,11 +1751,6 @@ function renderQuick(){
   if(homeFilter==='radios'&&!radios.length)add('Rádios ao vivo','',false,()=>goTab('radios'),'📻');
   if(homeFilter==='tudo'&&!radios.length)add('📻 Rádios ao vivo','',false,()=>goTab('radios'),'📻');
  }
- if(homeFilter==='tudo'||homeFilter==='podcasts'){
-  const pods=homePods();
-  pods.slice(0,homeFilter==='podcasts'?6:1).forEach(p=>add(p.name,p.cover||'',false,()=>{goTab('podcasts');openPodcast(p)},'🎙'));
-  if(!pods.length)add('🎙 Podcasts','',false,()=>goTab('podcasts'),'🎙');
- }
  if(homeFilter==='musicas'&&n<4){
   SG_DEFAULT.slice(0,4-n).forEach(a=>add(a,ARTIST_PHOTOS[a]||imgCache[a]||'',true,searchArtist(a)))}
  if(homeFilter==='tudo'&&n<6){
@@ -1787,12 +1777,6 @@ function renderPicked(){
    onPlay=()=>{primeAudio();toggleRadio(r)};onAdd=()=>goTab('radios')}
   else{title='Rádios ao vivo';desc='Perto de você, por estado e cidade. Toque e já toca.';
    onPlay=()=>goTab('radios');onAdd=()=>goTab('radios')}
- }else if(homeFilter==='podcasts'){
-  const p=homePods()[0];kind='Podcast';
-  if(p){title=p.name;desc=[p.author,p.genre].filter(Boolean).join(' • ')||'Seu podcast favorito';cover=p.cover||'';
-   onPlay=()=>{goTab('podcasts');openPodcast(p)};onAdd=()=>goTab('podcasts')}
-  else{title='Podcasts pra você';desc='Busque um podcast, toque no episódio e ouça. Continua de onde parou.';
-   onPlay=()=>goTab('podcasts');onAdd=()=>goTab('podcasts')}
  }else{
   const fav=favorites[favorites.length-1];
   cover=(fav&&fav.thumbnail)||(topArtists[0]&&(ARTIST_PHOTOS[topArtists[0]]||imgCache[topArtists[0]]))||'';
@@ -1830,21 +1814,13 @@ function renderSuggest(){
  const box=$('suggest');if(!box)return;box.innerHTML='';
  renderHomeTop();renderQuick();renderPicked();
  const dt=$('dayTitle');if(dt)dt.textContent=dayTitle();
- if(homeFilter==='radios'||homeFilter==='podcasts'){
+ if(homeFilter==='radios'){
   const sub0=$('suggestSub');const frag0=document.createDocumentFragment();
-  if(homeFilter==='radios'){
-   if(sub0)sub0.textContent='Suas rádios • toque e já toca';
-   const radios=homeRadios();
-   if(radios.length)radios.slice(0,8).forEach(r=>frag0.appendChild(
-    sgCard(r.name,'📻 Ao vivo'+(r.state?' • '+r.state:''),r.favicon||'',null,()=>{primeAudio();toggleRadio(r)})));
-   else frag0.appendChild(sgCard('Rádios ao vivo','Perto de você, estados e cidades','',null,()=>goTab('radios')));
-  }else{
-   if(sub0)sub0.textContent='Seus podcasts • toque e ouça';
-   const pods=homePods();
-   if(pods.length)pods.slice(0,8).forEach(p=>frag0.appendChild(
-    sgCard(p.name,[p.author,p.genre].filter(Boolean).join(' • ')||'Podcast',p.cover||'',null,()=>{goTab('podcasts');openPodcast(p)})));
-   else frag0.appendChild(sgCard('Podcasts','Busque e ouça episódios','',null,()=>goTab('podcasts')));
-  }
+  if(sub0)sub0.textContent='Suas rádios • toque e já toca';
+  const radios=homeRadios();
+  if(radios.length)radios.slice(0,8).forEach(r=>frag0.appendChild(
+   sgCard(r.name,'📻 Ao vivo'+(r.state?' • '+r.state:''),r.favicon||'',null,()=>{primeAudio();toggleRadio(r)})));
+  else frag0.appendChild(sgCard('Rádios ao vivo','Perto de você, estados e cidades','',null,()=>goTab('radios')));
   box.appendChild(frag0);return}
 
  const frag=document.createDocumentFragment();let cards=0;
@@ -3351,7 +3327,7 @@ function lyrHead(s){
  coverColor(cov,col=>{$('lyrSheet').style.setProperty('--lyrBg',col)})}
 async function openLyrics65(s){
  if(!s){toast('Toque numa música primeiro.');return}
- if(extMode){toast(extMode.kind==='radio'?'Rádio ao vivo não tem letra.':'Podcast não tem letra.');return}
+ if(extMode){toast('Rádio ao vivo não tem letra.');return}
  const sheetEl=$('lyrSheet');lyricsOpen=true;lyrForId=s.id||s.title;lyrCur=-2;
  lyrHead(s);sheetEl.classList.add('open');sheetEl.setAttribute('aria-hidden','false');
  $('lyrBody').innerHTML='<div class="lyrMsg">Buscando letra…</div>';
@@ -3834,28 +3810,11 @@ function radioSections(){
    card({name:'Por estado e cidade',sub:'Todo o Brasil',cover:'',
     onTap:()=>goTab('radios')})])));
  return secs}
-function podSections(){
- const pods=homePods();const secs=[];
- if(pods.length){
-  secs.push(()=>section('Recentes','Seus podcasts',
-   cardsRow(pods.slice(0,8).map(p=>card({name:p.name,
-    sub:[p.author,p.genre].filter(Boolean).join(' • ')||'Podcast',
-    cover:p.cover||'',nowName:p.name,
-    onTap:()=>{goTab('podcasts');openPodcast(p)}})))));
-  secs.push(()=>section('Recomendado para hoje','Dos seus favoritos',
-   cardsRow(rotate(pods,8).map(p=>card({name:p.name,sub:'Podcast',
-    cover:p.cover||'',nowName:p.name,
-    onTap:()=>{goTab('podcasts');openPodcast(p)}})))));
- }else secs.push(()=>section('Podcasts','Busque e ouça episódios',
-  cardsRow([card({name:'Podcasts',sub:'Toque e busque o seu',cover:'',
-   onTap:()=>goTab('podcasts')})])));
- return secs}
 function renderHomeSections(){
  if(builtFilter===homeFilter&&box.childNodes.length)return;
  builtFilter=homeFilter;box.innerHTML='';
  if(observer){observer.disconnect();observer=null}
- let builders=homeFilter==='radios'?radioSections()
-  :homeFilter==='podcasts'?podSections():musicSections();
+ let builders=homeFilter==='radios'?radioSections():musicSections();
  const cap=WEAK_MODE?8:(isLight()?12:20);
  builders=builders.slice(0,cap);
  const frag=document.createDocumentFragment();

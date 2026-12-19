@@ -1,16 +1,15 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 194,
+  "apkVersionCode": 195,
   "date": "2026-12-19",
   "notes": [
-    "📻 Rádios e Podcasts voltaram: abrem na hora, sem ficar no Carregando.",
-    "📚 Audiolivros grátis por capítulos, continua de onde parou.",
-    "🎨 Visual escuro com laranja neon nos destaques.",
-    "⌚ Relógio: rádios ao vivo com a FC FM 96,5 e onde ouvir."
+    "🎵 Música e Rádios em foco: Podcasts saiu, app mais leve.",
+    "🔧 Correção da falha contínua em segundo plano no celular.",
+    "📻 Rádios ao vivo abrindo na hora, FC FM 96,5 incluída."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 194,
-  "version": "juplay-79",
+  "radioWearApkVersionCode": 195,
+  "version": "juplay-80",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 194
+  "wearApkVersionCode": 195
 }
