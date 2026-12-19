@@ -1,1 +1,17 @@
-{"apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "apkVersionCode": 188, "date": "2026-12-19", "notes": ["📚 Audiolivros grátis: clássicos pra ouvir por capítulos, continua de onde parou.", "🎨 Visual novo: fundo escuro que descansa a vista, laranja neon só nos destaques.", "📻 Rádio do artista, modo carro, modo festa, karaokê e sua retrospectiva.", "⌚ Relógio: rádios ao vivo com a FC FM 96,5, onde ouvir (fone ou relógio) e escolher destino da playlist.", "⚡ Correção do segundo plano e passagem de música mais leve."], "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk", "radioWearApkVersionCode": 188, "version": "juplay-77", "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk", "wearApkVersionCode": 188}
+{
+  "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
+  "apkVersionCode": 191,
+  "date": "2026-12-19",
+  "notes": [
+    "📚 Audiolivros grátis: clássicos pra ouvir por capítulos, continua de onde parou.",
+    "🎨 Visual novo: fundo escuro que descansa a vista, laranja neon só nos destaques.",
+    "📻 Rádio do artista, modo carro, modo festa, karaokê e sua retrospectiva.",
+    "⌚ Relógio: rádios ao vivo com a FC FM 96,5, onde ouvir (fone ou relógio) e escolher destino da playlist.",
+    "⚡ Correção do segundo plano e passagem de música mais leve."
+  ],
+  "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
+  "radioWearApkVersionCode": 191,
+  "version": "juplay-77",
+  "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
+  "wearApkVersionCode": 191
+}
