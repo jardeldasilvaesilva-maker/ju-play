@@ -2989,6 +2989,11 @@ const rpLoad=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){
 const rpSave=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const rpNorm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
 const rpIni=n=>escHtml(String(n||'JU').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
+/* juplay-78: nenhuma lista externa pode travar a tela: espera com limite */
+const fetchTO=(u,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||6000);
+ return fetch(u,{signal:c.signal}).finally(()=>clearTimeout(t))};
+const rpRetry=(el,msg,fn)=>{$(el).innerHTML='<p class="small">'+escHtml(msg)+'</p><button class="primary" id="rpRetryBtn">Tentar de novo</button>';
+ $('rpRetryBtn').onclick=fn};
 
 /* --- Rádios (base Ju Rádios juradios-2) --- */
 let radiosInit=false,radioShown=[],radioCurrent=null;
@@ -3023,7 +3028,8 @@ function radioPreconnect(u){try{const o=new URL(u).origin;if(radioWarm.has(o))re
  const l=document.createElement('link');l.rel='preconnect';l.href=o;l.crossOrigin='anonymous';document.head.appendChild(l)}catch(e){}}
 async function fetchStations(path,max){ /* juplay-58 velocidade: cache abre na hora, rede atualiza atras */
  const ck='juplay_st_'+path;let cached=null;try{cached=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
- const net=(async()=>{const r=await fetch(RADIO_API+path);if(!r.ok)throw 0;
+ const net=(async()=>{const mirrors=['de1','de2'];let r=null;
+  try{r=await Promise.any(mirrors.map(h=>fetchTO('https://'+h+'.api.radio-browser.info/json'+path,6000).then(x=>{if(!x.ok)throw 0;return x})))}catch(e){throw 0}
   const list=await r.json();const score=s=>{const u=(s.url_resolved||'').toLowerCase(),c=(s.codec||'').toLowerCase();
    return (u.startsWith('https://')?4:0)+(c==='mp3'?3:c==='aac'?2:0)-(c.includes('aac+')?2:0)};
   const out=radioDedupe(list.filter(s=>s.url_resolved&&!/\.m3u8(\?|$)/i.test(s.url_resolved)).sort((a,b)=>score(b)-score(a))).slice(0,max||40);
@@ -3082,7 +3088,7 @@ function renderRadioStates(){$('radioMain').innerHTML='<h3>Estados</h3><p class=
 async function openRadioState(uf,name){$('radioMain').innerHTML='<p class="small">Buscando rádios de '+escHtml(name)+'…</p>';
  try{let list=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(name)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);if(uf==='MA')list=withRadioFcFm(list);
   renderRadioCities(uf,name,list)}
- catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
+ catch(e){rpRetry('radioMain','As rádios de '+name+' não responderam agora.',()=>openRadioState(uf,name))}}
 function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
  $('radioMain').innerHTML='<button class="rpBack" id="radioBack">‹ Estados</button><h3>'+escHtml(name)+' ('+uf+')</h3>'
  +'<div class="searchRow"><input id="cityQ" type="search" placeholder="Buscar cidade em '+escHtml(name)+'" enterkeyhint="search"><button class="primary" id="cityGo">Buscar</button></div>'
@@ -3101,6 +3107,7 @@ function renderRadioCities(uf,name,list){const cities=deriveCities(list,name);
 async function radioTab(tab){
  try{
   if(tab==='top'){const mine=radioDedupe([...radioFavs,...radioRecents]);let near=[],title;
+   renderRadioList(mine.length?'♥ Suas favoritas e recentes':'🇧🇷 Mais ouvidas do Brasil',radioDedupe([...mine,...RADIO_FALLBACK]).slice(0,60));
    const [nearList,top]=await Promise.all([
     (async()=>{if(!radioPlace||!radioPlace.state)return[];
      try{let st=await fetchStations('/stations/search?countrycode=BR&state='+encodeURIComponent(radioPlace.state)+'&limit=300&order=clickcount&reverse=true&hidebroken=true',300);
@@ -3117,7 +3124,7 @@ async function radioTab(tab){
    +RADIO_GENRES.map(g=>'<button data-rgenre="'+g[1]+'" data-rlabel="'+g[0]+'">'+g[0]+'</button>').join('')+'</div>';
    document.querySelectorAll('[data-rgenre]').forEach(b=>b.onclick=async()=>{$('radioMain').innerHTML='<p class="small">Carregando…</p>';
     try{renderRadioList(b.dataset.rlabel,await fetchStations('/stations/bytag/'+encodeURIComponent(b.dataset.genre)+'?limit=40&order=clickcount&reverse=true&hidebroken=true'))}
-    catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora.</p>'}})}
+    catch(e){rpRetry('radioMain','Este gênero não respondeu agora.',()=>radioTab('genres'))}})}
   else if(tab==='states')renderRadioStates();
   else if(tab==='fav')renderRadioList('Favoritas',radioFavs,'Nenhuma favorita ainda. Toque no ♡ de uma rádio.');
   else if(tab==='recent')renderRadioList('Recentes',radioRecents,'Nada tocado ainda.');
@@ -3129,7 +3136,7 @@ async function radioSearch(){const q=$('radioQ').value.trim();if(!q)return;
   if(list.length<5){const by=await fetchStations('/stations/search?state='+encodeURIComponent(q)+'&country=Brazil&limit=40&order=clickcount&reverse=true&hidebroken=true').catch(()=>[]);
    const seen=new Set(list.map(radioKey));by.forEach(s=>{if(!seen.has(radioKey(s)))list.push(s)})}
   if(/fc|codo|codó/i.test(q))list=withRadioFcFm(list);renderRadioList('Resultados para “'+q+'”',radioDedupe(list).slice(0,40))}
- catch(e){$('radioMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
+ catch(e){rpRetry('radioMain','A busca de rádios não respondeu agora.',radioSearch)}}
 function initRadiosTab(){if(radiosInit)return;radiosInit=true;
  const chips=[['top','📍 Perto de você'],['genres','Gêneros'],['states','📍 Estados'],['fav','♥ Favoritas'],['recent','Recentes']];
  $('radioChips').innerHTML=chips.map((c,i)=>'<button data-rtab="'+c[0]+'" class="'+(i===0?'on':'')+'">'+c[1]+'</button>').join('');
@@ -3149,11 +3156,18 @@ let podcastsInit=false,podShown=[],podEps=[],podCurrent=null,podRate=1;
 let podFavs=rpLoad('juplay_pod_favs',[]);
 let podProgress=rpLoad('juplay_pod_progress',{});
 const podIsFav=p=>podFavs.some(f=>f.feedUrl===p.feedUrl);
-async function podSearch(q){$('podMain').innerHTML='<p class="small">Buscando…</p>';
- try{const r=await fetch('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=podcast&entity=podcast&limit=30&country=BR');
-  const j=await r.json();const list=(j.results||[]).filter(x=>x.feedUrl).map(x=>({name:x.collectionName,author:x.artistName,cover:x.artworkUrl600||x.artworkUrl100,feedUrl:x.feedUrl,genre:x.primaryGenreName}));
-  renderPodList('Resultados para “'+q+'”',list)}
- catch(e){$('podMain').innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
+async function podSearch(q){const ck='juplay_pod_'+rpNorm(q);let cached=null;
+ try{cached=JSON.parse(localStorage.getItem(ck)||'null')}catch(e){}
+ if(cached&&cached.length)renderPodList('Resultados para “'+q+'”',cached);
+ else $('podMain').innerHTML='<p class="small">Buscando…</p>';
+ try{const r=await fetchTO('https://itunes.apple.com/search?term='+encodeURIComponent(q)+'&media=podcast&entity=podcast&limit=30&country=BR',6000);
+  if(!r.ok)throw 0;const j=await r.json();
+  const list=(j.results||[]).filter(x=>x.feedUrl).map(x=>({name:x.collectionName,author:x.artistName,cover:x.artworkUrl600||x.artworkUrl100,feedUrl:x.feedUrl,genre:x.primaryGenreName}));
+  if(list.length){try{localStorage.setItem(ck,JSON.stringify(list))}catch(e){}}
+  if(!cached||!cached.length||list.length)renderPodList('Resultados para “'+q+'”',list)}
+ catch(e){if(cached&&cached.length)return;
+  if(podFavs.length){renderPodList('♥ Seus favoritos (a busca não respondeu agora)',podFavs);return}
+  rpRetry('podMain','Os podcasts não responderam agora. Confira a internet e tente de novo.',()=>podSearch(q))}}
 function renderPodList(title,list){podShown=list;
  $('podMain').innerHTML='<h3>'+escHtml(title)+'</h3>'+(list.length?list.map((p,i)=>
   '<div class="rpRow"><div class="rpCover">'+(p.cover?'<img loading="lazy" src="'+escHtml(p.cover)+'" alt="" onerror="this.remove()">':rpIni(p.name))+'</div>'
@@ -3164,8 +3178,8 @@ function renderPodList(title,list){podShown=list;
  document.querySelectorAll('[data-popen]').forEach(b=>b.onclick=()=>openPodcast(podShown[+b.dataset.popen]));
  document.querySelectorAll('[data-pfav]').forEach(b=>b.onclick=()=>{const p=podShown[+b.dataset.pfav];if(!p)return;
   podFavs=podIsFav(p)?podFavs.filter(f=>f.feedUrl!==p.feedUrl):[p,...podFavs];rpSave('juplay_pod_favs',podFavs);renderPodList(title,list)})}
-async function fetchFeed(url){try{const r=await fetch(url);if(r.ok)return await r.text()}catch(e){}
- const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));
+async function fetchFeed(url){try{const r=await fetchTO(url,7000);if(r.ok)return await r.text()}catch(e){}
+ const r=await fetchTO('https://api.allorigins.win/raw?url='+encodeURIComponent(url),9000);
  if(!r.ok)throw 0;return await r.text()}
 function parseFeed(xml,pod){const doc=new DOMParser().parseFromString(xml,'text/xml');
  return [...doc.querySelectorAll('item')].slice(0,60).map(it=>{
