@@ -29,7 +29,9 @@ public class MainActivity extends Activity{
  @Override protected void onCreate(Bundle s){super.onCreate(s);instance=this;
   if(android.os.Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1);
-  ContextCompat.startForegroundService(this,new Intent(this,PlayService.class));
+  // juplay-80: NAO nasce servico na abertura. Antes ele subia sem nada
+  // tocando e o Android tentava renasce-lo em segundo plano, gerando
+  // "falhas continuas". O servico so nasce em showMedia tocando.
   session=new MediaSession(this,"JuPlay");session.setActive(true);
   session.setCallback(new MediaSession.Callback(){
    public void onPlay(){js("window.__juPlay?__juPlay():document.getElementById('play').click()");}
@@ -117,7 +119,7 @@ public class MainActivity extends Activity{
   PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE);
   Notification.Builder nb=new Notification.Builder(this,"play")
    .setContentTitle(title).setContentText(artist).setSubText("Ju Play by Jardel")
-   .setSmallIcon(android.R.drawable.ic_media_play).setContentIntent(open).setOngoing(true).setAutoCancel(false)
+   .setSmallIcon(android.R.drawable.ic_media_play).setContentIntent(open).setOngoing(playing).setAutoCancel(false)
    .setVisibility(Notification.VISIBILITY_PUBLIC)
    .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_previous,"Anterior",actionIntent("prev",11)).build())
    .addAction(new Notification.Action.Builder(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,playing?"Pausar":"Tocar",actionIntent(playing?"pause":"play",12)).build())
@@ -126,7 +128,9 @@ public class MainActivity extends Activity{
    .setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0,1,2));
   if(lastCover!=null)nb.setLargeIcon(lastCover);
   PlayService.pending=nb.build();
-  try{ContextCompat.startForegroundService(this,new Intent(this,PlayService.class));}catch(Exception ignored){}
+  // juplay-80: primeiro plano so tocando de verdade. Pausado, so
+  // atualiza a notificacao; nao chama servico em segundo plano.
+  if(playing){try{ContextCompat.startForegroundService(this,new Intent(this,PlayService.class));}catch(Exception ignored){}}
   nm.notify(2,PlayService.pending);}
  @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);
   if(i==null)return;
