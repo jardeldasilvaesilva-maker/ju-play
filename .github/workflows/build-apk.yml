@@ -30,10 +30,10 @@ jobs:
           key: ju-play-keystore-v1
       - name: Generate keystore if absent
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.JUPLAY_KEYSTORE_PASSWORD }}
         run: |
           if [ ! -f android/signing/release.keystore ]; then
-            PASS="${KEYSTORE_PASSWORD:-juplay2026}"
+            PASS="${{ secrets.JUPLAY_KEYSTORE_PASSWORD }}"
             keytool -genkeypair -v -keystore android/signing/release.keystore -alias juplay \
               -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
               -dname "CN=Ju Play, O=Jardel, C=BR"
@@ -66,11 +66,11 @@ jobs:
       - name: Build release APK
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/android/signing/release.keystore
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.JUPLAY_KEYSTORE_PASSWORD }}
           KEY_ALIAS: juplay
         working-directory: android
         run: |
-          export KEYSTORE_PASSWORD="${KEYSTORE_PASSWORD:-juplay2026}"
+          export KEYSTORE_PASSWORD="${{ secrets.JUPLAY_KEYSTORE_PASSWORD }}"
           export KEY_PASSWORD="$KEYSTORE_PASSWORD"
           gradle :app:assembleRelease :wear:assembleRelease :radio-wear:assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ../Ju-Play.apk
