@@ -515,8 +515,38 @@ body:not(.is-playing) .eqBars i{animation-play-state:paused;transform:scaleY(.35
 body.weak .hsCard{flex-basis:104px;width:104px}body.weak .hsCard .sgCover{width:104px;height:104px}
 body.weak .hsCard.big{flex-basis:160px;width:160px}body.weak .hsCard.big .sgCover{width:160px;height:160px}
 body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body.searching #suggest,body.searching #continueBox,body.searching #homeSections,body.searching .homeActions,body.searching .homeChips,body.searching #natalBanner{display:none!important}
+
+/* juplay-77 visual (autorizado por Jardel): escuro descansando a vista,
+   laranja neon mandando so nos destaques, rosa bem menos e so detalhe.
+   So cor: zero custo de velocidade. */
+body{background:radial-gradient(900px 500px at 20% -10%,#2a1408,transparent),radial-gradient(700px 400px at 110% 10%,#1c0f2e,transparent),#0a0a10}
+.primary{background:linear-gradient(90deg,#ff7a00,#ffb300);color:#1a0d00}
+.chip.on{background:linear-gradient(90deg,#ff7a00,#ffb300);color:#1a0d00}
+nav button.on{color:#ff8a1e}
+#player .ctl{background:linear-gradient(135deg,#ff7a00,#ffb300);color:#1a0d00;box-shadow:0 4px 18px #ff7a0055}
+#prog{accent-color:#ff8a1e}
+.hero h2 span,.playlists-title span{background:linear-gradient(90deg,#ff7a00,#ffc233);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eqBars i{background:#ff8a1e!important}
+.back-genres,.yt-back{color:#ff8a1e}
+#update{background:linear-gradient(90deg,#ff7a00,#ffb300);color:#1a0d00}
+#update button{color:#8a4200}
+header img{box-shadow:0 8px 30px #ff7a0044}
+.favHeart.on,#playerHeart.on{color:#ff5c9e!important} /* rosa so no coracao: detalhe */
+.row,.hsCard,.rpRow{content-visibility:auto;contain-intrinsic-size:auto 84px} /* capas/linhas fora da tela nao pesam */
+#natalSplash .credito{position:absolute;left:0;right:0;bottom:26px;text-align:center;color:#fff;font-weight:700;font-size:15px;text-shadow:0 2px 10px #000c;pointer-events:none}
+.creditoRodape{text-align:center;color:#9b8ab5;font-size:13px;margin:34px 8px 10px;line-height:1.5}
+.creditoRodape b{color:#ffb35c}
+#carMode{position:fixed;inset:0;z-index:60;background:#050507;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+#carMode .carTitle{font-size:30px;font-weight:800;line-height:1.2;max-width:92vw}
+#carMode .carArtist{font-size:19px;color:#cdb8e8}
+#carMode .carRow{display:flex;gap:26px;align-items:center}
+#carMode .carBtn{width:92px;height:92px;border-radius:50%;background:#1d1d24;color:#fff;font-size:38px}
+#carMode .carPlay{width:128px;height:128px;background:linear-gradient(135deg,#ff7a00,#ffb300);color:#1a0d00;font-size:52px}
+#carMode .carClose{background:none;color:#9b8ab5;font-size:17px}
+body.karaoke #lyrBody .lyrLine{font-size:26px;line-height:1.5;opacity:.55}
+body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 </style></head><body class="no-player">
-<div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"></div>
+<div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"><div class="credito">Criado por Jardel da Silva e Silva</div></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button><button id="updLater" style="background:transparent;border:0;color:#fff;opacity:.85;font-weight:600">Depois</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1></div></header>
@@ -542,7 +572,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
  <p id="msg"></p><div id="readyPlaylists"></div><div id="results"></div>
 </section>
 <section id="tab-generos" class="hidden"><div class="hero"><h2>Escolha um <span>gênero</span></h2><p class="small">Explore: dentro de cada gênero tem os artistas para ouvir online, favoritar e montar suas playlists.</p></div><div class="grid" id="genres"></div><div id="artists"></div></section>
-<section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><button class="primary" id="tripBtn">⬇ Baixar pra viagem</button><p class="small" id="tripStatus">Baixa suas favoritas e playlists de uma vez, pra ouvir sem internet. As já baixadas são puladas.</p><div id="library"></div></section>
+<section id="tab-biblioteca" class="hidden"><h2>Biblioteca offline</h2><p class="small">Músicas baixadas ficam neste aparelho e tocam sem internet.</p><button class="primary" id="tripBtn">⬇ Baixar pra viagem</button><p class="small" id="tripStatus">Baixa suas favoritas e playlists de uma vez, pra ouvir sem internet. As já baixadas são puladas.</p><div id="library"></div><div class="homeChips" style="margin-top:18px"><button class="chip" id="carBtn">🚗 Modo carro</button><button class="chip" id="partyBtn">🎉 Modo festa</button><button class="chip" id="smoothBtn" aria-pressed="false">Passagem suave: desligada</button><button class="chip" id="retroBtn">✨ Minha retrospectiva</button></div><p class="creditoRodape">Criado e programado por <b>Jardel da Silva e Silva</b>, Codó/MA</p></section>
 <section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
 <button id="panelLink" type="button" class="hidden">Painel do Jardel</button></div>
 
@@ -553,7 +583,7 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
 <div class="rpChips" id="radioChips"></div><div id="radioMain"><p class="small">Carregando rádios…</p></div></section>
 <section id="tab-podcasts" class="hidden"><div class="hero"><h2>Pod<span>casts</span></h2><p class="small">Busque um podcast, toque no episódio e ouça. Continua de onde parou.</p></div>
 <div class="searchRow"><input id="podQ" type="search" placeholder="Nome do podcast" autocomplete="off" enterkeyhint="search"><button class="primary" id="podGo">Buscar</button></div>
-<div class="rpChips"><button id="podSpeed">Velocidade: 1x</button><button id="podFavsBtn">♥ Favoritos</button><button id="podContBtn">Continuar ouvindo</button></div>
+<div class="rpChips"><button id="podSpeed">Velocidade: 1x</button><button id="podFavsBtn">♥ Favoritos</button><button id="podContBtn">Continuar ouvindo</button><button id="bookBtn">📚 Audiolivros</button></div>
 <div id="podMain"><p class="small">Carregando podcasts…</p></div></section>
 </main>
 <nav>
@@ -573,16 +603,16 @@ body.searching #quickGrid,body.searching #pickedBox,body.searching .dayHead,body
   <button id="lyrBtn" aria-label="Letra da música">Aa Letra</button>
   <button id="queueBtn" aria-label="Fila">☰ Fila</button>
   <button id="shuffleBtn" type="button" aria-label="Aleatório desligado" aria-pressed="false">🔀 Aleatório</button>
-  <button id="menuBtn" aria-label="Menu da música">⋯ Menu</button>
+  <button id="artistRadioBtn" aria-label="Rádio do artista">📻 Rádio do artista</button><button id="menuBtn" aria-label="Menu da música">⋯ Menu</button>
  </div>
  <button id="stopBtn" class="hidden" aria-hidden="true">■ Parar</button>
 </div>
-<div id="lyrSheet" aria-hidden="true"><div class="lyrHead"><img id="lyrCover" alt=""><div class="grow"><div class="title" id="lyrTitle">Letra</div><div class="small" id="lyrArtist"></div></div><button id="lyrClose" aria-label="Fechar letra">⌄</button></div><div id="lyrBody"></div><div class="lyrFoot"><button class="ctl" id="lyrPlay" aria-label="Tocar ou pausar">⏸</button><div class="small" id="lyrFootTxt"></div></div></div>
+<div id="lyrSheet" aria-hidden="true"><div class="lyrHead"><img id="lyrCover" alt=""><div class="grow"><div class="title" id="lyrTitle">Letra</div><div class="small" id="lyrArtist"></div></div><button id="lyrClose" aria-label="Fechar letra">⌄</button></div><div id="lyrBody"></div><div class="lyrFoot"><button class="ctl" id="lyrPlay" aria-label="Tocar ou pausar">⏸</button><button id="karaBtn" aria-label="Modo karaokê" style="background:#341a55;color:#fff">🎤 Karaokê</button><div class="small" id="lyrFootTxt"></div></div></div>
 <div id="sheet" class="hidden"></div>
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-76';
+const VERSION='juplay-77';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1413,14 +1443,14 @@ updateFavBtn();
 $('playerHeart').onclick=e=>{e.stopPropagation();if(!needSong())return;toggleFav(queue[idx]);updateFavBtn()};
 $('play').onclick=()=>{if(extMode){extToggle();return}if(!needSong())return;
  if(wantPlay&&(!audio.paused||audioLoading))pauseNow();else playNow()};
-$('next').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTime=Math.min(audio.duration||0,audio.currentTime+30);toast('+30s')}else toast('Rádio ao vivo: sem próxima');return}if(!needSong())return;
+$('next').onclick=()=>{if(extMode){if(extMode.kind==='podcast'||extMode.kind==='livro'){audio.currentTime=Math.min(audio.duration||0,audio.currentTime+30);toast('+30s')}else toast('Rádio ao vivo: sem próxima');return}if(!needSong())return;
  if(shuffle&&queue.length>1){const si=pickNextShuffle();idx=(si!=null?si:(idx+1)%queue.length);nextShuffleIdx=null}
  else idx=(idx+1)%queue.length;playCurrent()};
-$('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'){audio.currentTime=Math.max(0,audio.currentTime-15);toast('-15s')}else toast('Rádio ao vivo: sem anterior');return}if(!needSong())return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
+$('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'||extMode.kind==='livro'){audio.currentTime=Math.max(0,audio.currentTime-15);toast('-15s')}else toast('Rádio ao vivo: sem anterior');return}if(!needSong())return;idx=(idx-1+queue.length)%queue.length;playCurrent()};
 let repeatOne=false;
 function toggleRepeat(){repeatOne=!repeatOne;
  toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')}
-audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();paintPlayBtn();return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');paintPlayBtn();return}if(repeatOne&&wantPlay){audio.currentTime=0;playAudio(queue[idx],++playGen);return}
+audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();paintPlayBtn();return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');if(extMode.kind==='livro'&&window.__bookNext)window.__bookNext();paintPlayBtn();return}if(repeatOne&&wantPlay){audio.currentTime=0;playAudio(queue[idx],++playGen);return}
  if(timer==='end'){timer=null;timerLabel='';wantPlay=false;syncPosition();notifyAndroid();return}if(wantPlay)$('next').click()};
 audio.onloadedmetadata=syncPosition;
 audio.addEventListener('playing',()=>{audioLoading=false;clearTimeout(streamTimer);paintPlayBtn();syncPosition();notifyAndroid();
@@ -2882,7 +2912,7 @@ function extPlay(o){showPlayer();startSeq++;playGen++;audioLoading=false;extMode
   navigator.mediaSession.setActionHandler('play',()=>extToggle(true));
   navigator.mediaSession.setActionHandler('pause',()=>extToggle(false));
   navigator.mediaSession.setActionHandler('stop',()=>$('stopBtn').click());
-  if(o.kind==='podcast'){
+  if(o.kind==='podcast'||o.kind==='livro'){
    navigator.mediaSession.setActionHandler('nexttrack',()=>{audio.currentTime=Math.min(audio.duration||0,audio.currentTime+30)});
    navigator.mediaSession.setActionHandler('previoustrack',()=>{audio.currentTime=Math.max(0,audio.currentTime-15)});
    navigator.mediaSession.setActionHandler('seekforward',()=>{audio.currentTime+=30});
@@ -3150,7 +3180,7 @@ async function openPodcast(p){if(!p)return;$('podMain').innerHTML='<p class="sma
  catch(e){$('podMain').innerHTML='<button class="rpBack" id="podBack">‹ Voltar</button><p class="small">Este podcast não liberou os episódios para o app agora (bloqueio do servidor dele). Tente outro ou tente de novo depois.</p>';
   $('podBack').onclick=()=>renderPodList('Podcasts',podShown)}}
 function renderEpisodes(p){
- $('podMain').innerHTML='<button class="rpBack" id="podBack">‹ Podcasts</button><h3>'+escHtml(p.name)+'</h3>'
+ $('podMain').innerHTML='<button class="rpBack" id="podBack">‹ Podcasts</button><h3>'+escHtml(p.name)+'</h3>'+'<button class="chip'+(podIsFav(p)?' on':'')+'" id="podFollow">'+(podIsFav(p)?'♥ Seguindo':'＋ Seguir podcast')+'</button>'
  +(podEps.length?podEps.map((e,i)=>{const prog=podProgress[e.url];
    return '<div class="rpRow"><div class="rpCover">'+(e.cover?'<img loading="lazy" src="'+escHtml(e.cover)+'" alt="" onerror="this.remove()">':rpIni(e.title))+'</div>'
    +'<div class="grow"><div class="t">'+escHtml(e.title)+'</div><div class="small">'+escHtml(e.date?new Date(e.date).toLocaleDateString('pt-BR'):'')
@@ -3159,6 +3189,7 @@ function renderEpisodes(p){
    +'<button class="rpPlay" data-pplay="'+i+'" aria-label="Tocar episódio">▶</button></div>'}).join('')
   :'<p class="small">Nenhum episódio encontrado neste feed.</p>');
  $('podBack').onclick=()=>renderPodList('Podcasts',podShown);
+ const pf=$('podFollow');if(pf)pf.onclick=()=>{podFavs=podIsFav(p)?podFavs.filter(f=>f.feedUrl!==p.feedUrl):[p,...podFavs];rpSave('juplay_pod_favs',podFavs);toast(podIsFav(p)?'Seguindo '+p.name+' ♥':'Deixou de seguir');renderEpisodes(p)};
  document.querySelectorAll('[data-pplay]').forEach(b=>b.onclick=()=>playEpisode(podEps[+b.dataset.pplay]));
  document.querySelectorAll('[data-pdl]').forEach(b=>b.onclick=()=>downloadEpisode(podEps[+b.dataset.pdl]))}
 function playEpisode(e){if(!e)return;podCurrent=e;const prog=podProgress[e.url];
@@ -3983,6 +4014,153 @@ audio.addEventListener('timeupdate',()=>{
  else if(left>30)try{audio.volume=1}catch(e){}});
 audio.addEventListener('pause',()=>{if(timer!=='end'&&!fadeInt)
  try{audio.volume=1}catch(e){}});
+})();
+</script>
+
+<script>
+/* juplay-77: audiolivros gratis/legais (Archive.org + LibriVox, dominio
+   publico), modo carro, festa, passagem suave (desligada), retrospectiva,
+   radio do artista, karaoke e atalhos. Nada carrega na abertura. */
+(function(){
+const $77=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* ---------- AUDIOLIVROS ---------- */
+let bookCur=null,bookChaps=[],bookIdx=-1;
+const bookProg=()=>{try{return JSON.parse(localStorage.getItem('juplay_book_progress'))||{}}catch(e){return{}}};
+async function bookSearch(q){
+ const main=$77('podMain');main.innerHTML='<p class="small">Buscando audiolivros grátis…</p>';
+ const query=q?('collection:librivoxaudio AND ('+q+')')
+   :'collection:librivoxaudio AND (machado OR alencar OR queiros OR iracema OR "dom casmurro")';
+ try{
+  const u='https://archive.org/advancedsearch.php?q='+encodeURIComponent(query)
+   +'&fl[]=identifier&fl[]=title&fl[]=creator&rows=24&sort[]=downloads+desc&output=json';
+  const j=await (await fetch(u)).json();
+  const docs=((j.response||{}).docs||[]).filter(d=>d.identifier);
+  main.innerHTML='<button class="rpBack" id="bookBack">‹ Podcasts</button><h3>📚 Audiolivros grátis</h3>'
+   +'<p class="small">Clássicos em domínio público (LibriVox/Archive.org). Toque, ouça os capítulos e continua de onde parou.</p>'
+   +'<div class="searchRow"><input id="bookQ" type="search" placeholder="Livro ou autor (ex.: Machado)" autocomplete="off" enterkeyhint="search">'
+   +'<button class="primary" id="bookGo">Buscar</button></div>'
+   +(docs.length?docs.map((d,i)=>'<div class="rpRow"><div class="rpCover"><img loading="lazy" src="https://archive.org/services/img/'
+     +esc(d.identifier)+'" alt="" onerror="this.remove()"></div><div class="grow"><div class="t">'+esc(d.title||'Audiolivro')
+     +'</div><div class="small">'+esc(Array.isArray(d.creator)?d.creator.join(', '):(d.creator||''))+'</div></div>'
+     +'<button class="rpPlay" data-book="'+i+'" aria-label="Ver capítulos">›</button></div>').join('')
+     :'<p class="small">Nenhum audiolivro encontrado. Tente outro nome.</p>');
+  $77('bookBack').onclick=()=>renderPodList('Podcasts',podShown);
+  $77('bookGo').onclick=()=>{const v=$77('bookQ').value.trim();if(v)bookSearch(v)};
+  $77('bookQ').addEventListener('keydown',e=>{if(e.key==='Enter')$77('bookGo').click()});
+  main.querySelectorAll('[data-book]').forEach(b=>b.onclick=()=>openBook(docs[+b.dataset.book]));
+ }catch(e){main.innerHTML='<p class="small">Sem conexão agora. Tente de novo.</p>'}}
+async function openBook(d){
+ const main=$77('podMain');main.innerHTML='<p class="small">Abrindo capítulos de '+esc(d.title)+'…</p>';
+ try{
+  const j=await (await fetch('https://archive.org/metadata/'+encodeURIComponent(d.identifier))).json();
+  let files=(j.files||[]).filter(f=>/\.mp3$/i.test(f.name));const leves=files.filter(f=>!/_128kb\.mp3$/i.test(f.name));if(leves.length>=3)files=leves; /* versao leve: abre mais rapido, gasta menos internet */files.sort((a,b)=>a.name.localeCompare(b.name));
+  if(!files.length){main.innerHTML='<p class="small">Este livro não tem capítulos em áudio aqui. Tente outro.</p>';return}
+  bookCur={id:d.identifier,title:d.title||'Audiolivro',
+    author:Array.isArray(d.creator)?d.creator.join(', '):(d.creator||''),
+    cover:'https://archive.org/services/img/'+d.identifier};
+  bookChaps=files.map((f,i)=>({title:'Capítulo '+(i+1),
+    url:'https://archive.org/download/'+d.identifier+'/'+encodeURIComponent(f.name)}));
+  const prog=bookProg()[d.identifier];
+  main.innerHTML='<button class="rpBack" id="bookBack2">‹ Audiolivros</button><h3>'+esc(bookCur.title)+'</h3>'
+   +'<p class="small">'+esc(bookCur.author)+' • '+bookChaps.length+' capítulos</p>'
+   +(prog&&prog.t>10?'<button class="primary" id="bookCont">▶ Continuar do capítulo '+(prog.i+1)+'</button>':'')
+   +bookChaps.map((c,i)=>'<div class="rpRow"><div class="grow"><div class="t">'+c.title+'</div></div>'
+     +'<button class="rpPlay" data-chap="'+i+'" aria-label="Ouvir capítulo">▶</button></div>').join('');
+  $77('bookBack2').onclick=()=>bookSearch('');
+  const bc=$77('bookCont');if(bc)bc.onclick=()=>playChap(prog.i,prog.t);
+  main.querySelectorAll('[data-chap]').forEach(b=>b.onclick=()=>playChap(+b.dataset.chap,0));
+ }catch(e){main.innerHTML='<p class="small">Não abriu agora. Tente de novo.</p>'}}
+function playChap(i,seek){
+ if(!bookCur||!bookChaps[i])return;bookIdx=i;const c=bookChaps[i];
+ extPlay({kind:'livro',title:bookCur.title+' — '+c.title,artist:'📚 '+bookCur.author,
+  cover:bookCur.cover,url:c.url,seekTo:seek>5?seek:0});
+ if(seek>5)toast('Continuando de onde parou 📚')}
+window.__bookNext=function(){ /* capitulo seguinte sozinho */
+ if(bookCur&&bookIdx+1<bookChaps.length){toast('Próximo capítulo 📚');playChap(bookIdx+1,0)}
+ else if(bookCur)toast('Fim do audiolivro 📚')};
+let bookTick=0;
+audio.addEventListener('timeupdate',()=>{
+ if(!extMode||extMode.kind!=='livro'||!bookCur)return;
+ const now=Date.now();if(now-bookTick<5000)return;bookTick=now;
+ if(audio.currentTime>5){const all=bookProg();
+  all[bookCur.id]={i:bookIdx,t:Math.floor(audio.currentTime),at:now};
+  try{localStorage.setItem('juplay_book_progress',JSON.stringify(all))}catch(e){}}});
+const bb=$77('bookBtn');if(bb)bb.onclick=()=>bookSearch('');
+/* ---------- MODO CARRO: botoes gigantes, pouca informacao ---------- */
+const carBtn=$77('carBtn');
+if(carBtn)carBtn.onclick=()=>{
+ let ov=$77('carMode');
+ if(!ov){ov=document.createElement('div');ov.id='carMode';
+  ov.innerHTML='<div class="carTitle"></div><div class="carArtist"></div>'
+   +'<div class="carRow"><button class="carBtn" id="carPrev" aria-label="Anterior">⏮</button>'
+   +'<button class="carBtn carPlay" id="carPlay" aria-label="Tocar ou pausar">▶</button>'
+   +'<button class="carBtn" id="carNext" aria-label="Próxima">⏭</button></div>'
+   +'<button class="carClose" id="carClose">Sair do modo carro</button>';
+  document.body.appendChild(ov);
+  $77('carPrev').onclick=()=>window.__juPrev&&window.__juPrev();
+  $77('carNext').onclick=()=>window.__juNext&&window.__juNext();
+  $77('carPlay').onclick=()=>{audio.paused?(window.__juPlay&&window.__juPlay()):(window.__juPause&&window.__juPause())};
+  $77('carClose').onclick=()=>{ov.remove();clearInterval(ov._t)}}
+ const paint=()=>{const t=$77('now'),a=$77('now2');
+  ov.querySelector('.carTitle').textContent=t?t.textContent:'Ju Play';
+  ov.querySelector('.carArtist').textContent=a?a.textContent:'';
+  $77('carPlay').textContent=audio.paused?'▶':'⏸'};
+ paint();ov._t=setInterval(paint,1000)};
+/* ---------- MODO FESTA: aleatorio + repetir tudo + passagem suave ---------- */
+const partyBtn=$77('partyBtn');
+if(partyBtn)partyBtn.onclick=()=>{
+ const sh=$77('shuffleBtn');if(sh&&sh.getAttribute('aria-pressed')!=='true')sh.click();
+ setSmooth(true);toast('🎉 Modo festa: aleatório + passagem suave. Toque numa playlist e deixe rolar!')};
+/* ---------- PASSAGEM SUAVE (opcional, desligada de fabrica) ---------- */
+let smooth=false;try{smooth=localStorage.getItem('juplay_smooth')==='1'}catch(e){}
+function setSmooth(on){smooth=on;try{localStorage.setItem('juplay_smooth',on?'1':'0')}catch(e){}
+ const b=$77('smoothBtn');if(b){b.textContent='Passagem suave: '+(on?'ligada':'desligada');
+  b.setAttribute('aria-pressed',on?'true':'false');b.classList.toggle('on',on)}
+ if(!on)try{audio.volume=1}catch(e){}}
+const smoothBtn=$77('smoothBtn');if(smoothBtn){setSmooth(smooth);
+ smoothBtn.onclick=()=>{setSmooth(!smooth);
+  toast(smooth?'Passagem suave ligada: o fim de cada música abaixa devagar.':'Passagem suave desligada.')}}
+audio.addEventListener('timeupdate',()=>{
+ if(!smooth||extMode||!audio.duration||!isFinite(audio.duration))return;
+ const left=audio.duration-audio.currentTime;
+ try{audio.volume=(left<4&&left>0)?Math.max(.15,left/4):1}catch(e){}});
+audio.addEventListener('play',()=>{if(smooth&&!extMode)try{
+ if(!audio.duration||audio.duration-audio.currentTime>4)audio.volume=1}catch(e){}});
+/* ---------- RETROSPECTIVA (so do aparelho, sem custo) ---------- */
+const retroBtn=$77('retroBtn');
+if(retroBtn)retroBtn.onclick=()=>{
+ const arts=Object.entries(prefs.artists||{}).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const songs=Object.values(prefs.songs||{}).sort((a,b)=>(b.s||0)-(a.s||0)).slice(0,5);
+ if(!arts.length&&!songs.length){toast('Ouça algumas músicas e sua retrospectiva aparece aqui ✨');return}
+ sheet('<h3>✨ Sua retrospectiva</h3>'
+  +(arts.length?'<p class="small">Artistas que você mais ouve</p>'+arts.map((a,i)=>
+    '<div class="rpRow"><div class="grow"><div class="t">'+(i+1)+'. '+esc(a[0])+'</div></div></div>').join(''):'')
+  +(songs.length?'<p class="small">Músicas que mais tocaram</p>'+songs.map((x,i)=>
+    '<div class="rpRow"><div class="grow"><div class="t">'+(i+1)+'. '+esc(x.title||'Música')
+    +'</div><div class="small">'+esc(x.artist||'')+'</div></div></div>').join(''):''))};
+/* ---------- RADIO DO ARTISTA: fila so dele + parecidos pela busca rapida ---------- */
+const arb=$77('artistRadioBtn');
+if(arb)arb.onclick=async()=>{
+ const cur=(typeof queue!=='undefined'&&queue[idx])||null;
+ const artist=cur?String(cur.artist||'').replace(/\s*-\s*topic$/i,'').trim():'';
+ if(!artist){toast('Toque uma música primeiro, aí eu monto a rádio do artista 📻');return}
+ toast('📻 Rádio de '+artist+'…');
+ try{const list=await apiSearch(artist);
+  if(list&&list.length){queue=list;idx=0;
+   setOrigin({kind:'radio-artista',name:'Rádio de '+artist,items:list});
+   playCurrent()}else toast('Não achei músicas de '+artist+' agora.')}
+ catch(e){toast('Não deu agora. Tente de novo.')}};
+/* ---------- KARAOKE: letra gigante ---------- */
+const karaBtn=$77('karaBtn');
+if(karaBtn)karaBtn.onclick=()=>{const on=document.body.classList.toggle('karaoke');
+ toast(on?'🎤 Karaokê ligado: letra gigante pra cantar junto!':'Karaokê desligado.')};
+/* ---------- ATALHOS de teclado (computador) ---------- */
+document.addEventListener('keydown',e=>{
+ const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+ if(e.code==='Space'){e.preventDefault();audio.paused?(window.__juPlay&&window.__juPlay()):(window.__juPause&&window.__juPause())}
+ else if(e.key==='ArrowRight'&&e.shiftKey)window.__juNext&&window.__juNext();
+ else if(e.key==='ArrowLeft'&&e.shiftKey)window.__juPrev&&window.__juPrev()});
 })();
 </script>
 </body></html>
