@@ -612,7 +612,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-77';
+const VERSION='juplay-79';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1627,7 +1627,7 @@ $('mixBtn').onclick=()=>{primeAudio();playMix()};
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["⚡ Passagem de uma música pra outra mais rápida, também no Aleatório.","✨ Tela limpa e rápida: é abrir e tocar."];
+const WHATS_NEW=["📻 Rádios e Podcasts voltaram: abrem na hora, sem ficar no Carregando.","⚡ Busca, tocar e pular de música rápidos."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -2859,8 +2859,11 @@ function initAccess(){
  if(window.requestIdleCallback)requestIdleCallback(start,{timeout:2500});
  else setTimeout(start,900)}
 
-$('googleLogin').onclick=startLogin;
-$('googleLogout').onclick=disconnectAll;
+/* juplay-79: botoes do login Google sairam da tela (juplay-75); sem
+   esta guarda o erro aqui matava o resto do script e as abas
+   Radios/Podcasts ficavam eternamente em "Carregando..." */
+const _gl=$('googleLogin');if(_gl)_gl.onclick=startLogin;
+const _go=$('googleLogout');if(_go)_go.onclick=disconnectAll;
 renderCachedYtPlaylists();ytConnectedUI();setTimeout(()=>maybeSilentRenew('open'),800);
 if(['#link','#colar-link','#colar'].includes(location.hash)){document.querySelector('[data-tab=inicio]').click();history.replaceState(null,'',location.pathname+location.search)}
 else if(location.hash==='#playlists'){document.querySelector('[data-tab=playlists]').click();
