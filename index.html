@@ -404,7 +404,6 @@ nav{background:#0a0514}#player{background:linear-gradient(180deg,#1c0d33,#100722
 .rpRow{background:#100722;border-color:#2c1a47}.rpChips button{background:#1a0d30;border-color:#33204f}
 #tab-inicio .hero{background:transparent;padding:4px 0 10px;margin:0}
 .homeTop{display:flex;align-items:center;gap:10px;margin:2px 0 10px}
-#homeAvatar{width:42px;height:42px;flex:none;border-radius:50%;padding:0;color:#fff;font-size:19px;font-weight:900;background:linear-gradient(135deg,#ff2e88,#ff8a00)}
 .homeFilter{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
 .homeFilter::-webkit-scrollbar{display:none}
 .homeFilter button{flex:none;padding:10px 18px;border-radius:999px;background:#241536;color:#fff;font-size:15px}
@@ -545,6 +544,12 @@ header img{box-shadow:0 8px 30px #ff7a0044}
 #carMode .carClose{background:none;color:#9b8ab5;font-size:17px}
 body.karaoke #lyrBody .lyrLine{font-size:26px;line-height:1.5;opacity:.55}
 body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
+/* juplay-81: home limpa (sem avatar J, sem repeticoes), busca grande */
+.homeFilter{flex:1}.homeFilter button{flex:1;text-align:center;padding:12px 8px;font-size:16px}
+.searchRow input{min-height:58px;padding:16px 18px;font-size:18px;border-radius:16px}
+.searchRow #search{min-height:58px;padding:0 24px;font-size:17px;border-radius:16px}
+.quickGrid{gap:10px;margin-top:14px}.quickCard{min-height:64px;font-size:15.5px;border-radius:12px}
+.picked{margin-top:20px}
 </style></head><body class="no-player">
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async"><div class="credito">Criado por Jardel da Silva e Silva</div></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
@@ -553,7 +558,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <main>
 <section id="tab-inicio">
  <div class="card hero">
- <div class="homeTop"><button id="homeAvatar" type="button" aria-label="Minha conta e playlists">J</button>
+ <div class="homeTop">
  <div class="homeFilter" role="tablist" aria-label="Filtrar tela inicial">
  <button type="button" data-home-filter="tudo" class="on">Tudo</button><button type="button" data-home-filter="musicas">Músicas</button><button type="button" data-home-filter="radios">Rádios</button>
  </div></div>
@@ -566,7 +571,6 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
  <div class="sgHead dayHead"><h3 id="dayTitle">✨ Feito pra você</h3><div class="small" id="suggestSub">Pelo que você ouve • toque e já toca</div></div><div id="suggest" aria-label="Sugestões para ouvir agora"></div>
  <div id="continueBox" class="homeBox hidden"></div>
  <div id="homeSections" aria-label="Mais para ouvir"></div>
- <div class="homeActions"><button class="primary" id="mixBtn">▶ Mix pra você</button></div>
  <div class="homeChips"><button class="chip" id="weakBtn" aria-pressed="false">Internet fraca: desligado</button><button class="chip" id="castBtn">Bluetooth / TV</button><button class="chip" id="tripBtnHome">⬇ Baixar pra viagem</button><button class="chip" id="histBtn">🕘 Histórico</button></div>
 </div>
  <p id="msg"></p><div id="readyPlaylists"></div><div id="results"></div>
@@ -608,7 +612,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-79';
+const VERSION='juplay-81';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1585,7 +1589,7 @@ $('lyrPreview').onclick=()=>{if(needSong())loadLyrics(queue[idx])};
 const shuffleArr=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let mixBusy=false;
 async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
- const btn=$('mixBtn');btn.textContent='Montando seu Mix…';
+ const btn=$('mixBtn');if(btn)btn.textContent='Montando seu Mix…';
  try{
   const seen=new Set(),seenTitle=new Set(),pool=[];
   const add=it=>{if(!it||!it.id||seen.has(it.id))return;
@@ -1617,12 +1621,11 @@ async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
   msg('Mix pra você tocando: '+queue.length+' músicas embaralhadas.');
   playCurrent();
  }catch(e){toast('Mix indisponível agora. Tente de novo em instantes.')}
- finally{mixBusy=false;btn.textContent='▶ Mix pra você'}}
-$('mixBtn').onclick=()=>{primeAudio();playMix()};
+ finally{mixBusy=false;if(btn)btn.textContent='▶ Mix pra você'}}
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["🎵 Música e Rádios em foco: app mais leve e rápido.","🔧 Correção da falha em segundo plano no celular."];
+const WHATS_NEW=["🏠 Tela inicial limpa: sem repetições, busca maior.","🎵 Música e Rádios em foco: app mais leve e rápido.","🔧 Correção da falha em segundo plano no celular."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1743,13 +1746,13 @@ function renderQuick(){
     if(my!==startSeq)return;queue=p.songs.map(id=>all.find(x=>x.id===id)||(p.meta&&p.meta[id])).filter(Boolean);
     if(!queue.length){toast('Essa playlist ainda não tem música tocável.');return}
     setOrigin({kind:'usuario',name:p.name,items:queue});idx=0;playCurrent()},'🎵')});
-  add('▶ Mix pra você','',false,()=>{primeAudio();playMix()},'▶');
  }
  if(homeFilter==='tudo'||homeFilter==='radios'){
   const radios=homeRadios();
-  radios.slice(0,homeFilter==='radios'?6:2).forEach(r=>add(r.name,r.favicon||'',false,()=>{primeAudio();toggleRadio(r)},'📻'));
-  if(homeFilter==='radios'&&!radios.length)add('Rádios ao vivo','',false,()=>goTab('radios'),'📻');
-  if(homeFilter==='tudo'&&!radios.length)add('📻 Rádios ao vivo','',false,()=>goTab('radios'),'📻');
+  if(homeFilter==='radios'){
+   radios.slice(0,6).forEach(r=>add(r.name,r.favicon||'',false,()=>{primeAudio();toggleRadio(r)},'📻'));
+   if(!radios.length)add('Rádios ao vivo','',false,()=>goTab('radios'),'📻');
+  }
  }
  if(homeFilter==='musicas'&&n<4){
   SG_DEFAULT.slice(0,4-n).forEach(a=>add(a,ARTIST_PHOTOS[a]||imgCache[a]||'',true,searchArtist(a)))}
@@ -1801,11 +1804,6 @@ function renderPicked(){
  play.setAttribute('aria-label','Tocar '+title);play.onclick=onPlay;
  btns.append(add,play);info.append(k,t,d,btns);card.append(cov,info);box.append(h,card)}
 function renderHomeTop(){
- const av=$('homeAvatar');if(!av)return;
- let name='';try{name=localStorage.getItem('juplay_yt_name')||''}catch(e){}
- av.textContent=(name.trim()[0]||'J').toUpperCase();
- av.title=name?('Conta: '+name):'Entrar com Google e ver playlists';
- av.onclick=()=>goTab('playlists');
  document.querySelectorAll('[data-home-filter]').forEach(b=>{
   b.classList.toggle('on',b.dataset.homeFilter===homeFilter);
   b.onclick=()=>{homeFilter=b.dataset.homeFilter;renderHomeTop();renderSuggest();
@@ -3730,7 +3728,6 @@ function musicSections(){
   songCards(hoje,'Recomendado para hoje'))});
  const ouvir=fresh([...recent,...favorites.slice().reverse()],6);
  if(ouvir.length)add('Ouvir','Continue de onde parou',()=>{return (songRows(ouvir,'Ouvir'))});
- if(homeFilter==='tudo')secs.push(radioSection);
  const mixes=[];
  playlists.filter(p=>(p.songs||[]).length).slice(0,3).forEach(p=>{
   const meta=Object.values(p.meta||{})[0]||{};
@@ -3744,10 +3741,7 @@ function musicSections(){
  if(favorites.length)mixes.push(card({name:'♥ Favoritos',
   sub:favorites.length+' músicas',cover:thumb(favorites[favorites.length-1]),
   big:true,nowName:'Favoritos',onTap:()=>playList(favorites,0,'Favoritos')}));
- mixes.push(card({name:'Mix pra você',sub:'Favoritas e playlists embaralhadas',
-  cover:thumb(top[0]||favorites[0]),big:true,nowName:'Mix pra você',
-  onTap:()=>{primeAudio();playMix()},onPlus:saveMixPlaylist}));
- add('Seus mixes mais ouvidos','Suas playlists e o Mix',()=>{return (cardsRow(mixes.slice(0,8)))});
+ if(mixes.length)add('Suas playlists e favoritos','Do seu aparelho',()=>{return (cardsRow(mixes.slice(0,8)))});
  const feito=[];
  if(artists[0]){const mine=songs.filter(s=>
    cleanArtist(s.artist||'').toLowerCase()===artists[0].toLowerCase());
@@ -3765,9 +3759,6 @@ function musicSections(){
   onTap:searchTap('mix anos 80'),
   onPlus:()=>saveNamedMix('Mix Anos 80',
    songs.filter(s=>artistGenre(s.artist||'')==='Anos 80'))}));
- feito.push(card({name:'Mix pra você',sub:'Favoritas e playlists embaralhadas',
-  cover:thumb(top[0]||favorites[0]),big:true,nowName:'Mix pra você',
-  onTap:()=>{primeAudio();playMix()},onPlus:saveMixPlaylist}));
  add('Feito para você','Mixes só seus',()=>{return (cardsRow(feito))});
  const singles=cachedSongs(['lançamentos pagode','lançamentos forró',
   'lançamentos sertanejo','músicas atuais brasil','singles brasil']);
