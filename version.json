@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 192,
+  "apkVersionCode": 194,
   "date": "2026-12-19",
   "notes": [
     "📻 Rádios e Podcasts voltaram: abrem na hora, sem ficar no Carregando.",
@@ -9,8 +9,8 @@
     "⌚ Relógio: rádios ao vivo com a FC FM 96,5 e onde ouvir."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 192,
+  "radioWearApkVersionCode": 194,
   "version": "juplay-79",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 192
+  "wearApkVersionCode": 194
 }
