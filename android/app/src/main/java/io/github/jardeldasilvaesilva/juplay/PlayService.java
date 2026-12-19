@@ -10,5 +10,7 @@ public class PlayService extends Service{
   if(Build.VERSION.SDK_INT>=26)nm.createNotificationChannel(new NotificationChannel("play","Ju Play",NotificationManager.IMPORTANCE_LOW));
   Notification n=pending!=null?pending:new NotificationCompat.Builder(this,"play").setContentTitle("Ju Play by Jardel")
    .setContentText("Tocando em segundo plano").setSmallIcon(android.R.drawable.ic_media_play).setOngoing(true).build();
-  startForeground(2,n);return START_STICKY;}
+  if(Build.VERSION.SDK_INT>=29)startForeground(2,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+  else startForeground(2,n);
+  return START_STICKY;}
 }

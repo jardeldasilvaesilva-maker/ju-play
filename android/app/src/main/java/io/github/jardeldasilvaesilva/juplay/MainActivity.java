@@ -43,6 +43,8 @@ public class MainActivity extends Activity{
   st.setDatabaseEnabled(true);st.setAllowFileAccess(true);st.setMediaPlaybackRequiresUserGesture(false);
   st.setLoadWithOverviewMode(true);st.setUseWideViewPort(true);
   web.setWebViewClient(new WebViewClient());
+  // Segundo plano: o motor da pagina nao dorme nem e morto com a tela apagada
+  try{web.setRendererPriorityPolicy(android.webkit.WebView.RENDERER_PRIORITY_IMPORTANT,false);}catch(Exception ignored){}
   web.addJavascriptInterface(new Object(){
    @JavascriptInterface public void updateMedia(String title,String artist,boolean playing){
     runOnUiThread(()->showMedia(title,artist,playing));}
