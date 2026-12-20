@@ -1,13 +1,13 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 202,
+  "apkVersionCode": 203,
   "date": "2026-12-20",
   "notes": [
     "🔧 Melhorias e correções."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 202,
+  "radioWearApkVersionCode": 203,
   "version": "juplay-84",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 202
+  "wearApkVersionCode": 203
 }
