@@ -580,7 +580,8 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <section id="tab-playlists" class="hidden"><h2 class="playlists-title">Minhas <span>playlists</span></h2>
 <button id="panelLink" type="button" class="hidden">Painel do Jardel</button></div>
 
-<input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div></section>
+<input id="plname" placeholder="Nome da nova playlist"><button class="primary" id="newpl">Criar playlist</button><div id="playlists"></div>
+<button class="ghost" id="syncWatchBtn" style="margin-top:22px">⌚ Sincronizar meu relógio</button></section>
 
 <section id="tab-radios" class="hidden"><div class="hero"><h2>Rádios <span>ao vivo</span></h2><p class="small">Mais ouvidas, gêneros, estados e cidades. Toque e já toca.</p></div>
 <div class="searchRow"><input id="radioQ" type="search" placeholder="Rádio ou cidade" autocomplete="off" enterkeyhint="search"><button class="primary" id="radioGo">Buscar</button><button id="radioVoice" aria-label="Buscar por voz">🎤</button></div>
@@ -612,7 +613,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-82';
+const VERSION='juplay-83';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -788,7 +789,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  ['inicio','generos','biblioteca','radios','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
  if(b.dataset.tab==='biblioteca')renderLibrary();
  if(b.dataset.tab==='radios')initRadiosTab();
- if(b.dataset.tab==='playlists'){renderPlaylists();renderCachedYtPlaylists();ytConnectedUI();maybeSilentRenew('tab')}});
+ if(b.dataset.tab==='playlists'){renderPlaylists();if(window.syncSoon)syncSoon();renderCachedYtPlaylists();ytConnectedUI();maybeSilentRenew('tab')}});
 const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
 const ARTIST_PHOTOS={
 'Thiaguinho':'https://portalpopline.com.br/wp-content/uploads/2021/03/Thiaguinho_Divulgacao-Site-scaled.jpg',
@@ -1069,11 +1070,11 @@ function destSheet(item,mode){
  mk('♥','Favoritos',favorites.length+' músicas',()=>{if(!favorites.find(f=>f.id===item.id)){favorites.push(item);saveFav();refreshHearts(item.id);renderPlaylists()}if(mode==='dl')download(item,'Favoritos');else msg('Favoritada!')},'fav');
  playlists.forEach(p=>mk('🎵',p.name,p.songs.length+' músicas',()=>{addToPlaylist(p,item);if(mode==='dl')download(item,p.name);else msg('Salva em '+p.name)}));
  const inp=document.createElement('input');inp.placeholder='Nova playlist';s.appendChild(inp);
- mk('➕','Criar playlist nova','Usar o nome acima',()=>{const n=inp.value.trim();if(!n)return;const p={name:n,songs:[]};playlists.push(p);addToPlaylist(p,item);savePL();
+ mk('➕','Criar playlist nova','Usar o nome acima',()=>{const n=inp.value.trim();if(!n)return;const p={id:syncNewId(),name:n,songs:[],meta:{},updatedAt:Date.now()};playlists.push(p);addToPlaylist(p,item);savePL();
   if(mode==='dl')download(item,n);else msg('Salva em '+n)});
  const c=document.createElement('button');c.className='primary';c.textContent='Cancelar';c.onclick=()=>s.classList.add('hidden');s.appendChild(c);
  s.classList.remove('hidden')}
-function addToPlaylist(p,item){const key=item.blob?item.id:item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=item;savePL();learn(item,2)}
+function addToPlaylist(p,item){const key=item.blob?item.id:item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=item;p.updatedAt=Date.now();savePL();learn(item,2);if(window.scheduleSync)scheduleSync()}
 function addResult(it,i,frag,origin,list){const d=document.createElement('div');d.className='row';d.dataset.id=it.id;d.dataset.nowId=it.id;
  d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
  const img=d.querySelector('img');img.loading='lazy';img.decoding='async';
@@ -1162,7 +1163,7 @@ async function downloadPlaylist(items,name){
  const list=(items||[]).filter(it=>it&&it.id&&!it.blob);
  if(!list.length){msg('Nada para baixar nesta playlist.');return}
  let p=playlists.find(x=>x.name===name);
- if(!p){p={name,songs:[],meta:{}};playlists.push(p);savePL()}
+ if(!p){p={id:syncNewId(),name,songs:[],meta:{},updatedAt:Date.now()};playlists.push(p);savePL()}
  busyDownload=true;let done=0,ok=0,skip=0,fail=0;
  try{await refreshDownloadedIds();const have=new Set(downloadedIds);
   msg('Baixando playlist toda: 0 de '+list.length+'…');
@@ -1201,7 +1202,7 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   d.appendChild(b);
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
   db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
-$('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({name:n,songs:[],meta:{}});savePL();$('plname').value='';renderPlaylists()};
+$('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({id:syncNewId(),name:n,songs:[],meta:{},updatedAt:Date.now()});savePL();if(window.scheduleSync)scheduleSync();$('plname').value='';renderPlaylists()};
 const audio=$('audio');let extMode=null,extWantPlay=false,extGen=0;
 /* juplay-62: desejo da pessoa na musica (pausa dela desliga; timer/erro
    nao religam sozinhos depois que ela pausou) */
@@ -1502,7 +1503,7 @@ function toggleShuffle(){setShuffle(!shuffle);
 function toggleFav(s){const i=favorites.findIndex(f=>f.id===s.id);
  if(i>=0){favorites.splice(i,1);toast('Removida dos Favoritos')}
  else{favorites.push({id:s.id,title:displayTitle(s),artist:s.artist||'',thumbnail:s.thumbnail||'',duration:s.duration});toast('♥ Favoritada!');learn(s,3)}
- saveFav();refreshHearts(s.id);renderPlaylists()}
+ saveFav();localStorage.setItem('juplay_fav_updated',Date.now());refreshHearts(s.id);renderPlaylists();if(window.scheduleSync)scheduleSync()}
 function cycleSpeed(){sp=(sp+1)%speeds.length;audio.playbackRate=speeds[sp];
  toast('Velocidade: '+speeds[sp]+'x')}
 let timerLabel='';
@@ -1766,7 +1767,7 @@ function saveMixPlaylist(){
   if(s&&s.id&&!seen.has(s.id)){seen.add(s.id);items.push(s)}});
  if(!items.length){goTab('playlists');toast('Favorite músicas e o Mix fica salvo aqui.');return}
  let pl=playlists.find(p=>p.name==='Mix pra você');
- if(!pl){pl={name:'Mix pra você',songs:[],meta:{}};playlists.push(pl)}
+ if(!pl){pl={id:syncNewId(),name:'Mix pra você',songs:[],meta:{},updatedAt:Date.now()};playlists.push(pl)}
  pl.songs=items.map(s=>s.id);pl.meta={};items.forEach(s=>pl.meta[s.id]=s);savePL();
  toast('Mix pra você salvo nas suas playlists ✓')}
 function renderPicked(){
@@ -2467,6 +2468,186 @@ function watchPresence(){
   presenceUsers=s.docs.map(d=>({uid:d.id,...d.data()}));presenceError='';
   renderPanelList();
  },e=>{presenceError=(e&&e.code)||'sem leitura';renderPanelList()})}
+// ===== Sincronizacao pessoal celular <-> relogio (juplay-83) =====
+// Pareamento por codigo curto de uso unico (10 min) que troca por token
+// longo guardado so nos aparelhos. Sem login. So a lista sincroniza;
+// baixadas ficam em cada aparelho. Nada roda na abertura se nao pareado,
+// e pareado sincroniza atrasado, fora do caminho de buscar/tocar.
+function syncNewId(){try{const a=new Uint8Array(9);crypto.getRandomValues(a);
+ return 'pl-'+[...a].map(x=>x.toString(36).padStart(2,'0')).join('')}catch(e){
+ return 'pl-'+Math.random().toString(36).slice(2)+Date.now().toString(36)}}
+const SYNC_BASE='https://firestore.googleapis.com/v1/projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents';
+let syncRunning=false,syncTimer=null,syncPairPoll=null;
+const syncToken=()=>localStorage.getItem('juplay_sync_token')||'';
+async function syncSha(s){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function syncAuth(){
+ let a={};try{a=JSON.parse(localStorage.getItem('juplay_sync_auth')||'{}')}catch(e){}
+ if(a.idToken&&Date.now()<(a.exp||0)-60000)return a.idToken;
+ let r;
+ if(a.refreshToken){
+  r=await fetch('https://securetoken.googleapis.com/v1/token?key='+FIREBASE_CONFIG.apiKey,
+   {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(a.refreshToken)});
+  if(r.ok){const j=await r.json();
+   a={idToken:j.id_token,refreshToken:j.refresh_token,exp:Date.now()+(+j.expires_in||3600)*1000};
+   localStorage.setItem('juplay_sync_auth',JSON.stringify(a));return a.idToken}
+ }
+ r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FIREBASE_CONFIG.apiKey,
+  {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({returnSecureToken:true})});
+ if(!r.ok)throw new Error('auth '+r.status);
+ const j=await r.json();
+ a={idToken:j.idToken,refreshToken:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000};
+ localStorage.setItem('juplay_sync_auth',JSON.stringify(a));return a.idToken}
+async function syncHttp(method,path,body){
+ const t=await syncAuth();
+ const r=await fetch(SYNC_BASE+path,{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
+  body:body?JSON.stringify(body):undefined});
+ if(r.status===404)return null;
+ if(!r.ok)throw new Error('sync '+r.status);
+ const txt=await r.text();return txt?JSON.parse(txt):{}}
+const syncSongOut=s=>({id:s.id,title:s.title||'',artist:s.artist||'',
+ thumbnail:s.thumbnail||s.artwork||'',...(s.duration?{duration:s.duration}:{})});
+function syncBuildLocal(){
+ let changed=false;
+ playlists.forEach(p=>{if(!p.id){p.id=syncNewId();changed=true}
+  if(!p.updatedAt){p.updatedAt=Date.now();changed=true}});
+ if(changed)savePL();
+ return {v:1,
+  fav:{updatedAt:+localStorage.getItem('juplay_fav_updated')||0,
+       songs:favorites.filter(s=>s.id&&!String(s.id).startsWith('radio:')).map(syncSongOut)},
+  playlists:playlists.map(p=>({id:p.id,name:p.name,updatedAt:p.updatedAt||0,deleted:!!p.deleted,
+   songs:(p.songs||[]).map(id=>syncSongOut((p.meta&&p.meta[id])||{id}))}))}}
+function syncUnionSongs(a,b){const seen=new Set(),out=[];
+ [...(a||[]),...(b||[])].forEach(s=>{if(s&&s.id&&!seen.has(s.id)){seen.add(s.id);out.push(s)}});return out}
+function syncMergeList(a,b,union){
+ if(!a)return b||{updatedAt:0,songs:[]};if(!b)return a;
+ const out={...(b.updatedAt>a.updatedAt?b:a)};
+ if(union){out.songs=syncUnionSongs(a.songs,b.songs);
+  out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0,Date.now())}
+ return out}
+function syncMergePlaylist(a,b,union){
+ const out={...(b.updatedAt>a.updatedAt?b:a)};
+ if(union&&!a.deleted&&!b.deleted){out.deleted=false;
+  out.songs=syncUnionSongs(a.songs,b.songs);
+  out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0,Date.now())}
+ return out}
+function syncMerge(local,remote,firstUnion){
+ const byId=new Map(),idByName=new Map();
+ [...(local.playlists||[]),...(remote.playlists||[])].forEach(p=>{
+  if(!p||!p.id)return;
+  const nameKey=String(p.name||'').trim().toLowerCase();
+  if(firstUnion&&idByName.has(nameKey)&&idByName.get(nameKey)!==p.id){
+   const keepId=idByName.get(nameKey)<p.id?idByName.get(nameKey):p.id;
+   const dropId=keepId===p.id?idByName.get(nameKey):p.id;
+   const merged=syncMergePlaylist(byId.get(keepId)||p,byId.get(dropId)||p,true);
+   merged.id=keepId;byId.delete(dropId);byId.set(keepId,merged);idByName.set(nameKey,keepId);
+   byId.set(dropId,{id:dropId,name:p.name,updatedAt:Math.max(merged.updatedAt||0,Date.now()),
+    deleted:true,songs:[]});
+   return}
+  byId.set(p.id,byId.has(p.id)?syncMergePlaylist(byId.get(p.id),p,firstUnion):p);
+  idByName.set(nameKey,p.id)});
+ return {v:1,fav:syncMergeList(local.fav,remote.fav,firstUnion),
+  playlists:[...byId.values()]}}
+function syncApply(merged){
+ favorites=(merged.fav&&merged.fav.songs||[]).map(s=>({id:s.id,title:s.title,artist:s.artist||'',
+  thumbnail:s.thumbnail||'',duration:s.duration}));
+ localStorage.setItem('juplay_fav_updated',(merged.fav&&merged.fav.updatedAt)||0);
+ saveFav();
+ playlists=(merged.playlists||[]).filter(p=>!p.deleted).map(p=>({id:p.id,name:p.name,
+  updatedAt:p.updatedAt||0,songs:(p.songs||[]).map(s=>s.id),
+  meta:Object.fromEntries((p.songs||[]).map(s=>[s.id,syncSongOut(s)]))}));
+ savePL();renderPlaylists()}
+async function syncNow(){
+ if(!syncToken()||syncRunning)return false;
+ syncRunning=true;
+ try{
+  const docId=await syncSha('juplay-sync:'+syncToken());
+  const local=syncBuildLocal();
+  const doc=await syncHttp('GET','/juplay_sync/'+docId);
+  let remote=null;
+  if(doc&&doc.fields&&doc.fields.payload)remote=JSON.parse(doc.fields.payload.stringValue||'null');
+  const first=!localStorage.getItem('juplay_sync_done');
+  const merged=remote?syncMerge(local,remote,first):local;
+  syncApply(merged);
+  await syncHttp('PATCH','/juplay_sync/'+docId,{fields:{
+   payload:{stringValue:JSON.stringify(merged)},
+   atualizadoEm:{timestampValue:new Date().toISOString()},
+   origem:{stringValue:'celular'},versao:{integerValue:'1'}}});
+  localStorage.setItem('juplay_sync_done','1');
+  localStorage.setItem('juplay_sync_last',Date.now());
+  return true;
+ }catch(e){return false}
+ finally{syncRunning=false}}
+function scheduleSync(){if(!syncToken())return;
+ clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(),2500)}
+function syncSoon(){if(syncToken())setTimeout(()=>syncNow(),800)}
+window.scheduleSync=scheduleSync;window.syncSoon=syncSoon;
+async function syncGenerateCode(){
+ const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ const rnd=new Uint8Array(6);crypto.getRandomValues(rnd);
+ const code=[...rnd].map(x=>alphabet[x%32]).join('');
+ const tokBytes=new Uint8Array(32);crypto.getRandomValues(tokBytes);
+ const token=btoa(String.fromCharCode(...tokBytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const docId=await syncSha('juplay-pair:'+code);
+ const exp=new Date(Date.now()+10*60000);
+ await syncHttp('PATCH','/juplay_pareamento/'+docId,{fields:{
+  token:{stringValue:token},usado:{booleanValue:false},
+  criadoEm:{timestampValue:new Date().toISOString()},
+  expiraEm:{timestampValue:exp.toISOString()}}});
+ return {code,token,docId,exp}}
+function showSyncSheet(){
+ const paired=!!syncToken();
+ const last=+localStorage.getItem('juplay_sync_last')||0;
+ sheet('<h3>⌚ Sincronizar meu relógio</h3>'
+  +'<p class="small">Suas playlists e favoritas ficam iguais no celular e no relógio, sem login. '
+  +'As músicas baixadas ficam em cada aparelho.</p>'
+  +(paired
+   ?'<p class="small">Pareado ✓'+(last?' Última sincronização: '+new Date(last).toLocaleString('pt-BR'):'')+'</p>'
+    +'<button class="primary" id="syncNowBtn">Sincronizar agora</button>'
+    +'<button class="ghost" id="syncUnpairBtn">Desparear</button>'
+   :'<p class="small">Gere o código aqui e digite no relógio em Playlists → Sincronizar celular. '
+    +'O código vale 10 minutos e só serve uma vez.</p>'
+    +'<div id="syncCodeBox"></div>'
+    +'<button class="primary" id="syncGenBtn">Gerar código</button>'));
+ const gen=$('syncGenBtn');
+ if(gen)gen.onclick=async()=>{
+  gen.disabled=true;gen.textContent='Gerando…';
+  try{
+   const {code,token,docId}=await syncGenerateCode();
+   $('syncCodeBox').innerHTML='<p style="font-size:34px;font-weight:800;letter-spacing:3px;text-align:center;margin:14px 0">JU-'+code+'</p>'
+    +'<p class="small" style="text-align:center">Digite no relógio. Esperando parear…</p>';
+   gen.classList.add('hidden');
+   clearInterval(syncPairPoll);
+   const started=Date.now();
+   syncPairPoll=setInterval(async()=>{
+    if(Date.now()-started>10*60000){clearInterval(syncPairPoll);
+     $('syncCodeBox').innerHTML='<p class="small">Código vencido. Gere outro.</p>';
+     gen.classList.remove('hidden');gen.disabled=false;gen.textContent='Gerar código';return}
+    try{
+     const doc=await syncHttp('GET','/juplay_pareamento/'+docId);
+     if(doc===null){ // relogio leu e apagou: pareado
+      clearInterval(syncPairPoll);
+      localStorage.setItem('juplay_sync_token',token);
+      localStorage.removeItem('juplay_sync_done');
+      const ok=await syncNow();
+      toast(ok?'Relógio pareado e sincronizado ✓':'Pareado ✓ Sincroniza na próxima abertura');
+      showSyncSheet()}
+    }catch(e){}
+   },3000);
+  }catch(e){
+   gen.disabled=false;gen.textContent='Gerar código';
+   toast('Não consegui gerar o código agora. Confira a internet.')}};
+ const nowBtn=$('syncNowBtn');
+ if(nowBtn)nowBtn.onclick=async()=>{nowBtn.disabled=true;nowBtn.textContent='Sincronizando…';
+  const ok=await syncNow();toast(ok?'Sincronizado ✓':'Não consegui sincronizar agora');
+  showSyncSheet()};
+ const un=$('syncUnpairBtn');
+ if(un)un.onclick=()=>{localStorage.removeItem('juplay_sync_token');
+  localStorage.removeItem('juplay_sync_done');toast('Despareado neste aparelho');showSyncSheet()}}
+const _syncBtn=$('syncWatchBtn');if(_syncBtn)_syncBtn.onclick=showSyncSheet;
+if(syncToken())setTimeout(()=>syncNow(),4000);
+
 function evaluateGate(){
  const gate=$('gate');if(!gate)return;
  if(!accessControlOn||isAdmin()){gate.classList.add('hidden');return}
