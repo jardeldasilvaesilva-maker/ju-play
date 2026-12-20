@@ -612,7 +612,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-81';
+const VERSION='juplay-82';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -2117,10 +2117,11 @@ function ytSilentTimeout(){
   ytStatus(ytHasCache()?'Mostrando suas playlists salvas neste aparelho. Toque em Reconectar com Google para atualizar.':'O Google não respondeu à reconexão automática. Toque em Reconectar com Google para ver suas playlists.');
  setTimeout(()=>maybeSilentRenew('retry'),5*60000)}
 function maybeSilentRenew(reason){
- if(isWebViewApp()||!GOOGLE_CLIENT_ID||!(ytChannelName||ytHasCache()))return;
- if(ytValid()&&ytTokenExp-Date.now()>10*60000)return;
- if(Date.now()-ytSilentAt<30000)return; // nao insistir sem parar
- requestYtToken({silent:true,loadPlaylists:reason!=='timer'})}
+ /* juplay-82: login Google/playlists do YouTube removidos a pedido
+    do Jardel (juplay-75). A reconexao silenciosa continuava disparando
+    popup OAuth para quem tinha sessao antiga salva ao abrir Playlists
+    (varreduras 19 e 20/12/2026). Nao reconectar nunca sozinho. */
+ return}
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden)maybeSilentRenew('visible')});
 async function requestYtToken(opts){

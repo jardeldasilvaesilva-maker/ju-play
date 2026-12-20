@@ -1,15 +1,15 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 198,
-  "date": "2026-12-19",
+  "apkVersionCode": 197,
+  "date": "2026-12-20",
   "notes": [
-    "🏠 Tela inicial limpa: sem repetições, busca maior.",
-    "🎵 Música e Rádios em foco: Podcasts saiu, app mais leve.",
-    "🔧 Correção da falha contínua em segundo plano no celular."
+    "🔧 Corrigido: abrir Playlists não chama mais o login do Google.",
+    "🎵 Música e Rádios em foco, sem Podcasts, app mais leve.",
+    "🏠 Tela inicial limpa: sem repetições, busca maior."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 198,
-  "version": "juplay-81",
+  "radioWearApkVersionCode": 197,
+  "version": "juplay-82",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 198
+  "wearApkVersionCode": 197
 }
