@@ -20,7 +20,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Sincronizacao pessoal de playlists celular <-> relogio (juplay-83).
+ * Sincronizacao pessoal de playlists celular <-> relogio (juplay-84).
  * Pareamento por codigo curto de uso unico (10 min) que troca por um
  * token longo guardado so nos aparelhos. Sem login. So a lista sincroniza;
  * arquivos baixados ficam em cada aparelho. Roda em segundo plano, fora
@@ -37,6 +37,7 @@ final class Sync {
     private final SharedPreferences prefs;      // juplay_wear (listas)
     private final SharedPreferences authPrefs;  // juplay_sync_auth (token anonimo)
     private volatile boolean running = false;
+    private volatile Done pendingDone = null;
 
     Sync(Context ctx) {
         prefs = ctx.getSharedPreferences("juplay_wear", Context.MODE_PRIVATE);
@@ -95,7 +96,7 @@ final class Sync {
     // ---------- sincronizacao ----------
     void syncNow(final Done done) {
         if (!paired()) { if (done != null) done.run(false, "Relógio ainda não pareado."); return; }
-        if (running) { if (done != null) done.run(true, "Sincronizando…"); return; }
+        if (running) { pendingDone = done; return; }
         running = true;
         new Thread(() -> {
             boolean ok = false; String msg = "Não consegui sincronizar agora.";
@@ -105,15 +106,21 @@ final class Sync {
                     String docId = sha256Hex("juplay-sync:" + prefs.getString("syncToken", ""));
                     JSONObject local = buildLocal();
                     JSONObject remote = null;
+                    String origem = "";
                     JSONObject doc = http("GET", BASE + "/juplay_sync/" + docId, null, token);
                     if (doc != null) {
                         JSONObject f = doc.optJSONObject("fields");
                         String payload = f == null || f.optJSONObject("payload") == null ? ""
                             : f.optJSONObject("payload").optString("stringValue", "");
                         if (!payload.isEmpty()) remote = new JSONObject(payload);
+                        if (f != null && f.optJSONObject("origem") != null)
+                            origem = f.optJSONObject("origem").optString("stringValue", "");
                     }
+                    // primeira uniao so quando o payload veio do celular;
+                    // envio proprio sozinho nao consome a primeira sync
                     boolean first = !prefs.getBoolean("syncDone", false);
-                    JSONObject merged = remote == null ? local : merge(local, remote, first);
+                    boolean union = first && remote != null && !"relogio".equals(origem);
+                    JSONObject merged = remote == null ? local : merge(local, remote, union);
                     applyMerged(merged);
                     JSONObject fields = new JSONObject();
                     fields.put("payload", str(merged.toString()));
@@ -123,14 +130,16 @@ final class Sync {
                     JSONObject body = new JSONObject(); body.put("fields", fields);
                     JSONObject resp = http("PATCH", BASE + "/juplay_sync/" + docId, body.toString(), token);
                     if (resp != null) {
-                        prefs.edit().putBoolean("syncDone", true)
-                            .putLong("syncLast", System.currentTimeMillis()).apply();
+                        if (union) prefs.edit().putBoolean("syncDone", true).apply();
+                        prefs.edit().putLong("syncLast", System.currentTimeMillis()).apply();
                         ok = true; msg = "Playlists sincronizadas ✓";
                     }
                 }
             } catch (Exception ignored) {}
             running = false;
             if (done != null) done.run(ok, msg);
+            Done pd = pendingDone; pendingDone = null;
+            if (pd != null && pd != done) pd.run(ok, msg);
         }).start();
     }
 
@@ -273,7 +282,7 @@ final class Sync {
         long ta = a.optLong("updatedAt", 0), tb = b.optLong("updatedAt", 0);
         JSONObject newer = tb > ta ? b : a;
         JSONObject out = new JSONObject(newer.toString());
-        if (union && !a.optBoolean("deleted", false) && !b.optBoolean("deleted", false)) {
+        if ((union || ta == tb) && !a.optBoolean("deleted", false) && !b.optBoolean("deleted", false)) {
             out.put("deleted", false);
             out.put("songs", unionSongs(a.optJSONArray("songs"), b.optJSONArray("songs")));
             out.put("updatedAt", Math.max(Math.max(ta, tb), System.currentTimeMillis()));
@@ -286,7 +295,7 @@ final class Sync {
         if (b == null) return a;
         long ta = a.optLong("updatedAt", 0), tb = b.optLong("updatedAt", 0);
         JSONObject out = new JSONObject((tb > ta ? b : a).toString());
-        if (union) {
+        if (union || ta == tb) { // empate: une, lado vazio nao apaga o outro
             out.put("songs", unionSongs(a.optJSONArray("songs"), b.optJSONArray("songs")));
             out.put("updatedAt", Math.max(Math.max(ta, tb), System.currentTimeMillis()));
         }

@@ -82,6 +82,8 @@ public class MainActivity extends Activity {
     Presenca presenca;
     Sync sync;
     boolean emHome = true;
+    long lastPlaylistSyncTry = 0;
+    boolean playlistSyncRefresh = false;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -807,6 +809,15 @@ root.setBackgroundColor(Color.BLACK);
 
     // ---------- playlists (sem login: prontas + baixadas/favoritas) ----------
     void showPlaylists() {
+        // Abrir Playlists sincroniza (celular pode ter subido depois) e
+        // redesenha quando terminar; trava evita laco de redesenho.
+        if (sync != null && sync.paired() && !playlistSyncRefresh
+                && System.currentTimeMillis() - lastPlaylistSyncTry > 15000) {
+            lastPlaylistSyncTry = System.currentTimeMillis();
+            sync.syncNow((ok, msg) -> runOnUiThread(() -> {
+                if (ok) { playlistSyncRefresh = true; showPlaylists(); playlistSyncRefresh = false; }
+            }));
+        }
         screen(); backTop(this::showHome);
         label("📃 Playlists", 20, true);
         List<Song> downs=savedSongs("downloads"); downs.removeIf(x -> !songFile(x).exists());
