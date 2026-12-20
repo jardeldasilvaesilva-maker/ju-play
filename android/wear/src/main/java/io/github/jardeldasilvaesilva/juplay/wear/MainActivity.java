@@ -80,12 +80,17 @@ public class MainActivity extends Activity {
     int idx = -1;
     SharedPreferences prefs;
     Presenca presenca;
+    Sync sync;
     boolean emHome = true;
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         prefs = getSharedPreferences("juplay_wear", MODE_PRIVATE);
         presenca = new Presenca(this);
+        sync = new Sync(this);
+        // Sincroniza em segundo plano, depois da abertura (so se pareado).
+        if (sync.paired()) new android.os.Handler(android.os.Looper.getMainLooper())
+            .postDelayed(() -> sync.syncNow(null), 4000);
         audio = getSystemService(AudioManager.class);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (android.os.Build.VERSION.SDK_INT >= 33
@@ -438,6 +443,10 @@ root.setBackgroundColor(Color.BLACK);
             if(o!=null && !s.id.equals(o.optString("id"))) out.put(o);
         }
         prefs.edit().putString(key,out.toString()).apply();
+        if ("favs".equals(key) || "minhaPlaylist".equals(key)) {
+            Sync.touch(prefs, key);
+            if (sync != null && sync.paired()) sync.syncNow(null);
+        }
     }
     void toggleFavorite(Song s){
         String key=s.isPodcast()?"podFavs":"favs";
@@ -808,6 +817,22 @@ root.setBackgroundColor(Color.BLACK);
             favs.isEmpty()?"":favs.get(0).artUrl(),false,v -> showSaved(true));
         artistRow("Minha playlist",mine.size()+" músicas que você adicionou",
             mine.isEmpty()?"":mine.get(0).artUrl(),false,v -> showSavedKey("minhaPlaylist","Minha playlist"));
+        // Playlists sincronizadas do celular (so aparecem depois de parear)
+        try {
+            org.json.JSONArray synced = new org.json.JSONArray(prefs.getString("syncPlaylists", "[]"));
+            for (int i = 0; i < synced.length(); i++) {
+                org.json.JSONObject p = synced.optJSONObject(i);
+                if (p == null || p.optBoolean("deleted", false)) continue;
+                org.json.JSONArray songs = p.optJSONArray("songs");
+                final String pid = p.optString("id"), pname = p.optString("name", "Playlist");
+                final int count = songs == null ? 0 : songs.length();
+                artistRow(pname, count + " músicas • do celular", "", false,
+                    v -> showSyncedPlaylist(pid, pname));
+            }
+        } catch (Exception ignored) {}
+        menuRow("⌚","Sincronizar celular",
+            sync.paired() ? "Pareado • toque para sincronizar" : "Parear com o celular",
+            v -> showSync());
         label("Playlists prontas", 16, true);
         muted("Toque, abre e toca a fila inteira",13);
         for (String[] preset : PRESETS) {
@@ -816,6 +841,64 @@ root.setBackgroundColor(Color.BLACK);
             ImageView iv=artistRow("Playlist de "+pr[0],"Pronta pra ouvir",art,false,
                 v -> searchPlaylists(pr[1], pr[0]));
             if(art.isEmpty()) fetchArtistArt(pr[0],iv);
+        }
+    }
+    // Playlist vinda do celular pela sincronizacao
+    void showSyncedPlaylist(String pid, String pname) {
+        screen(); backTop(this::showPlaylists); label(pname, 20, true);
+        List<Song> songs = new ArrayList<>();
+        try {
+            org.json.JSONArray synced = new org.json.JSONArray(prefs.getString("syncPlaylists", "[]"));
+            for (int i = 0; i < synced.length(); i++) {
+                org.json.JSONObject p = synced.optJSONObject(i);
+                if (p == null || !pid.equals(p.optString("id"))) continue;
+                org.json.JSONArray arr = p.optJSONArray("songs");
+                if (arr != null) for (int j = 0; j < arr.length(); j++) {
+                    org.json.JSONObject o = arr.optJSONObject(j);
+                    if (o != null) songs.add(new Song(o.optString("id"), o.optString("title"),
+                        o.optString("artist"), "", o.optString("thumbnail"), ""));
+                }
+            }
+        } catch (Exception ignored) {}
+        if (songs.isEmpty()) label("Nada aqui ainda", 15, false);
+        else menuRow("▶","Tocar tudo",songs.size()+" músicas na fila",
+            v -> { queue = songs; idx = 0; playCurrent(); });
+        for (int i = 0; i < songs.size(); i++) {
+            final int pos = i;
+            songRow(songs.get(i), v -> { queue = songs; idx = pos; playCurrent(); });
+        }
+    }
+    // Pareamento pessoal celular <-> relogio (codigo gerado no celular)
+    void showSync() {
+        screen(); backTop(this::showPlaylists);
+        label("⌚ Sincronizar celular", 19, true);
+        if (!sync.paired()) {
+            muted("No celular: Playlists → Sincronizar meu relógio → Gerar código. Digite o código aqui:", 13);
+            final EditText e = new EditText(this);
+            e.setHint("JU-XXXXXX"); e.setTextSize(18); e.setGravity(Gravity.CENTER);
+            e.setTextColor(Color.WHITE); e.setHintTextColor(Color.parseColor("#777777"));
+            e.setBackground(cardBg()); e.setPadding(dp(12), dp(12), dp(12), dp(12));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(58));
+            lp.setMargins(0, dp(8), 0, dp(8)); e.setLayoutParams(lp); root.addView(e);
+            btn("Parear", v -> {
+                toast("Pareando…");
+                sync.pair(e.getText().toString(), (ok, msg) -> runOnUiThread(() -> {
+                    toast(msg); if (ok) showPlaylists();
+                }));
+            });
+        } else {
+            long last = sync.lastSync();
+            muted(last > 0 ? "Pareado ✓ Última sincronização: "
+                + new java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+                    .format(new java.util.Date(last))
+                : "Pareado ✓", 13);
+            muted("Playlists e favoritas iguais nos dois. Baixadas ficam em cada aparelho.", 12);
+            btn("Sincronizar agora", v -> {
+                toast("Sincronizando…");
+                sync.syncNow((ok, msg) -> runOnUiThread(() -> { toast(msg); showSync(); }));
+            });
+            btnDark("Desparear", v -> { sync.unpair(); toast("Despareado"); showSync(); });
         }
     }
     void searchPlaylists(String q, String labelText) {
@@ -990,6 +1073,10 @@ root.setBackgroundColor(Color.BLACK);
             o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist); o.put("url", s.url); o.put("artwork", s.artwork); o.put("album", s.album);
             a.put(o);
             prefs.edit().putString(key, a.toString()).apply();
+            if ("favs".equals(key) || "minhaPlaylist".equals(key)) {
+                Sync.touch(prefs, key);
+                if (sync != null && sync.paired()) sync.syncNow(null);
+            }
         } catch (Exception ignored) {}
     }
     List<Song> savedSongs(String key) {
@@ -1304,6 +1391,41 @@ root.setBackgroundColor(Color.BLACK);
             toast("Nas favoritas ❤️"); showPlayer(); });
         menuRow("📃","Minha playlist","Sua lista no relógio",v -> {
             addToMyPlaylist(s); showPlayer(); });
+        // Playlists sincronizadas do celular tambem recebem musica daqui
+        try {
+            org.json.JSONArray synced = new org.json.JSONArray(prefs.getString("syncPlaylists", "[]"));
+            for (int i = 0; i < synced.length(); i++) {
+                org.json.JSONObject p = synced.optJSONObject(i);
+                if (p == null || p.optBoolean("deleted", false)) continue;
+                final String pid = p.optString("id"), pname = p.optString("name", "Playlist");
+                menuRow("🎵", pname, "Do celular", v -> {
+                    addToSyncedPlaylist(pid, s);
+                    toast("Salva em " + pname); showPlayer();
+                });
+            }
+        } catch (Exception ignored) {}
+    }
+    void addToSyncedPlaylist(String pid, Song s) {
+        try {
+            org.json.JSONArray synced = new org.json.JSONArray(prefs.getString("syncPlaylists", "[]"));
+            for (int i = 0; i < synced.length(); i++) {
+                org.json.JSONObject p = synced.optJSONObject(i);
+                if (p == null || !pid.equals(p.optString("id"))) continue;
+                org.json.JSONArray songs = p.optJSONArray("songs");
+                if (songs == null) { songs = new org.json.JSONArray(); p.put("songs", songs); }
+                for (int j = 0; j < songs.length(); j++)
+                    if (s.id.equals(songs.optJSONObject(j).optString("id"))) return;
+                org.json.JSONObject o = new org.json.JSONObject();
+                o.put("id", s.id); o.put("title", s.title); o.put("artist", s.artist);
+                o.put("thumbnail", s.artwork);
+                songs.put(o);
+                p.put("updatedAt", System.currentTimeMillis());
+                prefs.edit().putString("syncPlaylists", synced.toString()).apply();
+                Sync.touch(prefs, pid);
+                if (sync != null && sync.paired()) sync.syncNow(null);
+                return;
+            }
+        } catch (Exception ignored) {}
     }
     // ---------- RADIOS no relogio (FC FM + busca, reconecta sozinha) ----------
     Song radioSong(String name,String url,String sub){

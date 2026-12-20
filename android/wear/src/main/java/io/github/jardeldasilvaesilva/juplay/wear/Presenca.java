@@ -28,7 +28,7 @@ import java.util.UUID;
  */
 final class Presenca {
     // Config publica do app web (mesma do site); nao e senha.
-    private static final String API_KEY = "AIzaSyCVJaylMPxGxkjV_VJGd2DFYZG5tZ4FSbg";
+    static final String API_KEY = "AIzaSyCVJaylMPxGxkjV_VJGd2DFYZG5tZ4FSbg";
     private static final String PROJECT = "jardel-foco-ia";
 
     private final SharedPreferences prefs;
