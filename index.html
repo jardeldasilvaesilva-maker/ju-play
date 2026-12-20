@@ -613,7 +613,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-83';
+const VERSION='juplay-84';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -2504,7 +2504,7 @@ async function syncHttp(method,path,body){
  const r=await fetch(SYNC_BASE+path,{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},
   body:body?JSON.stringify(body):undefined});
  if(r.status===404)return null;
- if(!r.ok)throw new Error('sync '+r.status);
+ if(!r.ok){const e=new Error('sync '+r.status);e.status=r.status;throw e}
  const txt=await r.text();return txt?JSON.parse(txt):{}}
 const syncSongOut=s=>({id:s.id,title:s.title||'',artist:s.artist||'',
  thumbnail:s.thumbnail||s.artwork||'',...(s.duration?{duration:s.duration}:{})});
@@ -2523,12 +2523,13 @@ function syncUnionSongs(a,b){const seen=new Set(),out=[];
 function syncMergeList(a,b,union){
  if(!a)return b||{updatedAt:0,songs:[]};if(!b)return a;
  const out={...(b.updatedAt>a.updatedAt?b:a)};
- if(union){out.songs=syncUnionSongs(a.songs,b.songs);
+ // empate (listas antigas sem carimbo): une, lado vazio nao apaga o outro
+ if(union||(a.updatedAt||0)===(b.updatedAt||0)){out.songs=syncUnionSongs(a.songs,b.songs);
   out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0,Date.now())}
  return out}
 function syncMergePlaylist(a,b,union){
  const out={...(b.updatedAt>a.updatedAt?b:a)};
- if(union&&!a.deleted&&!b.deleted){out.deleted=false;
+ if((union||(a.updatedAt||0)===(b.updatedAt||0))&&!a.deleted&&!b.deleted){out.deleted=false;
   out.songs=syncUnionSongs(a.songs,b.songs);
   out.updatedAt=Math.max(a.updatedAt||0,b.updatedAt||0,Date.now())}
  return out}
@@ -2565,16 +2566,20 @@ async function syncNow(){
   const docId=await syncSha('juplay-sync:'+syncToken());
   const local=syncBuildLocal();
   const doc=await syncHttp('GET','/juplay_sync/'+docId);
-  let remote=null;
+  let remote=null,origem='';
   if(doc&&doc.fields&&doc.fields.payload)remote=JSON.parse(doc.fields.payload.stringValue||'null');
+  if(doc&&doc.fields&&doc.fields.origem)origem=doc.fields.origem.stringValue||'';
+  // primeira uniao so quando o payload veio do relogio; envio proprio
+  // sozinho nao consome a primeira sincronizacao
   const first=!localStorage.getItem('juplay_sync_done');
-  const merged=remote?syncMerge(local,remote,first):local;
+  const union=first&&!!remote&&origem!=='celular';
+  const merged=remote?syncMerge(local,remote,union):local;
   syncApply(merged);
   await syncHttp('PATCH','/juplay_sync/'+docId,{fields:{
    payload:{stringValue:JSON.stringify(merged)},
    atualizadoEm:{timestampValue:new Date().toISOString()},
    origem:{stringValue:'celular'},versao:{integerValue:'1'}}});
-  localStorage.setItem('juplay_sync_done','1');
+  if(union)localStorage.setItem('juplay_sync_done','1');
   localStorage.setItem('juplay_sync_last',Date.now());
   return true;
  }catch(e){return false}
@@ -2596,6 +2601,36 @@ async function syncGenerateCode(){
   criadoEm:{timestampValue:new Date().toISOString()},
   expiraEm:{timestampValue:exp.toISOString()}}});
  return {code,token,docId,exp}}
+async function syncPairDone(token){
+ clearInterval(syncPairPoll);
+ localStorage.removeItem('juplay_sync_pending');
+ localStorage.setItem('juplay_sync_token',token);
+ localStorage.removeItem('juplay_sync_done');
+ const ok=await syncNow();
+ toast(ok?'Relógio pareado e sincronizado ✓':'Pareado ✓ Sincroniza na próxima abertura');
+ if($('syncCodeBox')||$('syncNowBtn')||$('syncGenBtn'))showSyncSheet()}
+function syncWatchPairing(token,docId,exp){
+ clearInterval(syncPairPoll);
+ const check=async()=>{
+  if(Date.now()>exp){clearInterval(syncPairPoll);
+   localStorage.removeItem('juplay_sync_pending');
+   const box=$('syncCodeBox'),gen=$('syncGenBtn');
+   if(box)box.innerHTML='<p class="small">Código vencido. Gere outro.</p>';
+   if(gen){gen.classList.remove('hidden');gen.disabled=false;gen.textContent='Gerar código'}
+   return}
+  try{
+   const doc=await syncHttp('GET','/juplay_pareamento/'+docId);
+   if(doc===null)syncPairDone(token); // apagado pelo relogio
+  }catch(e){
+   // Firestore nega leitura de documento apagado/inexistente com 403
+   // (nao 404): dentro da validade do codigo, 403 = relogio resgatou
+   if(e&&e.status===403)syncPairDone(token)} };
+ syncPairPoll=setInterval(check,3000);check()}
+function syncResumePending(){
+ if(syncToken())return;
+ try{const p=JSON.parse(localStorage.getItem('juplay_sync_pending')||'null');
+  if(p&&p.token&&p.docId&&Date.now()<(p.exp||0))syncWatchPairing(p.token,p.docId,p.exp);
+  else if(p)localStorage.removeItem('juplay_sync_pending')}catch(e){}}
 function showSyncSheet(){
  const paired=!!syncToken();
  const last=+localStorage.getItem('juplay_sync_last')||0;
@@ -2603,7 +2638,7 @@ function showSyncSheet(){
   +'<p class="small">Suas playlists e favoritas ficam iguais no celular e no relógio, sem login. '
   +'As músicas baixadas ficam em cada aparelho.</p>'
   +(paired
-   ?'<p class="small">Pareado ✓'+(last?' Última sincronização: '+new Date(last).toLocaleString('pt-BR'):'')+'</p>'
+   ?'<p class="small" id="syncStatus">Pareado ✓'+(last?' Última sincronização: '+new Date(last).toLocaleString('pt-BR'):' ainda não sincronizou')+'</p>'
     +'<button class="primary" id="syncNowBtn">Sincronizar agora</button>'
     +'<button class="ghost" id="syncUnpairBtn">Desparear</button>'
    :'<p class="small">Gere o código aqui e digite no relógio em Playlists → Sincronizar celular. '
@@ -2618,35 +2653,26 @@ function showSyncSheet(){
    $('syncCodeBox').innerHTML='<p style="font-size:34px;font-weight:800;letter-spacing:3px;text-align:center;margin:14px 0">JU-'+code+'</p>'
     +'<p class="small" style="text-align:center">Digite no relógio. Esperando parear…</p>';
    gen.classList.add('hidden');
-   clearInterval(syncPairPoll);
-   const started=Date.now();
-   syncPairPoll=setInterval(async()=>{
-    if(Date.now()-started>10*60000){clearInterval(syncPairPoll);
-     $('syncCodeBox').innerHTML='<p class="small">Código vencido. Gere outro.</p>';
-     gen.classList.remove('hidden');gen.disabled=false;gen.textContent='Gerar código';return}
-    try{
-     const doc=await syncHttp('GET','/juplay_pareamento/'+docId);
-     if(doc===null){ // relogio leu e apagou: pareado
-      clearInterval(syncPairPoll);
-      localStorage.setItem('juplay_sync_token',token);
-      localStorage.removeItem('juplay_sync_done');
-      const ok=await syncNow();
-      toast(ok?'Relógio pareado e sincronizado ✓':'Pareado ✓ Sincroniza na próxima abertura');
-      showSyncSheet()}
-    }catch(e){}
-   },3000);
+   // guarda o pareamento pendente: fechar janela/app nao perde o token
+   localStorage.setItem('juplay_sync_pending',JSON.stringify(
+    {token,docId,exp:Date.now()+10*60000}));
+   syncWatchPairing(token,docId,Date.now()+10*60000);
   }catch(e){
    gen.disabled=false;gen.textContent='Gerar código';
    toast('Não consegui gerar o código agora. Confira a internet.')}};
+ if(paired)syncNow().then(ok=>{const st=$('syncStatus');
+  if(st)st.textContent=ok?'Pareado ✓ Última sincronização: '+new Date().toLocaleString('pt-BR')
+   :'Pareado ✓ não consegui sincronizar agora, confira a internet'});
  const nowBtn=$('syncNowBtn');
  if(nowBtn)nowBtn.onclick=async()=>{nowBtn.disabled=true;nowBtn.textContent='Sincronizando…';
   const ok=await syncNow();toast(ok?'Sincronizado ✓':'Não consegui sincronizar agora');
   showSyncSheet()};
  const un=$('syncUnpairBtn');
  if(un)un.onclick=()=>{localStorage.removeItem('juplay_sync_token');
+  localStorage.removeItem('juplay_sync_pending');
   localStorage.removeItem('juplay_sync_done');toast('Despareado neste aparelho');showSyncSheet()}}
 const _syncBtn=$('syncWatchBtn');if(_syncBtn)_syncBtn.onclick=showSyncSheet;
-if(syncToken())setTimeout(()=>syncNow(),4000);
+if(syncToken())setTimeout(()=>syncNow(),4000);else syncResumePending();
 
 function evaluateGate(){
  const gate=$('gate');if(!gate)return;
