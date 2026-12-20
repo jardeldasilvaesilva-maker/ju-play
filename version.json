@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 197,
+  "apkVersionCode": 199,
   "date": "2026-12-20",
   "notes": [
     "🔧 Corrigido: abrir Playlists não chama mais o login do Google.",
@@ -8,8 +8,8 @@
     "🏠 Tela inicial limpa: sem repetições, busca maior."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 197,
+  "radioWearApkVersionCode": 199,
   "version": "juplay-82",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 197
+  "wearApkVersionCode": 199
 }
