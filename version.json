@@ -1,13 +1,13 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 204,
+  "apkVersionCode": 205,
   "date": "2026-12-23",
   "notes": [
     "🔧 Baixar tudo: resumo final na tela e tentar de novo só as que faltaram."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 204,
+  "radioWearApkVersionCode": 205,
   "version": "juplay-85",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 204
+  "wearApkVersionCode": 205
 }
