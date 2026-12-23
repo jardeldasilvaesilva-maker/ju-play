@@ -613,7 +613,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-84';
+const VERSION='juplay-85';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -942,13 +942,13 @@ function destSheetList(items,name){
   const tx=document.createElement('span');tx.textContent=label;
   if(sub){const sm=document.createElement('small');sm.textContent=sub;tx.appendChild(sm)}
   b.append(di,tx);b.onclick=()=>{el.classList.add('hidden');fn()};el.appendChild(b)};
- mk('📁','Biblioteca','Cria a playlist “'+name+'” neste aparelho',()=>downloadPlaylist(items,name));
+ mk('📁','Biblioteca','Só baixa para a biblioteca offline, sem criar playlist',()=>downloadPlaylist(items,name,{dest:'biblioteca'}));
  mk('♥','Favoritos','Joga todas nos Favoritos e baixa',()=>{
    items.forEach(it=>{if(!favorites.find(f=>f.id===it.id))favorites.push(it)});
-   saveFav();refreshHearts();renderPlaylists();downloadPlaylist(items,'Favoritos')},'fav');
- playlists.forEach(p=>mk('🎵',p.name,p.songs.length+' músicas',()=>downloadPlaylist(items,p.name)));
+   saveFav();refreshHearts();renderPlaylists();downloadPlaylist(items,'Favoritos',{dest:'favoritos'})},'fav');
+ playlists.forEach(p=>mk('🎵',p.name,p.songs.length+' músicas',()=>downloadPlaylist(items,p.name,{dest:'playlist'})));
  const inp=document.createElement('input');inp.placeholder='Nova playlist';el.appendChild(inp);
- mk('➕','Criar playlist nova','Usar o nome acima',()=>{const n=inp.value.trim();if(n)downloadPlaylist(items,n)});
+ mk('➕','Criar playlist nova','Usar o nome acima',()=>{const n=inp.value.trim();if(n)downloadPlaylist(items,n,{dest:'playlist'})});
  const c=document.createElement('button');c.className='primary';c.textContent='Cancelar';
  c.onclick=()=>el.classList.add('hidden');el.appendChild(c);el.classList.remove('hidden')}
 async function openReadyPlaylist(pl,list,q,downloadAll){
@@ -1120,37 +1120,40 @@ async function downloadChunked(url,onProgress,extSignal){
   }finally{clearTimeout(t)}
  }
  throw new Error('a conexão caiu várias vezes no meio do download'+(lastErr?' ('+lastErr.message+')':''))}
-async function download(item,dest,batch){
+async function download(item,dest,batch,signal){
  if(busyDownload&&!batch){msg('Já tem um download em andamento. Espera ele terminar.');return false}
  if(isDownloaded(item)){if(!batch){msg('✓ Já baixada, toca offline: '+item.title);paintDownloaded(item.id)}return true}
  if(!batch){try{const all=await allSongs();if(all.find(x=>x.id===item.id)){downloadedIds.add(item.id);paintDownloaded(item.id);msg('✓ Já baixada, toca offline: '+item.title);return true}}catch(e){}}
  busyDownload=true;
+ const say=t=>{if(!batch)msg(t)}; /* juplay-85: no lote quem fala e o progresso/resumo do lote */
  const label='Baixando '+(dest?'para '+dest+' ':'');
- msg(label+'... 0%');
+ say(label+'... 0%');
  const onP=(got,total,retry)=>{const pct=total?Math.min(100,Math.round(got/total*100)):null;
-  msg(label+'... '+(pct===null?(got/1048576).toFixed(1)+' MB':pct+'%')+(retry?' (conexão caiu, tentando de novo...)':''))};
+  say(label+'... '+(pct===null?(got/1048576).toFixed(1)+' MB':pct+'%')+(retry?' (conexão caiu, tentando de novo...)':''))};
  try{let blob=bufferCache.get(item.id)||null,title=item.title,artist=item.artist||'';
-  if(blob)msg(label+'... salvando…');
+  if(blob)say(label+'... salvando…');
   if(!blob&&API){let lastErr=null;
    for(let a=0;a<3&&!blob;a++){try{
      const r=await fetchTimeout(API+'/api/convert',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({url:'https://www.youtube.com/watch?v='+item.id,quality:'192'})},90000);
+      body:JSON.stringify({url:'https://www.youtube.com/watch?v='+item.id,quality:'192'}),signal},90000);
      if(!r.ok)throw new Error('conversor respondeu '+r.status);
      title=decodeURIComponent(r.headers.get('X-Title')||title);artist=decodeURIComponent(r.headers.get('X-Artist')||artist);
      blob=await r.blob();
-    }catch(e){lastErr=e;if(a<2){msg(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
+    }catch(e){lastErr=e;if(signal&&signal.aborted)break;if(a<2){say(label+'... caiu, tentando de novo...');await sleep(2000*(a+1))}}}
    if(!blob)throw lastErr||new Error('conversor indisponível');}
   else if(!blob){const hosts=[1,2,3,4,5,6].map(ci=>'https://yt-comp'+ci+'.chocolatemoo53.com/companion/latest_version?id='+encodeURIComponent(item.id)+'&itag=140&local=true');
    const ctrls=hosts.slice(0,3).map(()=>new AbortController());
+   if(signal){if(signal.aborted)ctrls.forEach(c=>{try{c.abort()}catch(e){}});
+    else signal.addEventListener('abort',()=>ctrls.forEach(c=>{try{c.abort()}catch(e){}}),{once:true})}
    try{blob=await Promise.any(hosts.slice(0,3).map((u,i)=>downloadChunked(u,onP,ctrls[i].signal)))}
-   catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP);break}catch(err){lastErr=err}}if(!blob)throw lastErr||new Error('download indisponível')}
+   catch(e){let lastErr=null;for(const u of hosts.slice(3)){try{blob=await downloadChunked(u,onP,signal);break}catch(err){lastErr=err;if(signal&&signal.aborted)break}}if(!blob)throw lastErr||new Error('download indisponível')}
    finally{ctrls.forEach(c=>{try{c.abort()}catch(e){}})}}
   const song={id:item.id,title,artist,thumbnail:item.thumbnail||'',blob};
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   downloadedIds.add(song.id);
   queue.forEach(x=>{if(x.id===song.id){x.title=title;x.artist=artist;if(!x.thumbnail)x.thumbnail=song.thumbnail}});
-  msg('✓ Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
+  say('✓ Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
   document.querySelectorAll('.row').forEach(r=>{if(r.dataset.id===song.id){
    const sm=r.querySelector('.small');if(sm)sm.textContent=sm.textContent.replace('online, sem baixar','toca offline')}});
   paintDownloaded(song.id);
@@ -1158,24 +1161,54 @@ async function download(item,dest,batch){
  }catch(e){if(!batch)msg('Não consegui baixar agora: '+e.message+'. Tente de novo em instantes.');return false}
  finally{if(!batch){busyDownload=false;pumpPhotos();prewarmNext()}}}
 
-async function downloadPlaylist(items,name){
+/* juplay-85: baixar tudo com resumo FIXO na tela e tentar de novo so as que
+   faltaram; Biblioteca nao cria playlist; faixa travada no lote tem teto de
+   70s para o lote sempre fechar com resumo (antes parava 9/10 sem aviso) */
+async function downloadBatchItem(it,dest){
+ const ctl=new AbortController();
+ const t=setTimeout(()=>ctl.abort(),70000);
+ try{return await download(it,dest,true,ctl.signal)}finally{clearTimeout(t)}}
+function showBatchSummary(name,opts,total,ok,skip,failed){
+ const have=ok+skip;
+ const lines=[have+' de '+total+' músicas na biblioteca offline.'];
+ if(ok)lines.push('✓ '+ok+' baixada(s) agora.');
+ if(skip)lines.push('✓ '+skip+' já estava(m) baixada(s).');
+ if(failed.length)lines.push('⚠️ '+failed.length+' não baixou(aram):');
+ const s=$('sheet');if(typeof lyricsOpen!=='undefined')lyricsOpen=false;
+ s.innerHTML='<div class="sheet-grab"></div><h3>⬇ Baixar tudo — '+(failed.length?'faltou um pouco':'pronto!')+'</h3><p>'
+  +lines.map(escHtml).join('<br>')+'</p>'
+  +(failed.length?'<p class="small">'+failed.map(it=>'• '+escHtml(it.title||'Faixa sem título')).join('<br>')+'</p>':'');
+ if(failed.length){const r=document.createElement('button');r.className='primary';
+  r.textContent='↻ Tentar de novo só as que faltaram ('+failed.length+')';
+  r.onclick=()=>{s.classList.add('hidden');downloadPlaylist(failed,name,opts)};s.appendChild(r)}
+ const c=document.createElement('button');c.className=failed.length?'ghost':'primary';c.textContent='Fechar';
+ c.onclick=()=>s.classList.add('hidden');s.appendChild(c);s.classList.remove('hidden');
+ msg('Baixar tudo: '+have+' de '+total+' na biblioteca'
+  +(failed.length?'. '+failed.length+' falharam — resumo na tela para tentar de novo só as que faltam.':'.'))}
+async function downloadPlaylist(items,name,opts){
+ opts=opts||{};
  if(busyDownload){msg('Já tem download em andamento. Espera terminar.');return}
- const list=(items||[]).filter(it=>it&&it.id&&!it.blob);
+ const seenIds=new Set();
+ const list=(items||[]).filter(it=>it&&it.id&&!it.blob&&!seenIds.has(it.id)&&seenIds.add(it.id));
  if(!list.length){msg('Nada para baixar nesta playlist.');return}
- let p=playlists.find(x=>x.name===name);
- if(!p){p={id:syncNewId(),name,songs:[],meta:{},updatedAt:Date.now()};playlists.push(p);savePL()}
- busyDownload=true;let done=0,ok=0,skip=0,fail=0;
+ const destType=opts.dest||(name==='Favoritos'?'favoritos':'playlist');
+ let p=null;
+ if(destType==='playlist'){p=playlists.find(x=>x.name===name);
+  if(!p){p={id:syncNewId(),name,songs:[],meta:{},updatedAt:Date.now()};playlists.push(p);savePL();
+   if(window.scheduleSync)scheduleSync()}}
+ busyDownload=true;let done=0,ok=0,skip=0;const failed=[];
  try{await refreshDownloadedIds();const have=new Set(downloadedIds);
-  msg('Baixando playlist toda: 0 de '+list.length+'…');
+  msg('Baixando tudo: 0 de '+list.length+'…');
   let next=0;
   const worker=async()=>{while(next<list.length){const it=list[next++];
-   if(have.has(it.id)){skip++;addToPlaylist(p,it)}
-   else if(await download(it,name,true)){ok++;have.add(it.id)}
-   else fail++;
-   done++;msg('Baixando playlist toda: '+done+' de '+list.length+' ('+ok+' baixadas'+(skip?', '+skip+' já estavam':'')+(fail?', '+fail+' falharam':'')+')…')}};
+   if(have.has(it.id)){skip++;if(p)addToPlaylist(p,it)}
+   else if(await downloadBatchItem(it,destType==='biblioteca'?null:name)){ok++;have.add(it.id)}
+   else failed.push(it);
+   done++;msg('Baixando tudo: '+done+' de '+list.length+' ('+ok+' baixadas'
+    +(skip?', '+skip+' já estavam':'')+(failed.length?', '+failed.length+' falharam':'')+')…')}};
   await Promise.all([worker(),worker()]);
-  msg('Playlist completa offline: '+name+' — '+(ok+skip)+' de '+list.length+' músicas na biblioteca'+(fail?'. '+fail+' falharam, toque Baixar tudo de novo para tentar só as que faltam.':'.'));
   await refreshDownloadedIds();renderLibrary();renderPlaylists();
+  showBatchSummary(name,{...opts,dest:destType},list.length,ok,skip,failed);
  }finally{busyDownload=false;pumpPhotos();prewarmNext()}}
 async function renderLibrary(){const songs=await allSongs();downloadedIds=new Set(songs.map(x=>x.id));paintDownloaded();const el=$('library');
  el.innerHTML=songs.length?'':'<p class="small">Nenhuma música baixada ainda.</p>';
@@ -1190,7 +1223,7 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
  fav.dataset.nowName='Favoritos';fav.querySelector('.small').appendChild(dlCountSpan(favorites));
  const fb=document.createElement('button');fb.className='mini';fb.textContent='Tocar';
  fb.onclick=()=>{queue=favorites.slice();setOrigin({kind:'favoritos',name:'Favoritos',items:queue});idx=0;playCurrent()};fav.appendChild(fb);
- const fd=document.createElement('button');fd.className='ghost';fd.textContent='⬇ Baixar tudo';fd.onclick=()=>downloadPlaylist(favorites,'Favoritos');fav.appendChild(fd);el.appendChild(fav);
+ const fd=document.createElement('button');fd.className='ghost';fd.textContent='⬇ Baixar tudo';fd.onclick=()=>downloadPlaylist(favorites,'Favoritos',{dest:'favoritos'});fav.appendChild(fd);el.appendChild(fav);
  playlists.forEach(p=>{const d=document.createElement('div');d.className='row';
   d.innerHTML='<div class="grow"><div class="title"></div><div class="small">'+p.songs.length+' músicas</div></div>';
   d.dataset.nowName=p.name;d.querySelector('.small').appendChild(dlCountSpan(p.songs.map(id=>({id}))));
@@ -1201,7 +1234,7 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
    setOrigin({kind:'usuario',name:p.name,items:queue});idx=0;playCurrent()};
   d.appendChild(b);
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
-  db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name);d.appendChild(db);el.appendChild(d)})}
+  db.onclick=()=>downloadPlaylist(p.songs.map(id=>p.meta&&p.meta[id]).filter(Boolean),p.name,{dest:'playlist'});d.appendChild(db);el.appendChild(d)})}
 $('newpl').onclick=()=>{const n=$('plname').value.trim();if(!n)return;playlists.push({id:syncNewId(),name:n,songs:[],meta:{},updatedAt:Date.now()});savePL();if(window.scheduleSync)scheduleSync();$('plname').value='';renderPlaylists()};
 const audio=$('audio');let extMode=null,extWantPlay=false,extGen=0;
 /* juplay-62: desejo da pessoa na musica (pausa dela desliga; timer/erro
@@ -3763,7 +3796,7 @@ async function runTrip(all,missing){
    if(trip.cancelled)return;
    const x=missing[next++];
    if(downloadedIds.has(x.item.id)){trip.skip++}
-   else if(await download(x.item,x.dest,true)){trip.ok++}
+   else if(await downloadBatchItem(x.item,x.dest)){trip.ok++}
    else trip.fail++;
    trip.done++;
    tripPaint('⬇ Baixando pra viagem: '+trip.done+' de '+trip.total+'…')}};
