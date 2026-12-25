@@ -613,7 +613,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-85';
+const VERSION='juplay-86';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -678,24 +678,59 @@ Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah','Maneva','Armandin
 'Pop Internacional':['Ed Sheeran','Adele','Bruno Mars','Coldplay','Shakira','Taylor Swift','Beyoncé','Rihanna','Justin Bieber','Ariana Grande','Dua Lipa','Billie Eilish','The Weeknd','Imagine Dragons','Maroon 5','OneRepublic','Lady Gaga','Katy Perry','Miley Cyrus','Harry Styles'],
 'Anos 80':['Roupa Nova','Roberto Carlos','ABBA','Michael Jackson','Queen','Madonna','Cyndi Lauper','A-ha','Bon Jovi','Guns N Roses','Whitney Houston','George Michael','Tina Turner','Elton John','Bee Gees','Blitz','Kid Abelha','Biquini Cavadão','RPM','Lobão']};
 let db=null,dbOpening=null;
+/* juplay-86 (aprendizado Spotify): lista leve separada do audio.
+   'songs' continua guardando o registro completo com o blob (nada e
+   apagado/movido: voltar pra versao antiga nao perde download).
+   'meta' guarda so id/titulo/artista/capa: listar a Biblioteca le
+   so isso, em lotes; o audio de UMA musica so e lido ao tocar. */
+const lightMeta=s=>({id:s.id,title:s.title||'',artist:s.artist||'',
+ thumbnail:s.thumbnail||'',duration:s.duration||0});
 function openDB(){if(db)return Promise.resolve(db);if(dbOpening)return dbOpening;
- dbOpening=new Promise((res,rej)=>{const r=indexedDB.open('juplay',1);
-  r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('songs'))r.result.createObjectStore('songs',{keyPath:'id'})};
+ dbOpening=new Promise((res,rej)=>{const r=indexedDB.open('juplay',2);
+  r.onupgradeneeded=e=>{const d=r.result;
+   if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});
+   if(!d.objectStoreNames.contains('meta')){
+    const meta=d.createObjectStore('meta',{keyPath:'id'});
+    if(e.oldVersion>=1){/* migracao: copia so os dados leves das ja baixadas */
+     const cur=r.transaction.objectStore('songs').openCursor();
+     cur.onsuccess=()=>{const c=cur.result;if(!c)return;
+      try{meta.put(lightMeta(c.value))}catch(err){}c.continue()}}}};
   r.onsuccess=()=>{db=r.result;dbOpening=null;
    db.onclose=()=>{db=null};db.onversionchange=()=>{try{db.close()}catch(e){}db=null};res(db)};
   r.onerror=()=>{dbOpening=null;rej(r.error)};
   r.onblocked=()=>{dbOpening=null;rej(new Error('banco ocupado por outra aba'))}});
  return dbOpening}
-async function tx(m,f){for(let a=0;a<3;a++){try{const d=await openDB();
-  return await new Promise((res,rej)=>{let out;const t=d.transaction('songs',m);
-   const q=f(t.objectStore('songs'));q.onsuccess=()=>{out=q.result};q.onerror=()=>rej(q.error);
+async function txStores(stores,m,f){for(let a=0;a<3;a++){try{const d=await openDB();
+  return await new Promise((res,rej)=>{let out;const t=d.transaction(stores,m);
+   const q=f(t);if(q){q.onsuccess=()=>{out=q.result};q.onerror=()=>rej(q.error)}
    t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('gravação interrompida'))})}
  catch(e){db=null; /* conexao fechou ("database connection is closing"): reabre e tenta de novo */
   if(a===2)throw e;await sleep(250*(a+1))}}}
-const allSongs=()=>tx('readonly',s=>s.getAll()),saveSong=s=>tx('readwrite',st=>st.put(s));
-const deleteSong=id=>tx('readwrite',st=>st.delete(id));
+const tx=(m,f)=>txStores('songs',m,t=>f(t.objectStore('songs')));
+/* audio de uma musica so, na hora de tocar */
+const getSong=id=>tx('readonly',st=>st.get(id));
+const hasSong=id=>tx('readonly',st=>st.getKey(id)).then(k=>k!==undefined);
+/* salvar/apagar nas duas gavetas na mesma transacao: nunca fica lista
+   sem audio nem audio sem lista */
+const saveSong=s=>txStores(['songs','meta'],'readwrite',t=>{
+ t.objectStore('songs').put(s);return t.objectStore('meta').put(lightMeta(s))});
+const deleteSong=id=>txStores(['songs','meta'],'readwrite',t=>{
+ t.objectStore('songs').delete(id);return t.objectStore('meta').delete(id)});
+/* lista leve inteira (sem nenhum blob). Se faltar meta de alguma
+   baixada (migracao interrompida, outra aba na versao antiga),
+   completa so as que faltam, uma a uma, sem reler o resto. */
+async function allMeta(){
+ const [metas,ids]=await Promise.all([
+  txStores('meta','readonly',t=>t.objectStore('meta').getAll()),
+  tx('readonly',st=>st.getAllKeys())]);
+ const have=new Map((metas||[]).map(m=>[m.id,m]));
+ const missing=(ids||[]).filter(id=>!have.has(id));
+ for(const id of missing){try{const rec=await getSong(id);
+  if(rec){const m=lightMeta(rec);have.set(id,m);
+   await txStores('meta','readwrite',t=>t.objectStore('meta').put(m)).catch(()=>{})}}catch(e){}}
+ return (ids||[]).map(id=>have.get(id)).filter(Boolean)}
 /* juplay-53: identificacao de ja baixada em todas as listas */
-let downloadedIds=new Set();
+let downloadedIds=new Set(),downloadedIdsReady=false;
 const isDownloaded=it=>!!it&&(!!it.blob||downloadedIds.has(it.id));
 const downloadedCount=items=>(items||[]).filter(it=>isDownloaded(it)).length;
 function dlBadge(it){const b=document.createElement('span');b.className='dlBadge';b.dataset.dlId=it&&it.id||'';
@@ -714,18 +749,18 @@ function paintDownloaded(id){
  const cur=typeof queue!=='undefined'&&queue[idx];
  if(cur&&typeof updatePlayerDownloaded==='function')updatePlayerDownloaded()}
 async function refreshDownloadedIds(){try{const ids=await tx('readonly',st=>st.getAllKeys());
-  downloadedIds=new Set(ids||[])}catch(e){}
+  downloadedIds=new Set(ids||[]);downloadedIdsReady=true}catch(e){}
  paintDownloaded();return downloadedIds}
 function downloadedSheet(it){
  const el=$('sheet');if(typeof lyricsOpen!=='undefined')lyricsOpen=false;
  el.innerHTML='<div class="sheet-grab"></div><h3>✓ Já baixada</h3><p class="small">'+escHtml(displayTitle(it))+(it.artist?' • '+escHtml(it.artist):'')+'<br>Esta música já está neste aparelho e toca sem internet.</p>';
  const play=document.createElement('button');play.className='primary';play.textContent='▶ Ouvir offline';
   play.onclick=async()=>{closeSheet();const my=++startSeq;let song=it;
-  try{const all=await allSongs();song=all.find(x=>x.id===it.id)||it}catch(e){}
+  try{song=(await getSong(it.id))||it}catch(e){}
   if(my!==startSeq)return;queue=[song];setOrigin(null);idx=0;playCurrent()};
  const rem=document.createElement('button');rem.className='ghost';rem.textContent='Remover download';
  rem.onclick=async()=>{try{await deleteSong(it.id);downloadedIds.delete(it.id);
-   queue.forEach(x=>{if(x.id===it.id)delete x.blob});
+   queue.forEach(x=>{if(x.id===it.id){delete x.blob;delete x._blobTried}});
    paintDownloaded(it.id);renderLibrary();renderPlaylists();closeSheet();
    toast('Download removido. A música continua online.')}catch(e){toast('Não consegui remover agora.')}};
  const c=document.createElement('button');c.className='primary';c.textContent='Fechar';c.onclick=closeSheet;
@@ -737,7 +772,7 @@ function downloadBtn(it){const b=document.createElement('button');b.className='g
  return b}
 function dlCountSpan(items){const sp=document.createElement('span');sp.dataset.dlCount=JSON.stringify((items||[]).map(x=>x&&x.id).filter(Boolean));
  const done=downloadedCount(items);sp.textContent=done?(' • ✓ '+done+' de '+(items||[]).length+' baixadas'):'';return sp}
-setTimeout(()=>refreshDownloadedIds(),60);
+refreshDownloadedIds();
 let queue=[],idx=-1,shuffle=false,speeds=[1,1.25,1.5,2,.75],sp=0,timer=null,lyrics=[];
 /* juplay-61: origem da musica (playlist pronta/usuario/YouTube/Mix/etc.)
    para o botao "ver playlist" no player. Busca solta = null (sem botao morto). */
@@ -1074,7 +1109,7 @@ function destSheet(item,mode){
   if(mode==='dl')download(item,n);else msg('Salva em '+n)});
  const c=document.createElement('button');c.className='primary';c.textContent='Cancelar';c.onclick=()=>s.classList.add('hidden');s.appendChild(c);
  s.classList.remove('hidden')}
-function addToPlaylist(p,item){const key=item.blob?item.id:item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=item;p.updatedAt=Date.now();savePL();learn(item,2);if(window.scheduleSync)scheduleSync()}
+function addToPlaylist(p,item){const key=item.id;if(!p.songs.includes(key))p.songs.push(key);p.meta=p.meta||{};p.meta[key]=lightMeta(item);p.updatedAt=Date.now();savePL();learn(item,2);if(window.scheduleSync)scheduleSync()}
 function addResult(it,i,frag,origin,list){const d=document.createElement('div');d.className='row';d.dataset.id=it.id;d.dataset.nowId=it.id;
  d.innerHTML='<img alt=""><div class="grow"><div class="title"></div><div class="small"></div></div>';
  const img=d.querySelector('img');img.loading='lazy';img.decoding='async';
@@ -1123,7 +1158,7 @@ async function downloadChunked(url,onProgress,extSignal){
 async function download(item,dest,batch,signal){
  if(busyDownload&&!batch){msg('Já tem um download em andamento. Espera ele terminar.');return false}
  if(isDownloaded(item)){if(!batch){msg('✓ Já baixada, toca offline: '+item.title);paintDownloaded(item.id)}return true}
- if(!batch){try{const all=await allSongs();if(all.find(x=>x.id===item.id)){downloadedIds.add(item.id);paintDownloaded(item.id);msg('✓ Já baixada, toca offline: '+item.title);return true}}catch(e){}}
+ if(!batch){try{if(await hasSong(item.id)){downloadedIds.add(item.id);paintDownloaded(item.id);msg('✓ Já baixada, toca offline: '+item.title);return true}}catch(e){}}
  busyDownload=true;
  const say=t=>{if(!batch)msg(t)}; /* juplay-85: no lote quem fala e o progresso/resumo do lote */
  const label='Baixando '+(dest?'para '+dest+' ':'');
@@ -1152,7 +1187,7 @@ async function download(item,dest,batch,signal){
   await saveSong(song);
   if(dest&&dest!=='Favoritos'){const p=playlists.find(x=>x.name===dest);if(p){addToPlaylist(p,song)}}
   downloadedIds.add(song.id);
-  queue.forEach(x=>{if(x.id===song.id){x.title=title;x.artist=artist;if(!x.thumbnail)x.thumbnail=song.thumbnail}});
+  queue.forEach(x=>{if(x.id===song.id){x.title=title;x.artist=artist;delete x._blobTried;if(!x.thumbnail)x.thumbnail=song.thumbnail}});
   say('✓ Baixada! Já está '+(dest?'em '+dest+' e ':'na biblioteca e ')+'toca sem internet: '+title);
   document.querySelectorAll('.row').forEach(r=>{if(r.dataset.id===song.id){
    const sm=r.querySelector('.small');if(sm)sm.textContent=sm.textContent.replace('online, sem baixar','toca offline')}});
@@ -1210,13 +1245,31 @@ async function downloadPlaylist(items,name,opts){
   await refreshDownloadedIds();renderLibrary();renderPlaylists();
   showBatchSummary(name,{...opts,dest:destType},list.length,ok,skip,failed);
  }finally{busyDownload=false;pumpPhotos();prewarmNext()}}
-async function renderLibrary(){const songs=await allSongs();downloadedIds=new Set(songs.map(x=>x.id));paintDownloaded();const el=$('library');
+/* juplay-86: Biblioteca lista so os dados leves e desenha em lotes
+   de 30 (antes lia todos os audios e desenhava tudo de uma vez).
+   A fila fica leve; o audio de cada musica e buscado ao tocar. */
+const LIB_BATCH=30;let libShown=0,libSongs=[];
+async function renderLibrary(){const songs=await allMeta();libSongs=songs;
+ downloadedIds=new Set(songs.map(x=>x.id));paintDownloaded();const el=$('library');
  el.innerHTML=songs.length?'':'<p class="small">Nenhuma música baixada ainda.</p>';
- const frag=document.createDocumentFragment();songs.forEach((s,i)=>{const d=document.createElement('div');d.className='row';
+ libShown=0;paintLibraryBatch()}
+function paintLibraryBatch(){const el=$('library');if(!el)return;
+ const old=$('libMore');if(old)old.remove();
+ const songs=libSongs,end=Math.min(songs.length,libShown+LIB_BATCH);
+ const frag=document.createDocumentFragment();
+ for(let i=libShown;i<end;i++){const s=songs[i];const d=document.createElement('div');d.className='row';
   d.innerHTML='<div class="grow"><div class="title"></div><div class="small"></div></div>';
   d.dataset.id=s.id;d.dataset.nowId=s.id;d.querySelector('.title').textContent=s.title;d.querySelector('.small').textContent=(s.artist||'')+' • toca sem internet';d.querySelector('.grow').appendChild(dlBadge(s));
   const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
-  b.onclick=()=>{queue=songs;setOrigin({kind:'biblioteca',name:'Biblioteca offline',items:songs});idx=i;playCurrent()};d.appendChild(b);frag.appendChild(d)});el.appendChild(frag)}
+  b.onclick=()=>{queue=songs;setOrigin({kind:'biblioteca',name:'Biblioteca offline',items:songs});idx=i;playCurrent()};d.appendChild(b);frag.appendChild(d)}
+ libShown=end;el.appendChild(frag);
+ if(libShown<songs.length){const more=document.createElement('button');
+  more.id='libMore';more.className='primary';
+  more.textContent='Mostrar mais ('+(songs.length-libShown)+' restantes)';
+  more.onclick=paintLibraryBatch;el.appendChild(more);
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{
+   if(es.some(e=>e.isIntersecting)){io.disconnect();paintLibraryBatch()}});
+   io.observe(more)}}}
 function renderPlaylists(){const el=$('playlists');el.innerHTML='';
  const fav=document.createElement('div');fav.className='row';
  fav.innerHTML='<div class="grow"><div class="title"><span class="favTitleHeart">♥</span> Favoritos</div><div class="small">'+favorites.length+' músicas</div></div>';
@@ -1229,8 +1282,9 @@ function renderPlaylists(){const el=$('playlists');el.innerHTML='';
   d.dataset.nowName=p.name;d.querySelector('.small').appendChild(dlCountSpan(p.songs.map(id=>({id}))));
   d.querySelector('.title').textContent=p.name;
   const b=document.createElement('button');b.className='mini';b.textContent='Tocar';
-  b.onclick=async()=>{primeAudio();const my=++startSeq;const all=await allSongs();if(my!==startSeq)return;
-   queue=p.songs.map(id=>all.find(s=>s.id===id)||(p.meta&&p.meta[id])).filter(Boolean);
+  b.onclick=async()=>{primeAudio();const my=++startSeq;const all=await allMeta().catch(()=>[]);if(my!==startSeq)return;
+   const byId=new Map(all.map(s=>[s.id,s]));
+   queue=p.songs.map(id=>byId.get(id)||(p.meta&&p.meta[id])).filter(Boolean);
    setOrigin({kind:'usuario',name:p.name,items:queue});idx=0;playCurrent()};
   d.appendChild(b);
   const db=document.createElement('button');db.className='ghost';db.textContent='⬇ Baixar tudo';
@@ -1376,11 +1430,36 @@ function renderContinue(){
  d.dataset.id=s.id;d.querySelector('.small').textContent=(s.artist||'')+(last.time>5?' • parou em '+fmt(last.time):'');d.querySelector('.grow').appendChild(dlBadge(s));
  const b=document.createElement('button');b.className='mini';b.textContent='▶ Continuar';
  b.onclick=async()=>{primeAudio();const my=++startSeq;const items=last.items.slice();resumeAt=last.time||0;
-  let mapped=items;try{const all=await allSongs();mapped=items.map(x=>all.find(y=>y.id===x.id)||x)}catch(e){}
+  let mapped=items;try{const all=await allMeta();const byId=new Map(all.map(y=>[y.id,y]));
+   mapped=items.map(x=>byId.get(x.id)||x)}catch(e){}
   if(my!==startSeq)return;queue=mapped;idx=last.idx||0;
   setOrigin({kind:'continuar',name:'Continuar ouvindo',items:queue});playCurrent()};
  d.appendChild(b);box.appendChild(d)}
-function playCurrent(){const s=queue[idx];if(!s)return;startSeq++;const gen=++playGen;wantPlay=true;audioLoading=true;audio.muted=false;showPlayer();extMode=null;extWantPlay=false;extGen++;extClearTimers();clearTimeout(streamTimer);try{audio.pause()}catch(e){}$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;s._hostTries=0;s._itag=140;learn(s,1);
+function playCurrent(){const s=queue[idx];if(!s)return;
+ /* juplay-86: baixada sem audio na memoria: busca SO o dela agora.
+    Se a pessoa trocar de musica no meio, o resultado e descartado. */
+ if(!s.blob&&!s._blobTried&&(!downloadedIdsReady||downloadedIds.has(s.id))){s._blobTried=true;
+  const mine=s;wantPlay=true;audioLoading=true;showPlayer();extMode=null;
+  try{audio.pause()}catch(e){}
+  s.title=displayTitle(s);$('now').textContent=s.title;
+  $('now2').textContent='Abrindo sua música baixada…';paintPlayBtn();
+  (downloadedIdsReady?Promise.resolve():refreshDownloadedIds())
+   .then(()=>downloadedIds.has(mine.id)?getSong(mine.id):null)
+   .then(rec=>{if(queue[idx]!==mine)return;
+   if(!wantPlay){audioLoading=false;paintPlayBtn();return}
+   if(rec&&rec.blob){mine.blob=rec.blob;
+    if(rec.title)mine.title=rec.title;if(rec.artist)mine.artist=rec.artist;
+    if(rec.thumbnail&&!mine.thumbnail)mine.thumbnail=rec.thumbnail}
+   playCurrent()}).catch(()=>{if(queue[idx]===mine&&wantPlay)playCurrent()});
+  return}
+ /* memoria leve: so a atual e a vizinha guardam audio; as outras
+    buscam de novo (1 registro) se a pessoa voltar nelas */
+ queue.forEach((x,i)=>{if(x.blob&&Math.abs(i-idx)>1){delete x.blob;delete x._blobTried}});
+ const nxt=queue[idx+1];
+ if(nxt&&!nxt.blob&&!nxt._blobTried&&downloadedIds.has(nxt.id)){
+  nxt._blobTried=true;getSong(nxt.id).then(rec=>{
+   if(rec&&rec.blob&&queue.includes(nxt))nxt.blob=rec.blob}).catch(()=>{})}
+ startSeq++;const gen=++playGen;wantPlay=true;audioLoading=true;audio.muted=false;showPlayer();extMode=null;extWantPlay=false;extGen++;extClearTimers();clearTimeout(streamTimer);try{audio.pause()}catch(e){}$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;s._hostTries=0;s._itag=140;learn(s,1);
  /* a musica que vai tocar tem prioridade total de rede: para qualquer
     buffer escondido em andamento (no iPhone ele ja nem comeca) */
  if(buffering&&buffering!==s.id&&bufferAbort){try{bufferAbort.abort()}catch(e){}}
@@ -1631,7 +1710,7 @@ async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
    if(tk&&seenTitle.has(tk))return;seen.add(it.id);if(tk)seenTitle.add(tk);pool.push(it)};
   favorites.forEach(add);
   playlists.forEach(p=>Object.values(p.meta||{}).forEach(add));
-  try{(await allSongs()).forEach(add)}catch(e){}
+  try{(await allMeta()).forEach(add)}catch(e){}
   if(pool.length<12){
    /* completa SO com o gosto da pessoa (generos mais ouvidos); sem gosto
       ainda, pagode/sertanejo. Nunca sorteia genero qualquer: era isso que
@@ -1659,7 +1738,7 @@ async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["🏠 Tela inicial limpa: sem repetições, busca maior.","🎵 Música e Rádios em foco: app mais leve e rápido.","🔧 Correção da falha em segundo plano no celular."];
+const WHATS_NEW=["⚡ Biblioteca offline bem mais leve: abre rápido mesmo com muita música baixada.","🎵 Suas músicas baixadas continuam todas aqui, tocando sem internet."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1776,8 +1855,9 @@ function renderQuick(){
    queue=favorites.slice();setOrigin({kind:'favoritos',name:'Favoritos',items:queue});idx=0;playCurrent()},'♥');
   playlists.filter(p=>(p.songs||[]).length).slice(0,2).forEach(p=>{
    const meta=Object.values(p.meta||{})[0]||{};
-   add(p.name,meta.thumbnail||'',false,async()=>{primeAudio();const my=++startSeq;const all=await allSongs();
-    if(my!==startSeq)return;queue=p.songs.map(id=>all.find(x=>x.id===id)||(p.meta&&p.meta[id])).filter(Boolean);
+   add(p.name,meta.thumbnail||'',false,async()=>{primeAudio();const my=++startSeq;const all=await allMeta().catch(()=>[]);
+    if(my!==startSeq)return;const byId=new Map(all.map(x=>[x.id,x]));
+    queue=p.songs.map(id=>byId.get(id)||(p.meta&&p.meta[id])).filter(Boolean);
     if(!queue.length){toast('Essa playlist ainda não tem música tocável.');return}
     setOrigin({kind:'usuario',name:p.name,items:queue});idx=0;playCurrent()},'🎵')});
  }
@@ -1922,7 +2002,7 @@ renderSuggest();renderContinue();
   toast(WEAK_MODE?'Internet fraca ligada: capa menor, menos carregamento escondido.':'Internet fraca desligada.')};
 })();
 /* baixadas entram nas sugestoes sem travar a abertura: leitura assincrona */
-setTimeout(()=>{allSongs().then(songs=>{let changed=false;
+setTimeout(()=>{allMeta().then(songs=>{let changed=false;
  songs.slice(-12).forEach(s=>{if(s.id&&!prefs.songs[s.id]){learn(s,2);changed=true}});
  if(changed)renderSuggest()}).catch(()=>{})},1200);
 function setPlayerMode(m){const p=$('player');p.classList.remove('mini','big');if(m)p.classList.add(m);if(m==='big'&&queue[idx]&&!lyrics.length)schedulePreview(queue[idx])}
@@ -3974,9 +4054,9 @@ function musicSections(){
   const meta=Object.values(p.meta||{})[0]||{};
   mixes.push(card({name:p.name,sub:p.songs.length+' músicas • sua playlist',
    cover:meta.thumbnail||'',big:true,nowName:p.name,onTap:async()=>{
-    primeAudio();const my=++startSeq;const all=await allSongs().catch(()=>[]);
-    if(my!==startSeq)return;
-    const q=p.songs.map(id=>all.find(x=>x.id===id)||(p.meta&&p.meta[id])).filter(Boolean);
+    primeAudio();const my=++startSeq;const all=await allMeta().catch(()=>[]);
+    if(my!==startSeq)return;const byId=new Map(all.map(x=>[x.id,x]));
+    const q=p.songs.map(id=>byId.get(id)||(p.meta&&p.meta[id])).filter(Boolean);
     if(!q.length){toast('Essa playlist ainda não tem música tocável.');return}
     playList(q,0,p.name)}}))});
  if(favorites.length)mixes.push(card({name:'♥ Favoritos',

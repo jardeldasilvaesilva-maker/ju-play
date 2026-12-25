@@ -1,13 +1,14 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 205,
-  "date": "2026-12-23",
+  "apkVersionCode": 204,
+  "date": "2026-12-25",
   "notes": [
-    "🔧 Baixar tudo: resumo final na tela e tentar de novo só as que faltaram."
+    "⚡ Biblioteca offline bem mais leve: abre rápido mesmo com muita música baixada.",
+    "🎵 Suas músicas baixadas continuam todas aqui, tocando sem internet."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 205,
-  "version": "juplay-85",
+  "radioWearApkVersionCode": 204,
+  "version": "juplay-86",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 205
+  "wearApkVersionCode": 204
 }
