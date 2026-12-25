@@ -1,8 +1,9 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 211,
+  "apkVersionCode": 204,
   "date": "2026-12-25",
   "notes": [
+    "📲 Instalação tipo loja de apps: fotos e descrição ao instalar pelo Chrome.",
     "⚡ Capas mais leves: a tela abre rápido e as imagens carregam só quando aparecem.",
     "🎵 Se a música engasgar no meio, ela reconecta sozinha e continua de onde parou.",
     "🔎 Busca enquanto digita, com o que já está no aparelho aparecendo primeiro.",
@@ -10,8 +11,8 @@
     "🎧 Controles na tela bloqueada mais firmes, inclusive no iPhone."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 211,
-  "version": "juplay-87",
+  "radioWearApkVersionCode": 204,
+  "version": "juplay-88",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 211
+  "wearApkVersionCode": 204
 }

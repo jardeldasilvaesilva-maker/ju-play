@@ -3,7 +3,7 @@
 <title>Ju Play by Jardel</title><meta name="theme-color" content="#07030d">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Ju Play">
-<!-- juplay-87: preconnect SO nas origens criticas (busca, audio principal, capa);
+<!-- juplay-88: preconnect SO nas origens criticas (busca, audio principal, capa);
      reservas de audio so dns-prefetch, pra nao disputar rede na abertura -->
 <link rel="preconnect" href="https://pipedapi.ducks.party" crossorigin><link rel="preconnect" href="https://api.piped.private.coffee" crossorigin><link rel="preconnect" href="https://yt.chocolatemoo53.com" crossorigin><link rel="dns-prefetch" href="https://yt-comp1.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp2.chocolatemoo53.com"><link rel="dns-prefetch" href="https://yt-comp3.chocolatemoo53.com"><link rel="preconnect" href="https://i.ytimg.com" crossorigin>
 <link rel="manifest" href="assets/manifest.webmanifest"><link rel="apple-touch-icon" href="assets/icon-180.png"><link rel="icon" href="assets/icon-192.png">
@@ -533,7 +533,7 @@ nav button.on{color:#ff8a1e}
 header img{box-shadow:0 8px 30px #ff7a0044}
 .favHeart.on,#playerHeart.on{color:#ff5c9e!important} /* rosa so no coracao: detalhe */
 .row,.hsCard,.rpRow{content-visibility:auto;contain-intrinsic-size:auto 84px} /* capas/linhas fora da tela nao pesam */
-/* juplay-87: listas fora da tela nao renderizam ate chegar perto (rolagem leve);
+/* juplay-88: listas fora da tela nao renderizam ate chegar perto (rolagem leve);
    player e busca ficam FORA disso, sempre prontos */
 .sgCard,.artist-card{content-visibility:auto;contain-intrinsic-size:auto 150px}
 .qrow{content-visibility:auto;contain-intrinsic-size:auto 64px}
@@ -619,7 +619,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-87';
+const VERSION='juplay-88';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -684,7 +684,7 @@ Reggae:['Natiruts','Cidade Negra','Bob Marley','Tribo de Jah','Maneva','Armandin
 'Pop Internacional':['Ed Sheeran','Adele','Bruno Mars','Coldplay','Shakira','Taylor Swift','Beyoncé','Rihanna','Justin Bieber','Ariana Grande','Dua Lipa','Billie Eilish','The Weeknd','Imagine Dragons','Maroon 5','OneRepublic','Lady Gaga','Katy Perry','Miley Cyrus','Harry Styles'],
 'Anos 80':['Roupa Nova','Roberto Carlos','ABBA','Michael Jackson','Queen','Madonna','Cyndi Lauper','A-ha','Bon Jovi','Guns N Roses','Whitney Houston','George Michael','Tina Turner','Elton John','Bee Gees','Blitz','Kid Abelha','Biquini Cavadão','RPM','Lobão']};
 let db=null,dbOpening=null;
-/* juplay-87: capas de lista lazy+decoding async+dimensoes reservadas; fetchpriority high so no banner principal. juplay-86 (aprendizado Spotify): lista leve separada do audio.
+/* juplay-88: capas de lista lazy+decoding async+dimensoes reservadas; fetchpriority high so no banner principal. juplay-86 (aprendizado Spotify): lista leve separada do audio.
    'songs' continua guardando o registro completo com o blob (nada e
    apagado/movido: voltar pra versao antiga nao perde download).
    'meta' guarda so id/titulo/artista/capa: listar a Biblioteca le
@@ -902,7 +902,7 @@ async function apiSearch(q,signal){
  try{return await Promise.any(tries)}catch(e){if(signal&&signal.aborted)throw new DOMException('AbortError','AbortError');
   throw new Error('busca indisponível')}}
 let searchSeq=0,deb=null,searchAbort=null;const searchCache=new Map();
-/* juplay-87: cache LRU das consultas recentes (usou, vai pro fim; teto 30) */
+/* juplay-88: cache LRU das consultas recentes (usou, vai pro fim; teto 30) */
 function searchCacheGet(k){const v=searchCache.get(k);
  if(v!==undefined){searchCache.delete(k);searchCache.set(k,v)}return v}
 function searchCacheSet(k,v){searchCache.delete(k);searchCache.set(k,v);
@@ -1106,7 +1106,7 @@ if(window.visualViewport){const vv=window.visualViewport;
 window.addEventListener('resize',()=>{if(document.activeElement!==$('q'))baseViewportH=Math.max(baseViewportH,window.innerHeight)});
 $('search').addEventListener('touchstart',e=>{e.preventDefault();confirmSearch()},{passive:false});
 $('search').onclick=confirmSearch;
-/* juplay-87: busca enquanto digita, debounce ~250ms; feedback na hora,
+/* juplay-88: busca enquanto digita, debounce ~250ms; feedback na hora,
    AbortController cancela a anterior e a sequencia descarta resultado velho */
 $('q').addEventListener('input',()=>{kbOpen(true);if(window.__qSuggestInput)window.__qSuggestInput();
  clearTimeout(deb);const q=$('q').value.trim();if(q.length<2)return;
@@ -1336,7 +1336,7 @@ function paintPlayBtn(){const b=$('play');if(!b)return;
 const SILENT_SRC='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 let audioPrimed=false;
 function audioSessionPlayback(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}}
-audioSessionPlayback(); /* juplay-87: UM audio reutilizado, sessao de playback onde existir */
+audioSessionPlayback(); /* juplay-88: UM audio reutilizado, sessao de playback onde existir */
 function primeAudio(){audioSessionPlayback();if(audioPrimed)return;audioPrimed=true;
  try{if(audio.getAttribute('src'))return;
   audio.muted=true;audio.src=SILENT_SRC;
@@ -1393,14 +1393,14 @@ function prewarmNext(){if(!queue.length)return;
  if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),400);
  const n2=queue[(idx+2)%queue.length];
  if(n2&&!n2.blob&&n2!==queue[idx]&&n2!==n)setTimeout(()=>prewarm(n2.id),4000)}
-function coverArt(s){const a=[]; /* juplay-87: 180px primeiro (tela bloqueada carrega leve) */
+function coverArt(s){const a=[]; /* juplay-88: 180px primeiro (tela bloqueada carrega leve) */
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg',sizes:'320x180',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/sddefault.jpg',sizes:'640x480',type:'image/jpeg'})}
  else if(s.thumbnail)a.push({src:s.thumbnail,sizes:'320x180',type:'image/jpeg'});
  a.push({src:'assets/icon-180.png',sizes:'180x180',type:'image/png'});
  a.push({src:'assets/icon-512.png',sizes:'512x512',type:'image/png'});return a}
-/* juplay-87: registrar handlers de novo a cada 'playing' (iOS perde os
+/* juplay-88: registrar handlers de novo a cada 'playing' (iOS perde os
    handlers ao voltar do segundo plano); metadata junto, artwork leve primeiro */
 function msRegisterMusic(s){if(!s||!('mediaSession' in navigator))return;
  try{navigator.mediaSession.metadata=new MediaMetadata({title:s.title||displayTitle(s),
@@ -1433,7 +1433,7 @@ function msRegisterExt(o){if(!o||!('mediaSession' in navigator))return;
  }else{/* radio ao vivo: SEM seek/prev/next, nao finge que tem */
   ['nexttrack','previoustrack','seekforward','seekbackward','seekto'].forEach(a=>msSet(a,null))}
  syncPosition()}
-/* juplay-87: cada acao registrada sozinha — navegador que nao conhece uma
+/* juplay-88: cada acao registrada sozinha — navegador que nao conhece uma
    (ex.: seekto) nao derruba as outras nem o syncPosition */
 function msSet(action,fn){try{if('mediaSession' in navigator)navigator.mediaSession.setActionHandler(action,fn)}catch(e){}}
 function syncPosition(){if(!('mediaSession' in navigator))return;
@@ -1443,7 +1443,7 @@ function syncPosition(){if(!('mediaSession' in navigator))return;
    if(navigator.mediaSession.setPositionState)navigator.mediaSession.setPositionState();return}
   /* juplay-62: playbackState SEMPRE (antes, sem duracao ainda, ele nao
      era marcado e o controle sumia da tela bloqueada tocando).
-     juplay-87: querendo tocar (buffer/reconexao) continua 'playing' */
+     juplay-88: querendo tocar (buffer/reconexao) continua 'playing' */
   const want=extMode?extWantPlay:wantPlay;
   navigator.mediaSession.playbackState=(want||!audio.paused)?'playing':'paused';
   const dur=audio.duration;
@@ -1625,7 +1625,7 @@ function toggleRepeat(){repeatOne=!repeatOne;
 audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();paintPlayBtn();return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');if(extMode.kind==='livro'&&window.__bookNext)window.__bookNext();paintPlayBtn();return}if(repeatOne&&wantPlay){audio.currentTime=0;playAudio(queue[idx],++playGen);return}
  if(timer==='end'){timer=null;timerLabel='';wantPlay=false;syncPosition();notifyAndroid();return}if(wantPlay)$('next').click()};
 audio.onloadedmetadata=syncPosition;
-['seeked','ratechange','durationchange'].forEach(ev=>audio.addEventListener(ev,syncPosition)); /* juplay-87 */
+['seeked','ratechange','durationchange'].forEach(ev=>audio.addEventListener(ev,syncPosition)); /* juplay-88 */
 audio.addEventListener('playing',()=>{audioLoading=false;clearTimeout(streamTimer);paintPlayBtn();notifyAndroid();
  if(extMode){msRegisterExt(extMode); /* handlers de novo a cada playing */
   if(extMode.kind==='radio'){radioReconnecting=false;radioFreshTried=false;radioLastAdvance=Date.now();radioLastTime=audio.currentTime||0;
@@ -1633,7 +1633,7 @@ audio.addEventListener('playing',()=>{audioLoading=false;clearTimeout(streamTime
  const s=queue[idx];msRegisterMusic(s);
  if(s&&!s.blob&&!bufferCache.has(s.id)){s._hostTries=0;
   if(bestHost!==streamHost){bestHost=streamHost;try{localStorage.setItem('juplay_best_host',String(bestHost))}catch(e){}}}});
-/* juplay-87: vigia de travamento NO MEIO da musica (antes so o comeco tinha
+/* juplay-88: vigia de travamento NO MEIO da musica (antes so o comeco tinha
    recuperacao; engasgo no meio ficava parado pra sempre).
    Sinais: waiting/stalled + currentTime congelado com buffer baixo.
    Recuperacao limitada com backoff, preservando a posicao (troca de caminho
@@ -1652,7 +1652,7 @@ function stallArm(){stallTries=0;stallLastPos=audio.currentTime||0;stallLastAdva
   if(ct>stallLastPos+0.25){stallLastPos=ct;stallLastAdvance=Date.now();
    if(stallTries&&audio.readyState>=3)stallTries=0;return}
   if(stallLastPos>0.5&&Date.now()-stallLastAdvance>4000&&radioBufferedAhead()<2&&!stallRecovering)
-   stallRecover()},1000)} /* juplay-87 iOS: currentTime sem avancar 0,25s em 4s = travou */
+   stallRecover()},1000)} /* juplay-88 iOS: currentTime sem avancar 0,25s em 4s = travou */
 function stallRecover(){const s=queue[idx];
  if(!s||extMode||!wantPlay||audio.paused||stallRecovering)return;
  const pos=audio.currentTime||stallLastPos;if(pos<0.5)return; /* comeco: tryNextHost cuida */
@@ -3362,7 +3362,7 @@ function radioReconnectNow(reason){
  radioAttempt++;
  if(radioAttempt>1)radioCandidateIdx=(radioCandidateIdx+1)%urls.length; /* troca p/ reserva */
  let url=urls[radioCandidateIdx%urls.length];
- /* juplay-87: 1x por queda, URL nova (fura cache preso do iOS); depois gira reserva */
+ /* juplay-88: 1x por queda, URL nova (fura cache preso do iOS); depois gira reserva */
  if(!radioFreshTried||radioAttempt>urls.length){url+=(url.includes('?')?'&':'?')+'_ju='+Date.now();radioFreshTried=true}
  const gen=extGen;
  radioLastTime=0;radioLastAdvance=Date.now();
@@ -3385,7 +3385,7 @@ async function radioRefreshUrl(gen){
   if(fresh.length)extMode.urls=[...fresh,...(extMode.urls||[])];
  }catch(e){/* sem internet agora: segue tentando os enderecos conhecidos */}}
 window.addEventListener('online',()=>{if(extMode&&extMode.kind==='radio'&&extWantPlay&&(audio.paused||Date.now()-radioLastAdvance>3000))radioReconnectNow('online')});
-/* juplay-87: voltar pra tela (pageshow/focus/visibility) confere o som:
+/* juplay-88: voltar pra tela (pageshow/focus/visibility) confere o som:
    radio reconecta ao vivo, musica retoma da posicao, handlers re-registrados */
 function resumeCheck(){if(document.hidden)return;audioSessionPlayback();
  if(extMode){msRegisterExt(extMode);
@@ -3912,7 +3912,7 @@ window.__qSuggestInput=function(){
      seenS.add(s.id);songs.push(s)}});
    renderQSuggest(q,artists,songs);
   }catch(e){/* sugestao e bonus: sem rede, fica o local */}
- },250)}; /* juplay-87: sugestoes no mesmo debounce da busca */
+ },250)}; /* juplay-88: sugestoes no mesmo debounce da busca */
 $('q').addEventListener('blur',()=>setTimeout(hideQSuggest,220));
 
 /* ---------- 4) baixar pra viagem ---------- */
