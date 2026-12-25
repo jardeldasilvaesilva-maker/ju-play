@@ -1,7 +1,12 @@
 package io.github.jardeldasilvaesilva.juplay.wear;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
+import android.app.PendingIntent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Build;
@@ -9,6 +14,7 @@ import android.provider.Settings;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -44,9 +50,14 @@ public class ApkUpdater {
         } catch (Exception e) { return 0; }
     }
     /** Voltou da autorização de instalar: continua sozinho (celular e relógio). */
+    private static SharedPreferences prefs(Activity a) {
+        return a.getSharedPreferences("apk_updater", Context.MODE_PRIVATE);
+    }
     public static boolean resumePending(Activity a, Progress cb) {
+        if (pendingUrl == null) pendingUrl = prefs(a).getString("pendingUrl", null);
         if (pendingUrl == null || !canInstall(a) || downloading) return false;
         String url = pendingUrl; pendingUrl = null;
+        prefs(a).edit().remove("pendingUrl").apply();
         downloadAndInstall(a, url, cb != null ? cb : toastProgress(a));
         return true;
     }
@@ -125,15 +136,35 @@ public class ApkUpdater {
                     throw new Exception("endereço não permitido");
                 if (!canInstall(a)) {
                     pendingUrl = url;
+                    // Persiste: autorizar pode fechar o app (Android 11+);
+                    // sem isso o retorno se perdia e nada acontecia.
+                    prefs(a).edit().putString("pendingUrl", url).apply();
                     a.runOnUiThread(() -> {
-                        Toast.makeText(a, "Autorize instalar apps deste app "
-                                + "e volte: a atualização continua sozinha.",
-                                Toast.LENGTH_LONG).show();
+                        Intent set = new Intent(
+                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + a.getPackageName()));
+                        boolean opened = false;
                         try {
-                            a.startActivity(new Intent(
-                                    Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                    Uri.parse("package:" + a.getPackageName())));
+                            if (set.resolveActivity(a.getPackageManager()) != null) {
+                                a.startActivity(set); opened = true;
+                            }
                         } catch (Exception ignored) {}
+                        if (opened) {
+                            Toast.makeText(a, "Autorize instalar apps deste app "
+                                    + "e volte: a atualização continua sozinha.",
+                                    Toast.LENGTH_LONG).show();
+                        } else if (!a.isFinishing() && !a.isDestroyed()) {
+                            // Wear OS pode esconder essa tela: avisa claro em
+                            // vez de toque sem efeito, e dá o caminho certo.
+                            new AlertDialog.Builder(a)
+                                .setTitle("Atualizar pelo celular")
+                                .setMessage("Este relógio não abriu a autorização "
+                                    + "de instalar. Atualize pelo celular com o "
+                                    + "Wear Installer (mesmo processo da "
+                                    + "instalação): seus dados ficam.")
+                                .setPositiveButton("Entendi", null)
+                                .show();
+                        }
                     });
                     if (cb != null) cb.on(-1, "permission");
                     return;
@@ -145,6 +176,7 @@ public class ApkUpdater {
                 for (int hop = 0; hop < 6; hop++) {
                     c = (HttpURLConnection) u.openConnection();
                     c.setConnectTimeout(15000); c.setReadTimeout(30000);
+                    c.setRequestProperty("Accept-Encoding", "identity");
                     c.setInstanceFollowRedirects(false);
                     int code = c.getResponseCode();
                     if (code == 200) break;
@@ -170,7 +202,7 @@ public class ApkUpdater {
                         if (cb != null && pct != last) { last = pct; cb.on(pct, "downloading"); }
                     }
                 }
-                if (total > 0 && done != total) {
+                if (total > 0 && done < total) {
                     apk.delete();
                     throw new Exception("download incompleto");
                 }
@@ -178,24 +210,17 @@ public class ApkUpdater {
                 PackageInfo info = a.getPackageManager()
                         .getPackageArchiveInfo(apk.getAbsolutePath(), 0);
                 if (apk.length() < 100000 || info == null
-                        || !a.getPackageName().equals(info.packageName)
-                        || longVersion(info) <= versionCode(a)) {
+                        || !a.getPackageName().equals(info.packageName)) {
                     apk.delete();
                     throw new Exception("arquivo de atualização inválido");
                 }
-                Uri uri = FileProvider.getUriForFile(
-                        a, a.getPackageName() + ".fileprovider", apk);
-                Intent i = new Intent(Intent.ACTION_VIEW);
-                i.setDataAndType(uri, "application/vnd.android.package-archive");
-                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                        | Intent.FLAG_ACTIVITY_NEW_TASK);
-                a.runOnUiThread(() -> {
-                    try { a.startActivity(i); }
-                    catch (Exception e) {
-                        Toast.makeText(a, "Não consegui abrir o instalador",
-                                Toast.LENGTH_LONG).show();
-                    }
-                });
+                if (longVersion(info) <= versionCode(a)) {
+                    // version.json saiu antes do APK novo terminar de subir.
+                    apk.delete();
+                    throw new Exception("versão nova ainda publicando; "
+                            + "tente de novo em alguns minutos");
+                }
+                installSession(a, apk);
                 if (cb != null) cb.on(100, "installing");
             } catch (Exception e) {
                 if (cb != null) cb.on(-1, "error");
@@ -206,5 +231,54 @@ public class ApkUpdater {
                 downloading = false;
             }
         }).start();
+    }
+
+    /** Sessão oficial do Android: confirmação do sistema no relógio. */
+    private static void installSession(Activity a, File apk) throws Exception {
+        PackageInstaller pi = a.getPackageManager().getPackageInstaller();
+        PackageInstaller.SessionParams params = new PackageInstaller.SessionParams(
+                PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+        params.setAppPackageName(a.getPackageName());
+        int sessionId = pi.createSession(params);
+        try (PackageInstaller.Session session = pi.openSession(sessionId);
+             InputStream in = new FileInputStream(apk);
+             OutputStream out = session.openWrite("update.apk", 0, apk.length())) {
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            session.fsync(out);
+            Intent status = new Intent(a, InstallReceiver.class)
+                    .setAction(a.getPackageName() + ".INSTALL_STATUS");
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                    | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent piStatus = PendingIntent.getBroadcast(
+                    a, sessionId, status, flags);
+            session.commit(piStatus.getIntentSender());
+        }
+    }
+
+    public static class InstallReceiver extends BroadcastReceiver {
+        @Override public void onReceive(Context ctx, Intent intent) {
+            int st = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+            if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
+                if (confirm != null) {
+                    confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { ctx.startActivity(confirm); return; }
+                    catch (Exception ignored) {}
+                }
+                Toast.makeText(ctx, "Relógio não abriu a confirmação. "
+                        + "Atualize pelo celular (Wear Installer).",
+                        Toast.LENGTH_LONG).show();
+            } else if (st == PackageInstaller.STATUS_SUCCESS) {
+                Toast.makeText(ctx, "Atualizado ✓", Toast.LENGTH_LONG).show();
+            } else {
+                String msg = intent.getStringExtra(
+                        PackageInstaller.EXTRA_STATUS_MESSAGE);
+                Toast.makeText(ctx, "Instalação não concluiu"
+                        + (msg != null ? ": " + msg : "")
+                        + ". Tente pelo celular (Wear Installer).",
+                        Toast.LENGTH_LONG).show();
+            }
+        }
     }
 }
