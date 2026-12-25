@@ -1,4 +1,4 @@
-const C='juplay-v86',F=['./','index.html','assets/manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/icon-180.png'];
+const C='juplay-v87',F=['./','index.html','assets/manifest.webmanifest','assets/icon-192.png','assets/icon-512.png','assets/icon-180.png'];
 self.addEventListener('message',e=>{if(e.data&&e.data.type==='SKIP_WAITING')self.skipWaiting()});
 self.addEventListener('install',e=>e.waitUntil(
  caches.open(C).then(c=>Promise.all(F.map(u=>fetch(u,{cache:'reload'}).then(r=>{if(r.ok)return c.put(u,r)}).catch(()=>{}))))
