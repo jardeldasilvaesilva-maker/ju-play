@@ -619,7 +619,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-89';
+const VERSION='juplay-90';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1892,7 +1892,7 @@ async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["⚡ Biblioteca offline bem mais leve: abre rápido mesmo com muita música baixada.","🎵 Suas músicas baixadas continuam todas aqui, tocando sem internet."];
+const WHATS_NEW=["📲 Segure o ícone do Ju Play no Android: Baixadas, Rádios e Buscar abrem direto.","🎵 Suas músicas baixadas continuam todas aqui, tocando sem internet."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -4609,4 +4609,15 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowLeft'&&e.shiftKey)window.__juPrev&&window.__juPrev()});
 })();
 </script>
-</body></html>
+<script>/* atalhos-icone-juplay */
+(function(){try{var a=new URLSearchParams(location.search).get('atalho');if(!a)return;
+document.documentElement.dataset.atalho=a;var n=0;
+var t=setInterval(function(){n++;try{
+ var tab=a==='baixadas'?'biblioteca':a==='radios'?'radios':a==='buscar'?'inicio':null;
+ if(!tab){clearInterval(t);return;}
+ var b=document.querySelector('[data-tab="'+tab+'"]');
+ if(b){b.click();
+  if(a==='buscar'){var q=document.getElementById('q');if(q){q.scrollIntoView({block:'center'});setTimeout(function(){try{q.focus({preventScroll:true})}catch(e){q.focus()}},250);}}
+  clearInterval(t);}
+}catch(e){} if(n>40)clearInterval(t);},150);}catch(e){}})();
+</script></body></html>

@@ -1,8 +1,9 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 214,
+  "apkVersionCode": 204,
   "date": "2026-12-26",
   "notes": [
+    "📲 Atalhos no ícone (Android): segure o ícone e abra Baixadas, Rádios ou Buscar direto.",
     "⬇ Baixar tudo não se perde mais: fechou no meio, ao reabrir ele retoma só o que faltou.",
     "📶 Sem internet o download espera e continua sozinho quando a internet volta.",
     "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho.",
@@ -12,8 +13,8 @@
     "⚡ Capas mais leves: a tela abre rápido e as imagens carregam só quando aparecem."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 214,
-  "version": "juplay-89",
+  "radioWearApkVersionCode": 204,
+  "version": "juplay-90",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 214
+  "wearApkVersionCode": 204
 }
