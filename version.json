@@ -1,18 +1,19 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 213,
-  "date": "2026-12-25",
+  "apkVersionCode": 204,
+  "date": "2026-12-26",
   "notes": [
+    "⬇ Baixar tudo não se perde mais: fechou no meio, ao reabrir ele retoma só o que faltou.",
+    "📶 Sem internet o download espera e continua sozinho quando a internet volta.",
+    "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho.",
+    "⚡ Rede fraca baixa de 1 em 1 sem travar; rede boa continua de 2 em 2.",
+    "↻ Música que falhar tenta de novo sozinha, com espera crescente.",
     "📲 Instalação tipo loja de apps: fotos e descrição ao instalar pelo Chrome.",
-    "⚡ Capas mais leves: a tela abre rápido e as imagens carregam só quando aparecem.",
-    "🎵 Se a música engasgar no meio, ela reconecta sozinha e continua de onde parou.",
-    "🔎 Busca enquanto digita, com o que já está no aparelho aparecendo primeiro.",
-    "📻 Rádio pausada para de gastar internet; ao voltar, reconecta ao vivo.",
-    "🎧 Controles na tela bloqueada mais firmes, inclusive no iPhone."
+    "⚡ Capas mais leves: a tela abre rápido e as imagens carregam só quando aparecem."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 213,
-  "version": "juplay-88",
+  "radioWearApkVersionCode": 204,
+  "version": "juplay-89",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 213
+  "wearApkVersionCode": 204
 }

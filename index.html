@@ -619,7 +619,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-88';
+const VERSION='juplay-89';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1243,6 +1243,39 @@ function showBatchSummary(name,opts,total,ok,skip,failed){
  c.onclick=()=>s.classList.add('hidden');s.appendChild(c);s.classList.remove('hidden');
  msg('Baixar tudo: '+have+' de '+total+' na biblioteca'
   +(failed.length?'. '+failed.length+' falharam — resumo na tela para tentar de novo só as que faltam.':'.'))}
+
+/* juplay-89 pacote (fontes: Android Media3 DownloadManager - fila no disco,
+   limite paralelo e condicoes; MDN Storage - persist/estimate):
+   1 fila do Baixar tudo guardada e retomada ao reabrir/online
+   2 storage.persist + estimate antes do lote (avisa se apertado)
+   3 paralelismo conforme rede (lenta/economia=1, normal=2)
+   4 sem internet o lote espera e continua sozinho ao voltar
+   5 falhou no lote: nova tentativa com espera crescente (backoff) */
+const DLQ_KEY='juplay_dl_queue_v1';
+const dlqSave=q=>{try{q&&q.items&&q.items.length?localStorage.setItem(DLQ_KEY,JSON.stringify(q)):localStorage.removeItem(DLQ_KEY)}catch(e){}};
+const dlqLoad=()=>{try{const q=JSON.parse(localStorage.getItem(DLQ_KEY)||'null');return q&&Array.isArray(q.items)&&q.items.length?q:null}catch(e){return null}};
+async function protectStorage(needItems){
+ try{if(navigator.storage&&navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+ try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();
+  const free=(e.quota||0)-(e.usage||0);
+  if(e.quota&&free<needItems*4*1048576)msg('⚠️ Espaço apertado no aparelho: pode faltar lugar para todas. Baixando o que couber…')}}catch(e){}}
+const dlParallel=()=>{const c=navigator.connection;
+ return (c&&(c.saveData||/2g|3g/.test(c.effectiveType||'')))?1:2};
+const waitOnline=async()=>{while(!navigator.onLine){msg('Sem internet: downloads pausados, continuo sozinho quando voltar…');
+ await new Promise(r=>{const f=()=>{window.removeEventListener('online',f);r()};
+  window.addEventListener('online',f);setTimeout(f,5000)})}};
+let dlqResuming=false;
+async function resumeDownloadQueue(){
+ if(dlqResuming||busyDownload)return;const q=dlqLoad();if(!q)return;
+ dlqResuming=true;
+ try{await refreshDownloadedIds();
+  const left=q.items.filter(it=>it&&it.id&&!downloadedIds.has(it.id));
+  if(!left.length){dlqSave(null);return}
+  msg('↻ Retomando downloads que faltaram: '+left.length+' música(s)…');
+  await downloadPlaylist(left,q.name||'Biblioteca',q.opts||{});
+ }finally{dlqResuming=false}}
+window.addEventListener('online',()=>setTimeout(resumeDownloadQueue,800));
+setTimeout(resumeDownloadQueue,2500);
 async function downloadPlaylist(items,name,opts){
  opts=opts||{};
  if(busyDownload){msg('Já tem download em andamento. Espera terminar.');return}
@@ -1255,16 +1288,23 @@ async function downloadPlaylist(items,name,opts){
   if(!p){p={id:syncNewId(),name,songs:[],meta:{},updatedAt:Date.now()};playlists.push(p);savePL();
    if(window.scheduleSync)scheduleSync()}}
  busyDownload=true;let done=0,ok=0,skip=0;const failed=[];
- try{await refreshDownloadedIds();const have=new Set(downloadedIds);
+ dlqSave({name,opts:{dest:destType},items:list.map(it=>({id:it.id,title:it.title||'',artist:it.artist||'',thumbnail:it.thumbnail||'',duration:it.duration||0})),at:Date.now()});
+ try{await protectStorage(list.length);
+  await refreshDownloadedIds();const have=new Set(downloadedIds);
   msg('Baixando tudo: 0 de '+list.length+'…');
   let next=0;
   const worker=async()=>{while(next<list.length){const it=list[next++];
+   await waitOnline();
    if(have.has(it.id)){skip++;if(p)addToPlaylist(p,it)}
-   else if(await downloadBatchItem(it,destType==='biblioteca'?null:name)){ok++;have.add(it.id)}
-   else failed.push(it);
+   else{let got=false;
+    for(let a=0;a<3&&!got;a++){if(a)await sleep(1500*a*a);
+     got=await downloadBatchItem(it,destType==='biblioteca'?null:name)}
+    if(got){ok++;have.add(it.id)}else failed.push(it)}
+   dlqSave({name,opts:{dest:destType},items:list.filter(x=>!have.has(x.id)).map(x=>({id:x.id,title:x.title||'',artist:x.artist||'',thumbnail:x.thumbnail||'',duration:x.duration||0})),at:Date.now()});
    done++;msg('Baixando tudo: '+done+' de '+list.length+' ('+ok+' baixadas'
     +(skip?', '+skip+' já estavam':'')+(failed.length?', '+failed.length+' falharam':'')+')…')}};
-  await Promise.all([worker(),worker()]);
+  await Promise.all(Array.from({length:dlParallel()},()=>worker()));
+  if(!failed.length)dlqSave(null);
   await refreshDownloadedIds();renderLibrary();renderPlaylists();
   showBatchSummary(name,{...opts,dest:destType},list.length,ok,skip,failed);
  }finally{busyDownload=false;pumpPhotos();prewarmNext()}}
@@ -3998,7 +4038,8 @@ async function runTrip(all,missing){
    trip.done++;
    tripPaint('⬇ Baixando pra viagem: '+trip.done+' de '+trip.total+'…')}};
  try{
-  await Promise.all([worker(),worker()]);
+  await Promise.all(Array.from({length:dlParallel()},()=>worker()));
+  if(!failed.length)dlqSave(null);
   await refreshDownloadedIds();renderLibrary();renderPlaylists();
   const have=trip.ok+trip.skip;
   const fim=trip.cancelled
