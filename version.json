@@ -1,8 +1,9 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 217,
+  "apkVersionCode": 216,
   "date": "2026-12-27",
   "notes": [
+    "Atualizacao automatica: o app avisa sozinho quando tem versao nova e atualiza num toque, sem cacar link. Dados ficam.",
     "🖼️ Fotos dos artistas aparecem na hora, sem tela branca nem só iniciais.",
     "🔎 Sugestão de busca some ao tocar ou trocar de aba, sem ficar por cima.",
     "🎧 O player não cobre mais o fim das listas.",
@@ -12,8 +13,8 @@
     "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 217,
-  "version": "juplay-91",
+  "radioWearApkVersionCode": 216,
+  "version": "juplay-92",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 217
+  "wearApkVersionCode": 216
 }
