@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 216,
+  "apkVersionCode": 217,
   "date": "2026-12-27",
   "notes": [
     "🖼️ Fotos dos artistas aparecem na hora, sem tela branca nem só iniciais.",
@@ -12,8 +12,8 @@
     "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 216,
+  "radioWearApkVersionCode": 217,
   "version": "juplay-91",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 216
+  "wearApkVersionCode": 217
 }
