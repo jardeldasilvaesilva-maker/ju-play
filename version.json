@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 216,
+  "apkVersionCode": 218,
   "date": "2026-12-27",
   "notes": [
     "Atualizacao automatica: o app avisa sozinho quando tem versao nova e atualiza num toque, sem cacar link. Dados ficam.",
@@ -13,8 +13,8 @@
     "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 216,
+  "radioWearApkVersionCode": 218,
   "version": "juplay-92",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 216
+  "wearApkVersionCode": 218
 }
