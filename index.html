@@ -556,6 +556,14 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 .searchRow #search{min-height:58px;padding:0 24px;font-size:17px;border-radius:16px}
 .quickGrid{gap:10px;margin-top:14px}.quickCard{min-height:64px;font-size:15.5px;border-radius:12px}
 .picked{margin-top:20px}
+
+/* juplay-91: fotos sem branco, sugestao sem sobrepor, player sem cobrir o fim */
+.artist-card .ph{position:relative}
+.artist-card img{position:absolute;inset:0}
+#qSuggest{position:relative;z-index:5}
+body{padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom))}
+html{scroll-padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom))}
+body.no-player{padding-bottom:calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom))}
 </style></head><body class="no-player">
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async" width="720" height="720"><div class="credito">Criado por Jardel da Silva e Silva</div></div>
 <script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
@@ -619,7 +627,7 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-90';
+const VERSION='juplay-91';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -827,25 +835,23 @@ let hiddenSongs=new Set(JSON.parse(localStorage.getItem('juplay_hidden')||'[]'))
 const saveHidden=()=>localStorage.setItem('juplay_hidden',JSON.stringify([...hiddenSongs]));
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
- ['inicio','generos','biblioteca','radios','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
+ if(window.__hideQSuggest)window.__hideQSuggest();['inicio','generos','biblioteca','radios','playlists'].forEach(t=>$('tab-'+t).classList.toggle('hidden',t!==b.dataset.tab));
  if(b.dataset.tab==='biblioteca')renderLibrary();
  if(b.dataset.tab==='radios')initRadiosTab();
  if(b.dataset.tab==='playlists'){renderPlaylists();if(window.syncSoon)syncSoon();renderCachedYtPlaylists();ytConnectedUI();maybeSilentRenew('tab')}});
 const SUBS={Pagode:'Pra cantar junto',Sertanejo:'Modão e universitário','Axé':'Energia da Bahia','Forró':'Pra dançar',Rock:'Clássicos e novos',MPB:'Pra relaxar','Sofrência':'Pra chorar junto',Funk:'Pra agitar',Gospel:'Pra louvar',Reggae:'Pra curtir leve','Pop Internacional':'Sucessos do mundo','Anos 80':'Nostalgia pura'};
-const ARTIST_PHOTOS={
-'Thiaguinho':'https://portalpopline.com.br/wp-content/uploads/2021/03/Thiaguinho_Divulgacao-Site-scaled.jpg',
-'Jeito Moleque':'https://observatoriodosfamosos.com.br/portal/wp-content/uploads/2024/11/jeito-moleque.jpg',
-'Jorge Aragão':'https://portalpepper.com.br/wp-content/uploads/2025/06/JORGE-ARAGAO-980x653.jpg',
-'Fundo de Quintal':'https://www.belohorizonte.com.br/wp-content/uploads/2025/02/Fundo-de-Quintal-foto-divulgacao.jpg'};
+const ARTIST_PHOTOS={};
+const ARTIST_HASH={"A-ha":'5b66e3647ecffe097744e2479c689c41',"ABBA":'1cd9c41f13f3114367692383758be3c1',"Adele":'e5fc443d2abc03b487234ba4de65a001',"Alceu Valença":'6811cc1c5264d7821fd81aaaa6e1c1c8',"Aline Barros":'a7f53fd4313c03ef3496515288befd2f',"Alma Djem":'29a1b7e9548ea26d64dd1d5eed5c4c6f',"Alpha Blondy":'794f26a0b0d585bdcc459f85f1c9215c',"Amado Batista":'11421ea167133ddb07f5a9d427002faf',"Ana Carolina":'ed690bcea6103b81bce9f804487073e7',"Ana Castela":'8f3a2e34888582a809e746678f1f6192',"Anderson Freire":'7c73c20e4be358ca8f89703aa540d951',"Anitta":'e874033338b645f174694ba024a14557',"Araketu":'8ecc35f515f891a6f35ffe45e0ade94b',"Ariana Grande":'721d8fab84b315502de422b8d0901509',"Arlindo Cruz":'a1e277bc542e885171434cf01f06d8e3',"Armandinho":'0fb267652687f434b308d24dd9e87284',"Asa de Águia":'7eba0b0f9b2fe7ba72bd56c8cfda9294',"Asas Livres":'4086341c2c198ba65b688b8e1b44f676',"Aviões do Forró":'d9f0e5f02795674a8decc3b8bcab07bf',"Banda Calypso":'5a7838cbc1997a88baaf4fed7a2082f4',"Banda Eva":'155c9cbd0d55bb343ea9cc412463bfbd',"Barão Vermelho":'99312c33809df020ea107e955db04798',"Bee Gees":'561402d0ce91b933f86b61ce9050c913',"Bell Marques":'e923de36a9429bfe62e8416f14053902',"Belo":'9380889d24f24039372441fd3d97c4d9',"Beyoncé":'0aa9d669be4e7310b8647afae37ffaab',"Billie Eilish":'8eab1a9a644889aabaca1e193e05f984',"Biquini Cavadão":'32057694c792be2813f60cf6cab020bd',"Blitz":'230ca2fa23e8643a95b1b6972569a244',"Bob Marley":'c8241e15efdefa9465c7b470643efb3b',"Bon Jovi":'3ebdb0ff80286da236109a0fc79d0cb5',"Bruna Karla":'41296038bc709994fb9b906e095b1ce3',"Bruno Mars":'90f0b5b11df4f87ee878f38569b5995b',"Bruno e Marrone":'e2084cadc4b3f49291f4af3485665e39',"Buchecha":'2ecfbe13d1d6cef47029124a4467ae32',"CPM 22":'d0422a934c07dd011b0a9adf54c033c9',"Caetano Veloso":'466d6b39a0b650f29c961a949de0fac4',"Calcinha Preta":'e91383f1597ed9a00e9319ea01b5bebb',"Capital Inicial":'e2d2b6ea1aeceaeae3af1e7eccb0e121',"Cassiane":'b9615d726bd4ea319634c103a2453883',"Cazuza":'69102e6bf65a592cea71b531b39db4c5',"Charlie Brown Jr":'1a2e562dde23cdbd9abea4bae13eb4fc',"Cheiro de Amor":'ece8d142696253ac31bc3115c88c0d16',"Chiclete com Banana":'8882e67fc5ddb693494da1de3205b4ba',"Chico Buarque":'56ccee0a0c8b389c4cec3691a4f3df4f',"Chimarruts":'05e25470b0526d228f4e5920c5457062',"Chitãozinho e Xororó":'f5a772dfac58a007ee90e13bdf56f36a',"Cidade Negra":'7847e7d905488b117bbd171eeb1467ce',"Claudia Leitte":'b4aa5377729d9ee0bc2373aac0cecf46',"Coldplay":'3087954bca22f306324912e5ac8375c3',"Cyndi Lauper":'be571d6d5dddf76f76db97dc077a3465',"DJ Guuga":'a3482c685ded96f81349edace9d42489',"DJ Rennan da Penha":'0ed6162ab2cb43344f8dafcbcbfd89ae',"Damares":'350587d4d2c1c1aee3e1d217c22f8f3b',"Damian Marley":'d27261447e867f19e1c148421d3784f6',"Daniela Mercury":'2e28890a621198c32e79711a2bae48e5',"Dennis DJ":'3a8a6bf97c5dd8f3d5f0f2bef5f00b48',"Detonautas":'c6b49363681b239921fbd9bc59ecc117',"Devinho Novaes":'a8307b1df5d9ca02e9e8e043303fa02d',"Diante do Trono":'920f6609c7cf0a2a869a317cecc75bd2',"Dilsinho":'e716979aebaf1b2c89e095375c83fd81',"Djavan":'23662f5c0bcf47b301440545d88a663a',"Dominguinhos":'322685b913ccb424f85089126ee89a84',"Dorgival Dantas":'d31eb644d36d1593ac8c4f7de6b8b6df',"Dua Lipa":'877872aaf75694f11d53c318700ab2b5',"Ed Sheeran":'d6bb84390641d8ae9118228d9544e53d',"Edson Gomes":'6497527b1ca21a2487d8bbf9883a8eb0',"Eduardo Costa":'fef63b87e5d297c86485bd22fc34ef8b',"Elba Ramalho":'ae048e35cfef6eb57309438563f501b5',"Elis Regina":'b9377490cd1ffe5284b0851ae81758fe',"Elton John":'38ac9f6685f8d07d9528d41503bf450f',"Engenheiros do Hawaii":'e6f0dddce3345653328f1ba7d9ddb7bc',"Exaltasamba":'542a4eab9fcfe8e4c00aacf4eb61c033',"Eyshila":'e4564d7c68920c09f9b48c2748cda636',"Falamansa":'3de52a2ab13c1a24b0b02df6f08ce651',"Felipe Rodrigues":'f793d659d433ed7c1b7a644828d2488d',"Fernandinho":'c108197817452203fa6945879e501442',"Fernando e Sorocaba":'2535b2a920405164237b72fcc9ad8288',"Ferrugem":'8e44c467fbcfedc13331cfc90e9cb0ab',"Flávio José":'50748fcef076615ed1cd4ae52aca2fe1',"Forfun":'0b69bc725d1a9918e23c932ac0aa575b',"Frejat":'a6f246b56398fc1ce759762c8b6de28f',"Fundo de Quintal":'3be8d7dea5d1046688e752e96397bdf4',"Gabriela Rocha":'8e0f2e80803bab6bdbac08fc6baea47c',"Gal Costa":'773aebc21497a9feccd1fe041b546ec2',"George Michael":'4dda8cb6478e01df479cc4b01ce534d4',"Gilberto Gil":'1155049990857b7e5260f2f99a2d48dd',"Gilberto Gil Reggae":'1155049990857b7e5260f2f99a2d48dd',"Gloria Groove":'823df4efb850431dc447fbf7f4c6c213',"Groundation":'ccbad13c83fa02fa93615c42ad14cc4c',"Guilherme e Benuto":'216e2061c48dbec6c6393ddfec8e9948',"Guns N Roses":'c62989722e38d7a2ab18afde3c19bc5c',"Gusttavo Lima":'0954d544bbd4183580375545145decd7',"Harmonia do Samba":'d7a6440f48d0a2828ec78ad1766444d3',"Harry Styles":'1151dba9b3edc0633adf35b64c21713f',"Heitor Costa":'6dda74161b85eed4307547bf287b61f8',"Henrique e Juliano":'07d9569de7853f97a09a4a42d78412e2',"Imagine Dragons":'5e348166111d8972a138d69cb2ecb7a1',"Isaias Saad":'7054be33418935953b9b92705187a118',"Israel e Rodolffo":'ff95fb5bff337344b4366ac3bb08d7e7',"Ivan Lins":'ac1303e01b1c6ea2287e8349287ac6a0',"Ivete Sangalo":'8be52d83f5599c91b081cfaff1e385cb',"Jammil":'184b122f0e1996e4cc8908f53fcf35c1',"Jeito Moleque":'1c9196c4d89e71ddc4c290c7a33c4493',"Joelma":'88b38a817a7fe044b36b2f6f707d4927',"Jorge Aragão":'ad27b83ab30be1133e22feb82f972dae',"Jorge Ben Jor":'286f47429fd6072dc1a4c4203e373f9f',"Jorge e Mateus":'46bf72b87250439262cc168d8fdcd240',"Jota Quest":'691e36954aa5e65d1e5ab60550e715b1',"João Gomes":'3570f8d3ec67637529ab8392bafaab0e',"Julliany Souza":'e23a3e4f1e143d4b9aeaf25deb792e33',"Justin Bieber":'fe097f693cebf1f882e3da79e99e3bf9',"Kart Love":'91e14f7496cfc3a022088996081b819e',"Katinguelê":'02749ad0fc57a2f234a7b82f133a9ae0',"Katy Perry":'9c144bd1ed91b2a59c826cf1d1cde633',"Kevi Jonny":'5564de8a75c26ebb6cce0f1e70c77704',"Kevin o Chris":'ab7227e91ea2acecec18feb94902922c',"Kevinho":'f44dfec967fc93a65245aaa7d683c428',"Kid Abelha":'38be891cc3d62e6e5d9c1eadaa2f7a4d',"Kleber Lucas":'13a5a4613aa8419d4f0950ee78768f40',"Lady Gaga":'7565262f7661b0d762621a8d69ba6f49',"Legião Urbana":'27331b5535cf5a8fd0cece324c201a18',"Lenine":'403e8885e744cb19820accce6a2ed989',"Leonardo":'28c1510511e22d1249dcb18e0fa659d4',"Lexa":'00d0686e7b90deb5ebf6c6b5b60a6fb1',"Leões de Israel":'d77a5fb41107e52a809d4413c889cc9d',"Limão com Mel":'cfd3c8338d8cc736e4c775b0b6f3b06a',"Lobão":'8cae0430274864072be162c1aa6ec50e',"Luan Santana":'fe36019cf4c09a43369a80355953cb70',"Ludmilla":'e1e8677a5cdb05b73f3630ea8378f5a7',"Luiz Gonzaga":'a1835b82bd824aa7fb640f8dc5665e6f',"Lulu Santos":'f60bb317cbbba6d66fc2e142978367ab',"Léo Magalhães":'a883ec49533c216e6724e3d23cb081b7',"Léo Santana":'9fbb07b751ec720a99a3ad0d1bcfccb2',"MC Carol":'a71fb2a29860bb531719099f279ee437',"MC Fioti":'e31c891744548fa6288152e556b80a1e',"MC Hariel":'5392e099a4ac9377593073694ee251f9',"MC Livinho":'7fe045096af76e214c82aeefaebc4683',"MC Poze do Rodo":'fc857fe5784d0baff962baed9dd35cb6',"MC Ryan SP":'286b227b151a505cfdca9857c665aeec',"Madonna":'62896581ffe80588d00fdf89667adb02',"Magníficos":'b98cd39ced83b948a7f9e830c912447e',"Maiara e Maraisa":'1923843cd626e8b2bb70a98062df0238',"Maneva":'0e4280b533ca87573009aafce655d2d5',"Marcos e Belutti":'dfaab6d20542fb7d7be97e0d1f8b36bc',"Margareth Menezes":'276ba1433144173366f669db92a709b6',"Mari Fernandez":'4223c97b9b20ca93ed3c53a54cb81688',"Maria Bethânia":'ff4c673a3d8b6b5edd5f2b6733bd8b00',"Marisa Monte":'4da4e950a642d21a32c0d6ae32d31c4d',"Maroon 5":'bbb526b9666c7e31dee295bcabbbdd8e',"Marília Mendonça":'1ee9d64e22df6a19b21698995ae90fdf',"Maskavo":'e65837ef20568ebb3cfb1b559fd85ddd',"Mastruz com Leite":'adf18ba3ad0b648726a4ae4cd6fc3a4a',"Matheus e Kauan":'d53985b7a78ac3717a8e2193302eea48',"Menos é Mais":'0e6096753edef63a5cfa8c47fceba401',"Michael Jackson":'97fae13b2b30e4aec2e8c9e0c7839d92',"Michel Teló":'d7a4dd1b06939c97facba29eec6aaab7',"Miley Cyrus":'fbf2cc06f54eb5d925983be756289836',"Milton Nascimento":'8c21142f1b02a3d1350fe1d399a73bbd',"Ministério Zoe":'00e2fe36fa404537ffad59ec8ab1a1b1',"Morada":'3984e8a6b6c98e484a643a44b75296c1',"Mumuzinho":'9bc71818eb5955124d75680d682de3bd',"NX Zero":'4ffc44c9296980c7f5a6ffa80b8e4a46',"Nadson O Ferinha":'096fe787764955e38e0d5c3e72fdb819',"Natiruts":'302b31cfcd8892378409bd6e04575032',"Nattan":'ba42df634c5c4494bdaa0ac6e4abf2b4',"Netinho":'afc5b1e717bd872ddaedee7dffc3d454',"Olodum":'9be2c9d1950805ae7a84b7368c05e38c',"OneRepublic":'36556d769dc4052d915eb78c8daf98fb',"Onze:20":'2e505108a42ed973a6cf82998e73c80e',"Os Travessos":'9cf7f674d2b1134c00b06eacd1ead5d0',"Pabllo Vittar":'9f28756d2dbd49f1d243b5628b40eb17',"Pablo":'23740665aec9c4dcc9153bb12b8d313d',"Paralamas do Sucesso":'8cbe2ad4999e9876facf57b0c09460f6',"Parangolé":'49f0d6af921b047ecc7fb93b7b563bc1',"Paula Fernandes":'9135aace43c52bf5f33fc9910300808a',"Paulo César Baruk":'b793d6653ee8c621c03948a6b5411589',"Pedro Sampaio":'f81a14ab1b1cce515909f58ea66e0655',"Pitty":'47fc12fcd897abfb3e5a6f043675e273',"Pixote":'aa73661c8d19a0eadc394ec6bc1ffac0',"Planta e Raiz":'6af1bf4b04e589422633f8f2721dbfe0',"Ponto de Equilíbrio":'eb571bde51fd1cafd7ce62faf9920589',"Psirico":'82a3ed3568c53f363c1c1436a1409eab',"Péricles":'0d8a06b1bc730f40daefaa7e277a460e',"Queen":'71eeb9e2eeb375df35a3c0654a5a01ab',"RPM":'433e5d661e7dd74ff1e67649f73dce1e',"Rai Saia Rodada":'9f4918142c88f697d806a99dcad8f055',"Raimundos":'5c751567df18d06962a6107f68761bde',"Raul Seixas":'45227e89713b0c240f00c4ab33cadf2d',"Raça Negra":'59cc1cd0b6e2a4107725ca41d9bdd70f',"Reginaldo Rossi":'816aca1de947e6965308b31157d3ab57',"Regis Danese":'233759c1228643d966bcbfa4f11bf2eb',"Revelação":'09423953d7c5a4854b97b67e844bcf45',"Rihanna":'b78cdc205fae2641b89208e78b30e1b3',"Rita Lee":'2b9eb426cdeed34a65b0f02ffd163b90',"Roberto Carlos":'2a418ab6e0c357bfd680d3f35b45d8ea',"Roupa Nova":'e1cb5b6bc2af046389df80d4a3427e2a',"SOJA":'acdd80cc82bba815f394c4d9af0b5bf1',"Sarah Beatriz":'ca056867a8c92f42d2572cb68ecdcd6b',"Saulo":'df2c67d8ce0412c7ace5fe2f84cb4a5a',"Seu Jorge":'faf3fd0f98e354f678f75f99bdba6208',"Shakira":'69c569506a8ff6ab0edfecbd1adf94b0',"Silvanno Salles":'d675df660205fe931b58e419027ecd58',"Simone Mendes":'a3d7ce4d30aaa5ef8b07cd71d3ffd120',"Skank":'dce7d8ecbe672e840a5f5fd61d95d4af',"Sorriso Maroto":'d6273fd500516ee995225791c62adf36',"Soweto":'dac1274e715eb1c5e1c433c6a4820746',"Tarcísio do Acordeon":'e3ad903ed4cf58a9db78966546d54fd1',"Tati Quebra Barraco":'6be99695f285f2777aea63a2c166e51b',"Taylor Swift":'cc2495870fe1a792ad0cdb05501ad5ec',"Tayrone":'e9c4393bcfe65d9bf69bf52365531dcd',"Thalles Roberto":'c5fbffc79a57561dd907d648b0808697',"The Weeknd":'581693b4724a7fcfa754455101e13a44',"Theuzinho":'06e9cfb1c723e88e55333cc846af5b04',"Thiaguinho":'c6ae13c05e6c9bb57871cad34f0b247d',"Tierry":'3389e934a3b04be214369d5c1c041090',"Tim Maia":'fa32f3688e3b5901b7588020b0377623',"Timbalada":'3b99817fe3c749ec9d4bb19f53875ac5',"Tina Turner":'6dfabac67edec77d322a2d85be60d87a',"Titãs":'88d6b914b1667b49742d46b8d8f5857e',"Toque Dez":'7c7230feafc1abbcfe67c0761b3e9d51',"Toquinho":'6374f6dfad62e6875b61f8bdf28ad4ac',"Tribo de Jah":'86231c284af488778a80af7b3a70b789',"Turma do Pagode":'9dc636afb188ff7f4a02868e8004721b',"Ultraje a Rigor":'6c921bf7b6b8051d1351e009524b373e',"Unha Pintada":'8239c713cbe7f2cd5ecc44f550435b68',"Valesca Mayssa":'c5229fa2b9a5072a507e78c0678ef815',"Valesca Popozuda":'aae9881fa1c9f9fe6041586c30ec8a4e',"Vanessa da Mata":'563ef1c9c34a3cd0af85ad218aebfa80',"Vinicius de Moraes":'26bf3277dabe3f71cc3e039a722f6f5c',"Vitor Fernandes":'6b51b6797bb5ba7e6b80b7a5c06c5a71',"Wesley Safadão":'25a4fb73e950c29cf8cc40eb4bf07646',"Whitney Houston":'7d7916383f536969db91430a2707d3c0',"Xand Avião":'2c71d02e5ae2ef1174d2c9ab41d998aa',"Zeca Baleiro":'e4713428356e7fd96a5e4b538071c422',"Zeca Pagodinho":'fbd6ab3d5d3ec7d7a94d7ba406b01161',"Zezé Di Camargo e Luciano":'4294bf3f97efbb0e7cbdd4dd2b6dca5b',"Zé Neto e Cristiano":'602e15d6b82b85c4978d060d432e2c93',"Zé Vaqueiro":'6e841ff0791b2934817135b48777942e',"É o Tchan":'33a6db2b54e258bf8875201f31c2c569'};
+const artistPhoto=n=>ARTIST_PHOTOS[n]||(ARTIST_HASH[n]?'https://cdn-images.dzcdn.net/images/artist/'+ARTIST_HASH[n]+'/250x250-000000-80-0-0.jpg':'')||imgCache[n]||'';
 const imgCache=JSON.parse(localStorage.getItem('juplay_artist_img')||'{}');
 const saveImgCache=()=>{try{localStorage.setItem('juplay_artist_img',JSON.stringify(imgCache))}catch(e){}};
 const initials=n=>n.split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 let photoQueue=[],photoActive=0;
 function loadPhoto(name,ph){if(WEAK_MODE){ph.textContent=initials(name);return}
- if(ARTIST_PHOTOS[name]){imgCache[name]=ARTIST_PHOTOS[name]}
- if(imgCache[name]){ph.innerHTML='';const im=document.createElement('img');im.alt=name;im.loading='lazy';im.decoding='async';im.width=64;im.height=64;im.src=imgCache[name];im.onerror=()=>{delete imgCache[name];saveImgCache();ph.textContent=initials(name)};ph.appendChild(im);return}
+ const known=artistPhoto(name);
+ if(known){const im=document.createElement('img');im.alt=name;im.loading='eager';im.decoding='async';im.width=250;im.height=250;im.src=known;im.onerror=()=>{im.remove();if(imgCache[name]===known){delete imgCache[name];saveImgCache()}ph.textContent=initials(name)};ph.appendChild(im);return}
  photoQueue.push([name,ph]);pumpPhotos()}
-function pumpPhotos(){if(busyDownload||busySearch)return;while(photoActive<(isLight()?1:2)&&photoQueue.length){const [name,ph]=photoQueue.shift();photoActive++;
+function pumpPhotos(){if(busyDownload||busySearch)return;while(photoActive<(isLight()?2:4)&&photoQueue.length){const [name,ph]=photoQueue.shift();photoActive++;
  fetchArtistPhoto(name).then(url=>{if(url){imgCache[name]=url;saveImgCache();loadPhoto(name,ph)}}).catch(()=>{}).finally(()=>{photoActive--;pumpPhotos()})}}
 async function fetchArtistPhoto(name){
  try{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(name+' oficial')+'&type=channel',{},8000);
@@ -1892,7 +1898,7 @@ async function playMix(){if(mixBusy)return;mixBusy=true;const my=++startSeq;
 $('castBtn').onclick=()=>{sheet('<h3>Transmitir</h3><p>Bluetooth: conecte o fone, caixa, paredão ou multimídia do carro nas configurações do celular e o som do Ju Play sai lá. TV: use o espelhamento/Chromecast do aparelho com o Ju Play tocando.</p>')};
 // Aviso de atualização + novidades em linguagem simples (pedido do Jardel).
 // REGRA futuras versões: atualizar WHATS_NEW aqui E "notes" no version.json.
-const WHATS_NEW=["📲 Segure o ícone do Ju Play no Android: Baixadas, Rádios e Buscar abrem direto.","🎵 Suas músicas baixadas continuam todas aqui, tocando sem internet."];
+const WHATS_NEW=["🖼️ Fotos dos artistas aparecem na hora, sem tela branca nem só iniciais.","🔎 Sugestão de busca some ao tocar ou trocar de aba, sem ficar por cima.","🎧 O player não cobre mais o fim das listas."];
 function showWhatsNew(){
  sheet('<h3>✨ Novidades desta atualização</h3><p class="small">O que melhorou pra você:</p>'
   +'<ul class="whatsNew">'+WHATS_NEW.map(n=>'<li>'+escHtml(n)+'</li>').join('')+'</ul>'
@@ -1992,7 +1998,7 @@ function quickCard(name,cover,round,onTap,initial){
  const b=document.createElement('button');b.type='button';b.className='quickCard'+(round?' round':'');
  b.setAttribute('aria-label',name);b.dataset.nowName=name;
  const qc=document.createElement('span');qc.className='qc';
- if(cover){const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.width=64;im.height=64;im.src=cover;
+ if(cover){const im=document.createElement('img');im.alt='';im.loading='eager';im.decoding='async';im.width=64;im.height=64;im.src=cover;
   im.onerror=()=>{im.remove();qc.textContent=initial||initials(name)};qc.appendChild(im)}
  else qc.textContent=initial||initials(name);
  const qt=document.createElement('span');qt.className='qt';qt.textContent=name;
@@ -2004,7 +2010,7 @@ function renderQuick(){
  const topArtists=Object.entries(prefs.artists).sort((a,b)=>b[1].s-a[1].s).map(x=>x[0]);
  const searchArtist=a=>()=>{$('q').value=a;doSearch()};
  if(homeFilter==='tudo'||homeFilter==='musicas'){
-  topArtists.slice(0,3).forEach(a=>add(a,ARTIST_PHOTOS[a]||imgCache[a]||'',true,searchArtist(a)));
+  topArtists.slice(0,3).forEach(a=>add(a,artistPhoto(a),true,searchArtist(a)));
   if(favorites.length)add('♥ Favoritos',favorites[favorites.length-1].thumbnail||'',false,()=>{
    queue=favorites.slice();setOrigin({kind:'favoritos',name:'Favoritos',items:queue});idx=0;playCurrent()},'♥');
   playlists.filter(p=>(p.songs||[]).length).slice(0,2).forEach(p=>{
@@ -2023,10 +2029,10 @@ function renderQuick(){
   }
  }
  if(homeFilter==='musicas'&&n<4){
-  SG_DEFAULT.slice(0,4-n).forEach(a=>add(a,ARTIST_PHOTOS[a]||imgCache[a]||'',true,searchArtist(a)))}
+  SG_DEFAULT.slice(0,4-n).forEach(a=>add(a,artistPhoto(a),true,searchArtist(a)))}
  if(homeFilter==='tudo'&&n<6){
   for(const a of SG_DEFAULT){if(n>=6)break;
-   if(!topArtists.includes(a))add(a,ARTIST_PHOTOS[a]||imgCache[a]||'',true,searchArtist(a))}}
+   if(!topArtists.includes(a))add(a,artistPhoto(a),true,searchArtist(a))}}
  box.appendChild(frag)}
 function saveMixPlaylist(){
  const seen=new Set(),items=[];
@@ -2050,7 +2056,7 @@ function renderPicked(){
    onPlay=()=>goTab('radios');onAdd=()=>goTab('radios')}
  }else{
   const fav=favorites[favorites.length-1];
-  cover=(fav&&fav.thumbnail)||(topArtists[0]&&(ARTIST_PHOTOS[topArtists[0]]||imgCache[topArtists[0]]))||'';
+  cover=(fav&&fav.thumbnail)||(topArtists[0]&&(artistPhoto(topArtists[0])))||'';
   desc=topArtists.length?('Pelo que você ouve: '+topArtists.slice(0,3).join(', ')+'. Favoritas, playlists e baixadas embaralhadas.')
    :'Favoritas, playlists e baixadas embaralhadas — um toque e já toca.';
   onPlay=()=>{primeAudio();playMix()};
@@ -2058,7 +2064,7 @@ function renderPicked(){
  const h=document.createElement('h3');h.textContent='Escolhido para você';
  const card=document.createElement('div');card.className='pickedCard';card.dataset.nowName=title;
  const cov=document.createElement('div');cov.className='pickedCover';
- if(cover){const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.width=64;im.height=64;im.src=cover;
+ if(cover){const im=document.createElement('img');im.alt='';im.loading='eager';im.decoding='async';im.width=64;im.height=64;im.src=cover;
   im.onerror=()=>{im.remove();cov.textContent=initials(title)};cov.appendChild(im)}
  else cov.textContent=initials(title);
  const info=document.createElement('div');info.className='pickedInfo';
@@ -2100,7 +2106,7 @@ function renderSuggest(){
    frag.appendChild(sgCard(q.replace(/^lançamentos /,'').replace(/^./,c=>c.toUpperCase()),
     'Músicas atuais','',null,()=>{$('q').value=q;doSearch()}));cards++}
   for(const a of rotate(SG_DEFAULT,4)){
-   frag.appendChild(sgCard(a,'Artista pra conhecer',ARTIST_PHOTOS[a]||imgCache[a]||'',a,
+   frag.appendChild(sgCard(a,'Artista pra conhecer',artistPhoto(a),a,
     ()=>{$('q').value=a;doSearch()}));cards++}
   box.appendChild(frag);return}
  /* juplay-63: sugestoes individuais de verdade, so do historico local
@@ -2133,14 +2139,14 @@ function renderSuggest(){
  topGenres.slice(0,2).forEach(g=>{(GENRES[g]||[]).forEach(a=>{
   if(!known.has(a.toLowerCase())&&!fresh.some(f=>f.a===a))fresh.push({a,g})})});
  rotate(fresh,3).forEach(({a,g})=>{if(cards>=8)return;
-  frag.appendChild(sgCard(a,'Novo pra você • '+g,ARTIST_PHOTOS[a]||imgCache[a]||'',a,
+  frag.appendChild(sgCard(a,'Novo pra você • '+g,artistPhoto(a),a,
    ()=>{$('q').value=a;doSearch()}));cards++});
  topArtists.slice(0,2).forEach(a=>{if(cards>=8)return;
-  frag.appendChild(sgCard(a,'Você ouve',ARTIST_PHOTOS[a]||imgCache[a]||'',a,
+  frag.appendChild(sgCard(a,'Você ouve',artistPhoto(a),a,
    ()=>{$('q').value=a;doSearch()}));cards++});
  if(!cards){ /* historico vazio mas ja usou: comeco bonito, sem pasta estranha */
   for(const a of rotate(SG_DEFAULT,6)){
-   frag.appendChild(sgCard(a,'Artista pra conhecer',ARTIST_PHOTOS[a]||imgCache[a]||'',a,
+   frag.appendChild(sgCard(a,'Artista pra conhecer',artistPhoto(a),a,
     ()=>{$('q').value=a;doSearch()}));cards++}}
  box.appendChild(frag);
  clearTimeout(window._sgWarm);window._sgWarm=setTimeout(()=>{if(!queue[idx]||audio.paused)
@@ -3876,7 +3882,7 @@ $('cover').addEventListener('click',e=>{
 
 /* ---------- 3) sugestoes enquanto digita ---------- */
 let qsSeq=0,qsAbort=null,qsTimer=null;
-function hideQSuggest(){const b=$('qSuggest');if(b){b.classList.add('hidden');b.innerHTML=''}}
+function hideQSuggest(){qsSeq++;clearTimeout(qsTimer);if(qsAbort)qsAbort.abort();const b=$('qSuggest');if(b){b.classList.add('hidden');b.innerHTML=''}}
 window.__hideQSuggest=hideQSuggest;
 function qsLocal(q){
  const nq=norm65(q),artists=[],songs=[],seenA=new Set(),seenS=new Set();
@@ -3906,7 +3912,7 @@ function renderQSuggest(q,artists,songs){
  if(artists.length){head('Artistas');
   artists.forEach(a=>{if(total>=8)return;total++;
    const b=document.createElement('button');b.type='button';b.className='qsItem artist';
-   const ph=ARTIST_PHOTOS[a]||imgCache[a]||'';
+   const ph=artistPhoto(a);
    b.innerHTML=(ph?'<img alt="" loading="lazy" decoding="async" width="44" height="44" src="'+escHtml(ph)+'">'
      :'<span class="qsPh">'+escHtml(initials(a))+'</span>')
     +'<span class="grow"><span class="t">'+qsHighlight(a,q)+'</span>'
@@ -4082,7 +4088,7 @@ function pool(){
 const topArtists=()=>Object.entries(prefs.artists).sort((a,b)=>b[1].s-a[1].s).map(x=>x[0]);
 const topGenres=()=>Object.entries(prefs.genres).sort((a,b)=>b[1].s-a[1].s).map(x=>x[0]);
 function artistCover(a,songs){
- if(ARTIST_PHOTOS[a]||imgCache[a])return ARTIST_PHOTOS[a]||imgCache[a];
+ const ap=artistPhoto(a);if(ap)return ap;
  const s=(songs||[]).find(x=>cleanArtist(x.artist||'').toLowerCase()===a.toLowerCase());
  return s?thumb(s):''}
 function playList(list,i,name){primeAudio();queue=list.slice();idx=i;
@@ -4608,6 +4614,14 @@ document.addEventListener('keydown',e=>{
  else if(e.key==='ArrowRight'&&e.shiftKey)window.__juNext&&window.__juNext();
  else if(e.key==='ArrowLeft'&&e.shiftKey)window.__juPrev&&window.__juPrev()});
 })();
+</script>
+<script>/* juplay-91: reserva exatamente a altura do player flutuante */
+(function(){try{var p=document.getElementById('player');if(!p)return;
+var sync=function(){var h=document.body.classList.contains('no-player')?0:p.offsetHeight;
+document.documentElement.style.setProperty('--player-space',(h+72+16)+'px')};
+if('ResizeObserver' in window)new ResizeObserver(sync).observe(p);
+new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+sync();}catch(e){}})();
 </script>
 <script>/* atalhos-icone-juplay */
 (function(){try{var a=new URLSearchParams(location.search).get('atalho');if(!a)return;
