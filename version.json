@@ -1,8 +1,10 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 218,
-  "date": "2026-12-27",
+  "apkVersionCode": 216,
+  "date": "2026-12-28",
   "notes": [
+    "⏭️ Música que não toca pula sozinha para a próxima da fila ou do Mix, com limite para não varrer tudo.",
+    "📶 Sem internet ele para e avisa, sem ficar pulando música.",
     "Atualizacao automatica: o app avisa sozinho quando tem versao nova e atualiza num toque, sem cacar link. Dados ficam.",
     "🖼️ Fotos dos artistas aparecem na hora, sem tela branca nem só iniciais.",
     "🔎 Sugestão de busca some ao tocar ou trocar de aba, sem ficar por cima.",
@@ -13,8 +15,8 @@
     "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 218,
-  "version": "juplay-92",
+  "radioWearApkVersionCode": 216,
+  "version": "juplay-93",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 218
+  "wearApkVersionCode": 216
 }
