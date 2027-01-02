@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 219,
+  "apkVersionCode": 222,
   "date": "2027-01-01",
   "notes": [
     "🎵 Show dividido sem repetir: faixa troca sem recarregar o áudio, sem voltar pro começo.",
@@ -19,8 +19,8 @@
     "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 219,
+  "radioWearApkVersionCode": 222,
   "version": "juplay-99",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 219
+  "wearApkVersionCode": 222
 }
