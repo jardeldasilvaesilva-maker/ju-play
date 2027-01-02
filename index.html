@@ -644,7 +644,7 @@ nav{background:#0a101d;border-top:1px solid #1c2942}nav button{color:#9fb0cc}nav
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-98';
+const VERSION='juplay-99';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1508,9 +1508,9 @@ function pickNextShuffle(){if(queue.length<2){nextShuffleIdx=null;return null}
  return nextShuffleIdx}
 function prewarmNext(){if(!queue.length)return;
  if(shuffle&&queue.length>1){const si=pickNextShuffle();const sn=si!=null?queue[si]:null;
-  if(sn&&!sn.blob&&sn!==queue[idx])setTimeout(()=>prewarm(sn.id),400);return}
+  if(sn&&!sn.blob&&sn!==queue[idx]&&sn.id!==(queue[idx]&&queue[idx].id))setTimeout(()=>prewarm(sn.id),400);return}
  const n=queue[(idx+1)%queue.length];
- if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),400);
+ if(n&&!n.blob&&n!==queue[idx]&&n.id!==(queue[idx]&&queue[idx].id))setTimeout(()=>prewarm(n.id),400);
 }
 function coverArt(s){const a=[]; /* juplay-88: 180px primeiro (tela bloqueada carrega leve) */
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg',sizes:'320x180',type:'image/jpeg'});
@@ -1670,15 +1670,24 @@ function playCurrent(){const s=queue[idx];if(!s)return;
  if(nxt&&!nxt.blob&&!nxt._blobTried&&downloadedIds.has(nxt.id)){
   nxt._blobTried=true;getSong(nxt.id).then(rec=>{
    if(rec&&rec.blob&&queue.includes(nxt))nxt.blob=rec.blob}).catch(()=>{})}
- startSeq++;const gen=++playGen;wantPlay=true;audioLoading=true;audio.muted=false;showPlayer();extMode=null;extWantPlay=false;extGen++;extClearTimers();clearTimeout(streamTimer);stallArm();try{audio.pause()}catch(e){}$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;s._hostTries=0;s._itag=140;learn(s,1);
+ startSeq++;const gen=++playGen;wantPlay=true;audioLoading=true;audio.muted=false;showPlayer();extMode=null;extWantPlay=false;extGen++;extClearTimers();clearTimeout(streamTimer);stallArm();
+ /* juplay-99: faixa de show dividido = MESMO audio ja carregado.
+    Antes recarregava a fonte e buscava o ponto de novo a cada faixa:
+    corrida seek/reload fazia voltar pro comeco (4:06 -> 4:03) no aparelho.
+    Agora nao pausa, nao troca a fonte: so salta uma vez pro ponto. */
+ const _srcNow=audio.getAttribute('src')||'';
+ const sameSrc=!!(s.chapterOf&&s.id&&audio.dataset.songId===s.id&&_srcNow&&!audio.error&&audio.readyState>=1&&(_srcNow.startsWith('blob:')?_srcNow===blobUrl:_srcNow.includes('id='+encodeURIComponent(s.id))));
+ if(!sameSrc)try{audio.pause()}catch(e){}$('prog').disabled=false;audio.playbackRate=speeds[sp];streamHost=bestHost;s._hostTries=0;s._itag=140;learn(s,1);
  /* a musica que vai tocar tem prioridade total de rede: para qualquer
     buffer escondido em andamento (no iPhone ele ja nem comeca) */
  if(buffering&&buffering!==s.id&&bufferAbort){try{bufferAbort.abort()}catch(e){}}
- if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
  const buffered=!s.blob&&bufferCache.get(s.id);
- if(buffered){bufferCache.delete(s.id);bufferCache.set(s.id,buffered)} /* LRU: nao descartar a que acabou de tocar */
- audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):(buffered?(blobUrl=URL.createObjectURL(buffered)):streamUrl(s.id,streamHost));
- if(!s.blob&&!buffered){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>{if(gen===playGen&&wantPlay&&!audio.paused)tryNextHost(s,gen)},4000)}
+ if(!sameSrc){
+  if(blobUrl){URL.revokeObjectURL(blobUrl);blobUrl=null}
+  if(buffered){bufferCache.delete(s.id);bufferCache.set(s.id,buffered)} /* LRU: nao descartar a que acabou de tocar */
+  audio.src=s.blob?(blobUrl=URL.createObjectURL(s.blob)):(buffered?(blobUrl=URL.createObjectURL(buffered)):streamUrl(s.id,streamHost));
+  audio.dataset.songId=s.id||'';
+  if(!s.blob&&!buffered){$('now2').textContent='Carregando…';streamTimer=setTimeout(()=>{if(gen===playGen&&wantPlay&&!audio.paused)tryNextHost(s,gen)},4000)}}
  const coverEl=$('cover'),coverUrl=s.thumbnail||(s.id?'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg':'assets/icon-192.png');
  coverEl.dataset.songId=s.id||'';coverEl.src='assets/icon-192.png';
  if(coverUrl!=='assets/icon-192.png'){const im=new Image();im.decoding='async';im.onload=()=>{if(coverEl.dataset.songId===(s.id||''))coverEl.src=coverUrl};im.onerror=()=>{};im.src=coverUrl}
@@ -1687,17 +1696,19 @@ function playCurrent(){const s=queue[idx];if(!s)return;
  audio.playbackRate=speeds[sp];
  const startAt=s.startAt||0;
  if(resumeAt>5||startAt>0){const at=resumeAt>5?resumeAt:startAt;let seekDone=false;
-  const seek=()=>{if(gen!==playGen)return;
-   /* juplay-98: seek UMA vez so. Antes o timer de 2,5s reaplicava e a
-      faixa de show dividido voltava pro comeco (4:06 -> 4:03).
-      So repete se o navegador tiver zerado o tempo (bem antes do alvo). */
-   if(audio.currentTime>=at-1){seekDone=true;if(resumeAt===at)resumeAt=0;return}
-   if(seekDone&&audio.currentTime>=at-2)return;
-   try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1);seekDone=true}catch(e){}
+  const cleanup=()=>{audio.removeEventListener('loadedmetadata',seek);audio.removeEventListener('canplay',seek)};
+  const seek=()=>{if(gen!==playGen||seekDone)return;
+   /* juplay-99: ja passou do ponto = NUNCA volta. Salto uma vez so e
+      os ouvintes sao removidos na hora (canplay tardio nao reaplica). */
+   seekDone=true;cleanup();
+   if(audio.currentTime>=at-1){if(resumeAt===at)resumeAt=0;return}
+   try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1)}catch(e){}
    if(resumeAt===at)resumeAt=0};
-  audio.addEventListener('loadedmetadata',seek,{once:true});
-  audio.addEventListener('canplay',seek,{once:true});
-  setTimeout(()=>{if(gen===playGen&&!seekDone)seek()},2500)}
+  if(sameSrc||audio.readyState>=1)seek();
+  else{audio.addEventListener('loadedmetadata',seek);audio.addEventListener('canplay',seek)}
+  /* vigia unico: so age se o salto NAO pegou (tempo bem antes do ponto).
+     Se ja esta tocando depois do ponto, nao encosta: impossivel repetir. */
+  setTimeout(()=>{if(gen===playGen&&wantPlay&&audio.currentTime<at-5){seekDone=false;seek()}},1800)}
  playAudio(s,gen);saveLast();renderContinue();syncOriginBtn();
  s.title=displayTitle(s);$('now').textContent=s.title;if(!(!s.blob&&!buffered))$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
  paintPlayBtn();updateFavBtn();notifyAndroid();
@@ -1793,7 +1804,7 @@ $('prev').onclick=()=>{if(extMode){if(extMode.kind==='podcast'||extMode.kind==='
 let repeatOne=false;
 function toggleRepeat(){repeatOne=!repeatOne;
  toast(repeatOne?'Repetir esta música: ligado':'Repetir: desligado')}
-audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();paintPlayBtn();return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');if(extMode.kind==='livro'&&window.__bookNext)window.__bookNext();paintPlayBtn();return}if(repeatOne&&wantPlay){audio.currentTime=0;playAudio(queue[idx],++playGen);return}
+audio.onended=()=>{if(extMode){if(extMode.kind==='radio'){if(timer==='end'){timer=null;timerLabel='';extWantPlay=false;extClearTimers();paintPlayBtn();return}radioScheduleReconnect('ended',0);return}extWantPlay=false;if(extMode.kind==='podcast')toast('Episódio terminou');if(extMode.kind==='livro'&&window.__bookNext)window.__bookNext();paintPlayBtn();return}if(repeatOne&&wantPlay){audio.currentTime=(queue[idx]&&queue[idx].startAt)||0;playAudio(queue[idx],++playGen);return}
  if(timer==='end'){timer=null;timerLabel='';wantPlay=false;syncPosition();notifyAndroid();return}if(wantPlay)$('next').click()};
 audio.onloadedmetadata=syncPosition;
 ['seeked','ratechange','durationchange'].forEach(ev=>audio.addEventListener(ev,syncPosition)); /* juplay-88 */

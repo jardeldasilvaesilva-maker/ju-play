@@ -1,8 +1,9 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 221,
+  "apkVersionCode": 219,
   "date": "2027-01-01",
   "notes": [
+    "🎵 Show dividido sem repetir: faixa troca sem recarregar o áudio, sem voltar pro começo.",
     "🌍 Mais fontes do planeta: Audius, rádios e Internet Archive tocam dentro do app; SoundCloud, Palco MP3, Bandcamp e mais no fim da busca.",
     "✨ Ano novo, vida nova: visual novo, leve e simples.",
     "⚡ Abertura mais rápida: tela inicial some em menos de 1 segundo.",
@@ -18,8 +19,8 @@
     "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 221,
-  "version": "juplay-98",
+  "radioWearApkVersionCode": 219,
+  "version": "juplay-99",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 221
+  "wearApkVersionCode": 219
 }
