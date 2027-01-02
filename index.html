@@ -565,7 +565,7 @@ body{padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom)
 html{scroll-padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom))}
 body.no-player{padding-bottom:calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom))}
 
-/* juplay-97: Ano Novo, vida nova - visual leve e simples 2027, sem pesar */
+/* juplay-98: Ano Novo, vida nova - visual leve e simples 2027, sem pesar */
 body{background:#070b14;color:#f5f7ff}
 header{padding:16px 18px 2px}header img{width:54px;height:54px;border-radius:16px;box-shadow:none}
 h1{font-size:26px;letter-spacing:-.5px}.sub{color:#9fb0cc;font-size:14px}
@@ -644,7 +644,7 @@ nav{background:#0a101d;border-top:1px solid #1c2942}nav button{color:#9fb0cc}nav
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-97';
+const VERSION='juplay-98';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -1102,7 +1102,7 @@ function renderReadyPlaylists(list,q){
  if(!isLight()&&list.length)setTimeout(()=>list.slice(0,2).forEach(pl=>fetchReadyItems(pl).catch(()=>{})),700);
  wrap.appendChild(frag);box.appendChild(wrap)}
 
-/* juplay-97: fontes do planeta sob demanda (so busca quando tocar; nao pesa na busca principal) */
+/* juplay-98: fontes do planeta sob demanda (so busca quando tocar; nao pesa na busca principal) */
 async function maisFontes(q,box,btn){btn.disabled=true;btn.querySelector('.small').textContent='Procurando nas outras fontes…';
  const t0=performance.now();const rows=[];
  const row=(title,sub,cover,onTap)=>{const b=document.createElement('button');b.type='button';b.className='row';b.style.width='100%';b.style.textAlign='left';
@@ -1686,8 +1686,18 @@ function playCurrent(){const s=queue[idx];if(!s)return;
  $('tcur').textContent=resumeAt>5?fmt(resumeAt):'0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
  audio.playbackRate=speeds[sp];
  const startAt=s.startAt||0;
- if(resumeAt>5||startAt>0){const at=resumeAt>5?resumeAt:startAt;const seek=()=>{if(gen!==playGen)return;try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1)}catch(e){}if(resumeAt===at)resumeAt=0};
-  audio.addEventListener('loadedmetadata',seek,{once:true});setTimeout(()=>{if(gen===playGen&&(resumeAt===at||startAt===at))seek()},2500)}
+ if(resumeAt>5||startAt>0){const at=resumeAt>5?resumeAt:startAt;let seekDone=false;
+  const seek=()=>{if(gen!==playGen)return;
+   /* juplay-98: seek UMA vez so. Antes o timer de 2,5s reaplicava e a
+      faixa de show dividido voltava pro comeco (4:06 -> 4:03).
+      So repete se o navegador tiver zerado o tempo (bem antes do alvo). */
+   if(audio.currentTime>=at-1){seekDone=true;if(resumeAt===at)resumeAt=0;return}
+   if(seekDone&&audio.currentTime>=at-2)return;
+   try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1);seekDone=true}catch(e){}
+   if(resumeAt===at)resumeAt=0};
+  audio.addEventListener('loadedmetadata',seek,{once:true});
+  audio.addEventListener('canplay',seek,{once:true});
+  setTimeout(()=>{if(gen===playGen&&!seekDone)seek()},2500)}
  playAudio(s,gen);saveLast();renderContinue();syncOriginBtn();
  s.title=displayTitle(s);$('now').textContent=s.title;if(!(!s.blob&&!buffered))$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
  paintPlayBtn();updateFavBtn();notifyAndroid();
@@ -4754,7 +4764,7 @@ var t=setInterval(function(){n++;try{
 </script>
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Ju Play", "cur": "juplay-97", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
+var CFG={"name": "Ju Play", "cur": "juplay-98", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;

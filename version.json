@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 220,
+  "apkVersionCode": 219,
   "date": "2027-01-01",
   "notes": [
     "🌍 Mais fontes do planeta: Audius, rádios e Internet Archive tocam dentro do app; SoundCloud, Palco MP3, Bandcamp e mais no fim da busca.",
@@ -18,8 +18,8 @@
     "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 220,
-  "version": "juplay-97",
+  "radioWearApkVersionCode": 219,
+  "version": "juplay-98",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 220
+  "wearApkVersionCode": 219
 }
