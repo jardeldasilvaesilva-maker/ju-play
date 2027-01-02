@@ -1,8 +1,12 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
   "apkVersionCode": 219,
-  "date": "2026-12-28",
+  "date": "2027-01-01",
   "notes": [
+    "🌍 Mais fontes do planeta: Audius, rádios e Internet Archive tocam dentro do app; SoundCloud, Palco MP3, Bandcamp e mais no fim da busca.",
+    "✨ Ano novo, vida nova: visual novo, leve e simples.",
+    "⚡ Abertura mais rápida: tela inicial some em menos de 1 segundo.",
+    "🎵 Show longo vira faixas (ex.: Mesa Elétrica) e busca no Sua Música no fim dos resultados.",
     "⏭️ Música que não toca pula sozinha para a próxima da fila ou do Mix, com limite para não varrer tudo.",
     "📶 Sem internet ele para e avisa, sem ficar pulando música.",
     "Atualizacao automatica: o app avisa sozinho quando tem versao nova e atualiza num toque, sem cacar link. Dados ficam.",
@@ -11,12 +15,11 @@
     "🎧 O player não cobre mais o fim das listas.",
     "📲 Atalhos no ícone (Android): segure o ícone e abra Baixadas, Rádios ou Buscar direto.",
     "⬇ Baixar tudo não se perde mais: fechou no meio, ao reabrir ele retoma só o que faltou.",
-    "📶 Sem internet o download espera e continua sozinho quando a internet volta.",
-    "💾 O app protege suas músicas baixadas para o aparelho não apagar sozinho."
+    "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
   "radioWearApkVersionCode": 219,
-  "version": "juplay-93",
+  "version": "juplay-97",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
   "wearApkVersionCode": 219
 }

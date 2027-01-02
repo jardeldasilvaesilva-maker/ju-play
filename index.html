@@ -564,9 +564,26 @@ body.karaoke #lyrBody .lyrLine.on{font-size:34px;opacity:1;color:#ffb35c}
 body{padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom))}
 html{scroll-padding-bottom:calc(var(--player-space,292px) + env(safe-area-inset-bottom))}
 body.no-player{padding-bottom:calc(var(--tabbar-h) + 28px + env(safe-area-inset-bottom))}
+
+/* juplay-97: Ano Novo, vida nova - visual leve e simples 2027, sem pesar */
+body{background:#070b14;color:#f5f7ff}
+header{padding:16px 18px 2px}header img{width:54px;height:54px;border-radius:16px;box-shadow:none}
+h1{font-size:26px;letter-spacing:-.5px}.sub{color:#9fb0cc;font-size:14px}
+main{padding:8px 16px}.card,.yt-card{background:#101827;border:1px solid #1e2a42;border-radius:18px;box-shadow:none}
+.hero h2{font-size:32px}.hero h2 span{background:linear-gradient(90deg,#22d3ee,#a3e635);-webkit-background-clip:text;color:transparent}
+input,select{background:#0b1220;border-color:#24334f;border-radius:14px}
+.primary,.chip.on,.row .mini,#player #play{background:linear-gradient(90deg,#0891b2,#65a30d);box-shadow:none}
+.chip,.ghost,#player .ctl{background:#16223a;color:#e6edf9}
+.genre{min-height:104px;border-radius:18px;padding:16px;box-shadow:none}.genre b{font-size:21px}.genre span{font-size:13px}
+.row{border-bottom-color:#1c2942;padding:10px 0}.row img{width:56px;height:56px;border-radius:12px}
+.row:active{background:#101827}.small{color:#9fb0cc}
+nav{background:#0a101d;border-top:1px solid #1c2942}nav button{color:#9fb0cc}nav button.on{color:#a3e635}
+#player{background:#101827;border:1px solid #24334f;box-shadow:0 8px 24px #0009}
+#update{background:linear-gradient(90deg,#0891b2,#65a30d)}
+#sheet{background:#101827}
 </style></head><body class="no-player">
 <div id="natalSplash" hidden aria-hidden="true"><img alt="" decoding="async" width="720" height="720"><div class="credito">Criado por Jardel da Silva e Silva</div></div>
-<script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,1500)}}catch(e){}})();</script>
+<script>(function(){try{var agora=new Date(),festa=agora<new Date(2026,11,26)?'natal':(agora<new Date(2027,0,2)?'anonovo':'');if(festa){document.body.classList.add('festa');document.body.dataset.festa=festa;var s=document.getElementById('natalSplash'),im=s.querySelector('img');var fim=function(){if(!s||s.classList.contains('sai'))return;s.classList.add('sai');setTimeout(function(){s.hidden=true},280)};im.onerror=function(){s.hidden=true};im.src='assets/'+festa+'-splash.webp';s.hidden=false;s.addEventListener('pointerdown',fim);setTimeout(fim,900)}}catch(e){}})();</script>
 <div id="update" class="hidden"><div class="grow"><b id="updTitle">Temos uma nova versão</b><div class="small" style="color:#fff">Atualize para pegar as melhorias:</div><ul id="updNotes"></ul></div><button id="updBtn">Atualizar</button><button id="updLater" style="background:transparent;border:0;color:#fff;opacity:.85;font-weight:600">Depois</button></div>
 <header id="appHeader"><img src="assets/icon-192.png" alt="Ju Play" decoding="async" width="68" height="68"><div><h1>Ju Play <span style="font-size:17px;color:#ff8ab5">by Jardel</span></h1></div></header>
 <main>
@@ -627,7 +644,7 @@ body.no-player{padding-bottom:calc(var(--tabbar-h) + 28px + env(safe-area-inset-
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-93';
+const VERSION='juplay-97';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -890,7 +907,7 @@ Object.keys(GENRES).forEach((g,gi)=>{const b=document.createElement('button');b.
  $('genres').appendChild(b)});
 const STREAM_HOSTS=[INV,'https://yt-comp1.chocolatemoo53.com/companion','https://yt-comp2.chocolatemoo53.com/companion','https://yt-comp3.chocolatemoo53.com/companion'];
 const streamUrl=(id,h,itag)=>STREAM_HOSTS[h||0]+'/latest_version?id='+encodeURIComponent(id)+'&itag='+(itag||140)+'&local=true';
-async function apiSearch(q,signal){
+async function apiSearchFast(q,signal){
  if(API){try{const r=await fetchTimeout(API+'/api/search?q='+encodeURIComponent(q),{signal},12000);if(r.ok)return (await r.json()).items}catch(e){if(e.name==='AbortError')throw e}}
  /* juplay-72: pergunta a todos os caminhos ao mesmo tempo e usa quem responder primeiro */
  const tries=[];
@@ -907,6 +924,29 @@ async function apiSearch(q,signal){
   if(!items.length)throw new Error('vazio');return items})());
  try{return await Promise.any(tries)}catch(e){if(signal&&signal.aborted)throw new DOMException('AbortError','AbortError');
   throw new Error('busca indisponível')}}
+/* juplay-94: show longo (ex.: Mesa Elétrica, 1h03) nao e music_song e passava do teto de 20min;
+   se a busca rapida nao trouxer o nome procurado, completa com busca de videos e poe o acerto na frente */
+const normTxt=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+async function apiSearch(q,signal){
+ const items=await apiSearchFast(q,signal).catch(e=>{if(e.name==='AbortError')throw e;return[]});
+ const words=normTxt(q).split(/\s+/).filter(w=>w.length>2);
+ const hit=it=>{const t=normTxt(it.title)+' '+normTxt(it.artist);return words.length&&words.every(w=>t.includes(w))};
+ if(items.some(hit))return items;
+ const tries=[];
+ PIPED.forEach(base=>tries.push((async()=>{const r=await fetchTimeout(base+'/search?q='+encodeURIComponent(q)+'&filter=videos',{signal},9000);
+  if(!r.ok)throw new Error('piped');const j=await r.json();
+  const v=(j.items||[]).map(i=>({id:((i.url||'').split('v=')[1]||'').split('&')[0],title:i.title,artist:i.uploaderName||'',thumbnail:i.thumbnail,duration:i.duration})).filter(i=>i.id&&hit(i));
+  if(!v.length)throw new Error('vazio');return v})()));
+ tries.push((async()=>{const r=await fetchTimeout(INV+'/api/v1/search?q='+encodeURIComponent(q)+'&type=video',{signal},7000);
+  if(!r.ok)throw new Error('inv');const j=await r.json();
+  const v=j.filter(i=>i.type==='video'&&i.videoId).map(i=>({id:i.videoId,title:i.title,artist:i.author||'',duration:i.lengthSeconds,
+   thumbnail:(i.videoThumbnails&&i.videoThumbnails[0]&&i.videoThumbnails[0].url)||('https://i.ytimg.com/vi/'+i.videoId+'/hqdefault.jpg')})).filter(hit);
+  if(!v.length)throw new Error('vazio');return v})());
+ try{const extra=await Promise.any(tries);
+  const seen=new Set(extra.map(i=>i.id));
+  return [...extra,...items.filter(i=>!seen.has(i.id))]}catch(e){
+  if(signal&&signal.aborted)throw new DOMException('AbortError','AbortError');
+  if(items.length)return items;throw new Error('busca indisponível')}}
 let searchSeq=0,deb=null,searchAbort=null;const searchCache=new Map();
 /* juplay-88: cache LRU das consultas recentes (usou, vai pro fim; teto 30) */
 function searchCacheGet(k){const v=searchCache.get(k);
@@ -1061,13 +1101,47 @@ function renderReadyPlaylists(list,q){
   d.append(b1,b2);frag.appendChild(d)});
  if(!isLight()&&list.length)setTimeout(()=>list.slice(0,2).forEach(pl=>fetchReadyItems(pl).catch(()=>{})),700);
  wrap.appendChild(frag);box.appendChild(wrap)}
+
+/* juplay-97: fontes do planeta sob demanda (so busca quando tocar; nao pesa na busca principal) */
+async function maisFontes(q,box,btn){btn.disabled=true;btn.querySelector('.small').textContent='Procurando nas outras fontes…';
+ const t0=performance.now();const rows=[];
+ const row=(title,sub,cover,onTap)=>{const b=document.createElement('button');b.type='button';b.className='row';b.style.width='100%';b.style.textAlign='left';
+  b.innerHTML='<div class="grow"><div class="title">'+escHtml(title)+'</div><div class="small">'+escHtml(sub)+'</div></div><span class="mini">▶ Tocar</span>';b.onclick=onTap;rows.push(b)};
+ const ext=(nome,url,desc)=>{const a=document.createElement('a');a.className='row';a.style.textDecoration='none';a.target='_blank';a.rel='noopener';a.href=url;
+  a.innerHTML='<div class="grow"><div class="title">'+escHtml(nome)+'</div><div class="small">'+escHtml(desc)+'</div></div><span class="mini">Abrir ›</span>';rows.push(a)};
+ const jobs=[
+  fetchTimeout('https://discoveryprovider.audius.co/v1/tracks/search?query='+encodeURIComponent(q)+'&app_name=JuPlay',{},9000).then(r=>r.ok?r.json():null).then(j=>{((j&&j.data)||[]).filter(t=>t.is_streamable).slice(0,6).forEach(t=>row(t.title,'Audius • '+((t.user&&t.user.name)||''),null,()=>extPlay({kind:'ext',title:t.title,artist:'Audius • '+((t.user&&t.user.name)||''),url:'https://discoveryprovider.audius.co/v1/tracks/'+encodeURIComponent(t.id)+'/stream?app_name=JuPlay',cover:t.artwork&&t.artwork['150x150']})))}).catch(()=>{}),
+  fetchTimeout('https://de1.api.radio-browser.info/json/stations/search?countrycode=BR&name='+encodeURIComponent(q)+'&limit=5&hidebroken=true&order=clickcount&reverse=true',{},9000).then(r=>r.ok?r.json():[]).then(list=>(list||[]).filter(st=>/^https:/.test(st.url_resolved||'')).slice(0,4).forEach(st=>row(st.name,'📻 Rádio ao vivo • '+(st.state||st.country||''),null,()=>extPlay({kind:'radio',title:st.name,artist:'Rádio ao vivo',url:st.url_resolved,cover:st.favicon})))).catch(()=>{}),
+  fetchTimeout('https://archive.org/advancedsearch.php?q='+encodeURIComponent('('+q+') AND mediatype:audio AND licenseurl:(creativecommons.org*)')+'&fl[]=identifier&fl[]=title&fl[]=creator&rows=4&output=json',{},9000).then(r=>r.ok?r.json():null).then(async j=>{const docs=((j&&j.response&&j.response.docs)||[]).slice(0,3);
+   for(const d of docs){try{const m=await fetchTimeout('https://archive.org/metadata/'+encodeURIComponent(d.identifier),{},9000).then(r=>r.ok?r.json():null);
+    const f=((m&&m.files)||[]).find(x=>/\.mp3$/i.test(x.name||'')&&!x.private);if(!f)continue;
+    const url='https://archive.org/download/'+encodeURIComponent(d.identifier)+'/'+f.name.split('/').map(encodeURIComponent).join('/');
+    row(d.title||f.name,'Internet Archive • '+(Array.isArray(d.creator)?d.creator[0]:d.creator||''),null,()=>extPlay({kind:'ext',title:d.title||f.name,artist:'Internet Archive',url}))}catch(e){}}}).catch(()=>{})
+ ];
+ await Promise.allSettled(jobs);
+ ext('SoundCloud','https://soundcloud.com/search?q='+encodeURIComponent(q),'Buscar lá (precisa conta deles pra tocar por dentro)');
+ ext('Palco MP3','https://www.palcomp3.com.br/','Música brasileira independente — buscar lá');
+ ext('Bandcamp','https://bandcamp.com/search?q='+encodeURIComponent(q),'Artistas independentes do mundo — buscar lá');
+ ext('Dailymotion','https://www.dailymotion.com/search/'+encodeURIComponent(q),'Vídeos e shows — buscar lá');
+ ext('Jamendo','https://www.jamendo.com/search?q='+encodeURIComponent(q),'Música livre Creative Commons — buscar lá');
+ const frag=document.createDocumentFragment();rows.forEach(r=>frag.appendChild(r));box.appendChild(frag);
+ btn.querySelector('.small').textContent='Fontes carregadas em '+((performance.now()-t0)/1000).toFixed(1).replace('.',',')+'s — Audius, rádios e Archive tocam aqui dentro'}
+
 async function doSearch(){const q=$('q').value.trim();if(!q){document.body.classList.remove('searching');return}document.body.classList.add('searching');window.scrollTo({top:0});learnSearch(q);const seq=++searchSeq;$('results').style.display='';
  if(searchAbort)searchAbort.abort();searchAbort=new AbortController();
  const key=q.toLowerCase();const cached=searchCacheGet(key);
  busySearch=true;
  const show=items0=>{const items=items0.filter(it=>!hiddenSongs.has(it.id));msg(items.length?'':'Nada encontrado.');$('results').classList.remove('searching');$('results').innerHTML='';
   const list=items.slice(0,20);const frag=document.createDocumentFragment();
-  list.forEach((it,i)=>addResult(it,i,frag,null,list));$('results').appendChild(frag);
+  list.forEach((it,i)=>addResult(it,i,frag,null,list));
+  /* juplay-95: Sua Musica sob demanda (sem API publica; nao atrasa a busca principal) */
+  const sm=document.createElement('a');sm.className='row';sm.style.textDecoration='none';sm.target='_blank';sm.rel='noopener';
+  sm.href='https://suamusica.com.br/busca/'+encodeURIComponent(q);
+  sm.innerHTML='<div class="grow"><div class="title">🎵 Sua Música</div><div class="small">Buscar “'+escHtml(q)+'” no Sua Música (forró, piseiro, arrocha, axé) — abre lá, ouvir e baixar grátis</div></div><span class="mini">Abrir ›</span>';
+  frag.appendChild(sm);
+   const mf=document.createElement('button');mf.type='button';mf.className='row';mf.style.width='100%';mf.style.textAlign='left';
+   mf.innerHTML='<div class="grow"><div class="title">🌍 Mais fontes do planeta</div><div class="small">Audius, rádios, Internet Archive, SoundCloud, Palco MP3 e mais — só busca quando tocar</div></div><span class="mini">Buscar ›</span>';
+   mf.onclick=()=>maisFontes(q,$('results'),mf);frag.appendChild(mf);$('results').appendChild(frag);
   if(!isLight())list.slice(0,2).forEach(it=>prewarm(it.id))};
  if(cached&&cached.length){show(cached);msg('');} /* cache: clicou, apareceu */
  else{msg('Buscando...');
@@ -1437,8 +1511,7 @@ function prewarmNext(){if(!queue.length)return;
   if(sn&&!sn.blob&&sn!==queue[idx])setTimeout(()=>prewarm(sn.id),400);return}
  const n=queue[(idx+1)%queue.length];
  if(n&&!n.blob&&n!==queue[idx])setTimeout(()=>prewarm(n.id),400);
- const n2=queue[(idx+2)%queue.length];
- if(n2&&!n2.blob&&n2!==queue[idx]&&n2!==n)setTimeout(()=>prewarm(n2.id),4000)}
+}
 function coverArt(s){const a=[]; /* juplay-88: 180px primeiro (tela bloqueada carrega leve) */
  if(s.id&&!s.blob){a.push({src:'https://i.ytimg.com/vi/'+s.id+'/mqdefault.jpg',sizes:'320x180',type:'image/jpeg'});
   a.push({src:'https://i.ytimg.com/vi/'+s.id+'/hqdefault.jpg',sizes:'480x360',type:'image/jpeg'});
@@ -1551,7 +1624,29 @@ function renderContinue(){
   if(my!==startSeq)return;queue=mapped;idx=last.idx||0;
   setOrigin({kind:'continuar',name:'Continuar ouvindo',items:queue});playCurrent()};
  d.appendChild(b);box.appendChild(d)}
+/* juplay-94: show longo com timestamps na descricao vira faixas separadas */
+function parseChapters(desc,total){const out=[];const re=/(?:^|\n)\s*(?:(\d+):)?(\d{1,2}):(\d{2})\s*[-–—:.]?\s*([^\n]{2,90})/g;let m;
+ while((m=re.exec(desc||''))){const t=(+m[1]||0)*3600+(+m[2])*60+(+m[3]);
+  const name=m[4].replace(/\s+/g,' ').trim();if(name&&(!out.length||t>out[out.length-1].start))out.push({start:t,name})}
+ if(out.length<3)return[];
+ return out.map((c,i)=>({...c,end:out[i+1]?out[i+1].start:(total||0)}))}
+async function fetchChapters(s){
+ const tries=[];
+ PIPED.forEach(base=>tries.push((async()=>{const r=await fetchTimeout(base+'/streams/'+encodeURIComponent(s.id),{},9000);
+  if(!r.ok)throw new Error('piped');const j=await r.json();const ch=parseChapters(j.description,s.duration);
+  if(!ch.length)throw new Error('sem capitulos');return ch})()));
+ tries.push((async()=>{const r=await fetchTimeout(INV+'/api/v1/videos/'+encodeURIComponent(s.id),{},9000);
+  if(!r.ok)throw new Error('inv');const j=await r.json();
+  const desc=j.description||(j.descriptionHtml||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'');
+  const ch=parseChapters(desc,s.duration);if(!ch.length)throw new Error('sem capitulos');return ch})());
+ return Promise.any(tries)}
 function playCurrent(){const s=queue[idx];if(!s)return;
+ if(s.duration>1200&&!s._chaptersDone&&!s.chapterOf){s._chaptersDone=true;const mine=s;
+  fetchChapters(s).then(ch=>{if(queue[idx]!==mine||!ch.length)return;
+   const tracks=ch.map(c=>({...mine,title:c.name,chapterOf:mine.id,startAt:c.start,endAt:c.end,
+    duration:(c.end>c.start?c.end-c.start:mine.duration),_chaptersDone:true,_blobTried:true}));
+   queue.splice(idx,1,...tracks);toast('Show dividido em '+tracks.length+' faixas 🎵');playCurrent()}).catch(()=>{});
+  /* toca ja sem esperar: quando as faixas chegarem, troca a fila no mesmo ponto */}
  /* juplay-86: baixada sem audio na memoria: busca SO o dela agora.
     Se a pessoa trocar de musica no meio, o resultado e descartado. */
  if(!s.blob&&!s._blobTried&&(!downloadedIdsReady||downloadedIds.has(s.id))){s._blobTried=true;
@@ -1590,8 +1685,9 @@ function playCurrent(){const s=queue[idx];if(!s)return;
  $('prog').value=(resumeAt>5&&s.duration)?Math.min(100,resumeAt/s.duration*100):0;
  $('tcur').textContent=resumeAt>5?fmt(resumeAt):'0:00';$('tdur').textContent=s.duration?fmt(s.duration):'0:00';
  audio.playbackRate=speeds[sp];
- if(resumeAt>5){const at=resumeAt;const seek=()=>{if(gen!==playGen)return;try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1)}catch(e){}if(resumeAt===at)resumeAt=0};
-  audio.addEventListener('loadedmetadata',seek,{once:true});setTimeout(()=>{if(gen===playGen&&resumeAt===at)seek()},2500)}
+ const startAt=s.startAt||0;
+ if(resumeAt>5||startAt>0){const at=resumeAt>5?resumeAt:startAt;const seek=()=>{if(gen!==playGen)return;try{audio.currentTime=Math.min(at,(audio.duration||at+1)-1)}catch(e){}if(resumeAt===at)resumeAt=0};
+  audio.addEventListener('loadedmetadata',seek,{once:true});setTimeout(()=>{if(gen===playGen&&(resumeAt===at||startAt===at))seek()},2500)}
  playAudio(s,gen);saveLast();renderContinue();syncOriginBtn();
  s.title=displayTitle(s);$('now').textContent=s.title;if(!(!s.blob&&!buffered))$('now2').textContent=(s.artist||'')+playerDownloadedLabel(s)+' • '+(idx+1)+' de '+queue.length;
  paintPlayBtn();updateFavBtn();notifyAndroid();
@@ -1770,6 +1866,8 @@ audio.onplay=()=>{paintPlayBtn();syncPosition();notifyAndroid();if(extMode){sync
 const LYRICS_OFFSET=0.9;
 let lyricsOpen=false,lyricsForId='',lyricsLine=-1;
 let lastTick=0;audio.ontimeupdate=()=>{const nowMs=performance.now();if(nowMs-lastTick<240)return;lastTick=nowMs;
+ const _cs=queue[idx];if(_cs&&_cs.endAt&&wantPlay&&!extMode&&audio.currentTime>=_cs.endAt-0.3){
+  if(idx<queue.length-1){idx++;playCurrent()}else{pauseNow();paintPlayBtn()}return}
  if(extMode&&extMode.kind==='radio'){const ct=audio.currentTime||0;
   if(ct>radioLastTime+0.25){radioLastTime=ct;radioLastAdvance=Date.now();
    if(radioPlayingSince&&Date.now()-radioPlayingSince>8000){radioAttempt=0;radioPlayingSince=Date.now()}}
@@ -4656,7 +4754,7 @@ var t=setInterval(function(){n++;try{
 </script>
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Ju Play", "cur": "juplay-93", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
+var CFG={"name": "Ju Play", "cur": "juplay-97", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;
