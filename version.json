@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 219,
+  "apkVersionCode": 223,
   "date": "2027-01-01",
   "notes": [
     "🗂️ Minhas playlists organizadas: toque ou deslize para abrir e recolher, com Abrir tudo e Recolher tudo.",
@@ -22,8 +22,8 @@
     "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 219,
+  "radioWearApkVersionCode": 223,
   "version": "juplay-100",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 219
+  "wearApkVersionCode": 223
 }
