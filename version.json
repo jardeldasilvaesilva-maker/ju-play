@@ -1,6 +1,6 @@
 {
   "apkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk",
-  "apkVersionCode": 224,
+  "apkVersionCode": 225,
   "date": "2027-01-02",
   "notes": [
     "🔧 Atualização corrigida: quando é só melhoria da tela, atualiza rapidinho sem baixar o APK de novo.",
@@ -29,8 +29,8 @@
     "📶 Sem internet o download espera e continua sozinho quando a internet volta."
   ],
   "radioWearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Radios-Wear.apk",
-  "radioWearApkVersionCode": 219,
+  "radioWearApkVersionCode": 225,
   "version": "juplay-102",
   "wearApkUrl": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play-Wear.apk",
-  "wearApkVersionCode": 219
+  "wearApkVersionCode": 225
 }
