@@ -741,7 +741,7 @@ nav button i{font-size:20px}nav button.on{color:#a3e635}
 <div id="toast" class="hidden" role="status"></div>
 <audio id="audio" playsinline preload="auto"></audio>
 <script>
-const VERSION='juplay-100';
+const VERSION='juplay-102';
 const API=localStorage.getItem('juplay_api')||window.JUPLAY_API||'';
 const INV='https://yt.chocolatemoo53.com';
 const PIPED=['https://pipedapi.ducks.party','https://api.piped.private.coffee'];
@@ -5198,7 +5198,7 @@ var t=setInterval(function(){n++;try{
 </script>
 <script>/* atualizacao-automatica-jardel: checa sozinho, avisa bonito, so recarrega no toque */
 (function(){try{
-var CFG={"name": "Ju Play", "cur": "juplay-100", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
+var CFG={"name": "Ju Play", "cur": "juplay-102", "url": "https://jardeldasilvaesilva-maker.github.io/ju-play/version.json", "apk": "https://jardeldasilvaesilva-maker.github.io/ju-play/Ju-Play.apk", "color": "#ff5c8a"},pending=null,last=0,shownFor="";
 function busy(){try{
  if(window.__jardelBusy)return true;
  var m=document.querySelectorAll("audio,video");for(var i=0;i<m.length;i++)if(!m[i].paused&&!m[i].ended&&m[i].currentTime>0)return true;
@@ -5211,8 +5211,9 @@ function show(){if(!pending||shownFor===pending.version)return;if(busy()){setTim
  var old=document.getElementById("jardelAutoUpd");if(old)old.remove();
  var bar=document.createElement("div");bar.id="jardelAutoUpd";bar.setAttribute("role","alert");
  bar.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;background:#111827;color:#fff;border:1px solid "+CFG.color+";border-radius:18px;padding:14px;box-shadow:0 12px 36px rgba(0,0,0,.45);font:15px system-ui,sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap";
- var isApk=!!(window.AndroidBridge&&(AndroidBridge.updateApk||AndroidBridge.apkVersionCode));
- bar.innerHTML='<div style="flex:1 1 200px;min-width:180px"><b>✨ Nova versão do '+CFG.name+'</b><br><small style="opacity:.88">'+(isApk?"Um toque baixa aqui dentro e o Android pede sua confirmação para instalar. Seus dados ficam.":"Atualiza rapidinho aqui, sem baixar link. Seus dados, downloads e progresso ficam.")+'</small></div>';
+ var installedShow=0;try{if(window.AndroidBridge&&AndroidBridge.apkVersionCode)installedShow=AndroidBridge.apkVersionCode()}catch(e){}
+ var apkNewShow=installedShow>0&&pending&&pending.apkVersionCode&&pending.apkVersionCode>installedShow;
+ bar.innerHTML='<div style="flex:1 1 200px;min-width:180px"><b>✨ Nova versão do '+CFG.name+'</b><br><small style="opacity:.88">'+(apkNewShow?"Um toque baixa aqui dentro e o Android pede sua confirmação para instalar. Seus dados ficam.":"Atualiza rapidinho aqui, sem baixar link. Seus dados, downloads e progresso ficam.")+'</small></div>';
  var btn=document.createElement("button");btn.textContent="Atualizar agora";
  btn.style.cssText="background:"+CFG.color+";color:#fff;border:0;border-radius:12px;padding:12px 16px;font:700 15px system-ui;cursor:pointer";
  btn.onclick=function(){apply(btn)};
@@ -5226,8 +5227,12 @@ function show(){if(!pending||shownFor===pending.version)return;if(busy()){setTim
 }
 function apply(btn){btn.disabled=true;btn.textContent="Atualizando…";
  var apkUrl=(pending&&pending.apkUrl)||CFG.apk;
- if(window.AndroidBridge&&AndroidBridge.updateApk&&apkUrl){try{AndroidBridge.updateApk(apkUrl);return}catch(e){}}
- if(/Android/i.test(navigator.userAgent)&&apkUrl&&window.AndroidBridge){location.href=apkUrl;return}
+ var installed=0;try{if(window.AndroidBridge&&AndroidBridge.apkVersionCode)installed=AndroidBridge.apkVersionCode()}catch(e){}
+ var apkNew=installed>0&&pending&&pending.apkVersionCode&&pending.apkVersionCode>installed;
+ if(apkNew&&window.AndroidBridge&&AndroidBridge.updateApk&&apkUrl){try{AndroidBridge.updateApk(apkUrl);return}catch(e){}}
+ if(apkNew&&/Android/i.test(navigator.userAgent)&&apkUrl&&window.AndroidBridge){location.href=apkUrl;return}
+ /* juplay-102: atualizacao so da web (APK igual/mais antigo) recarrega a
+    pagina; baixar APK sem codigo maior gerava "arquivo invalido". */
  var done=false;function reload(){if(done)return;done=true;var u=new URL(location.href);u.searchParams.set("atualizado",pending?pending.version:Date.now());location.replace(u.toString())}
  var jobs=[];
  if("serviceWorker" in navigator&&navigator.serviceWorker.getRegistration)jobs.push(navigator.serviceWorker.getRegistration().then(function(reg){if(!reg)return;return reg.update().then(function(){[reg.waiting,reg.installing].forEach(function(w){if(w)try{w.postMessage({type:"SKIP_WAITING"})}catch(e){}})}).catch(function(){})}).catch(function(){}));
